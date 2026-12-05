@@ -1,7 +1,6 @@
 import React from 'react';
 import { Mail, Facebook, Heart, Lock, Instagram } from 'lucide-react';
-import CouncilSeal from './CouncilSeal';
-import { PictogramDisc } from './ui/Sign';
+import { IconDisc } from './home/Decor';
 import { useAuth } from '../context/AuthContext';
 
 interface FooterProps {
@@ -22,8 +21,8 @@ export default function Footer({ onNavClick, onAdminSwitch, isUmakTheme = false 
 
   return (
     <footer
-      className={`border-t-[3px] py-12 font-sans text-plate transition-colors duration-500 ${
-        isUmakTheme ? 'border-[#f5ec3a] bg-[#111c4e]' : 'border-lettering bg-enamel-deep'
+      className={`rounded-t-[2.5rem] py-12 font-sans text-paper transition-colors duration-500 sm:py-14 ${
+        isUmakTheme ? 'bg-[#111c4e]' : 'bg-forest'
       }`}
       id="app-footer"
     >
@@ -42,40 +41,43 @@ export default function Footer({ onNavClick, onAdminSwitch, isUmakTheme = false 
               }}
               id="footer-brand-logo"
             >
-              <div className="flex shrink-0 items-center gap-2">
+              <div className="flex shrink-0 items-center gap-1.5">
                 <img
-                  src="/images/UMak_Logo.png"
+                  src="/images/home/seal-umak.080b492d.webp"
                   alt="University of Makati Seal"
                   width={44}
                   height={44}
+                  loading="lazy"
                   className="h-10 w-10 object-contain md:h-11 md:w-11"
                 />
-                <CouncilSeal
-                  size={42}
-                  interactive={false}
-                  src="/images/CCIS-Logo.png"
-                  className="h-10 w-10 md:h-11 md:w-11"
+                <img
+                  src="/images/home/seal-ccis.5ac4683e.webp"
+                  alt="CCIS Logo Seal"
+                  width={44}
+                  height={44}
+                  loading="lazy"
+                  className="h-10 w-10 rounded-full object-contain md:h-11 md:w-11"
                 />
               </div>
 
-              <div className="flex flex-col justify-center">
-                <span className="mb-1 whitespace-nowrap font-sign text-[1.15rem] font-bold uppercase leading-none tracking-[0.07em] text-plate transition-colors group-hover:text-lettering md:text-[1.3rem]">
+              <div className="flex flex-col justify-center text-left">
+                <span className="mb-1 whitespace-nowrap text-sm font-extrabold uppercase leading-none tracking-[0.08em] text-paper transition-colors group-hover:text-sun md:text-[0.9375rem]">
                   UNIVERSITY OF MAKATI
                 </span>
-                <span className="text-[0.6875rem] font-medium leading-tight text-plate/80 transition-colors group-hover:text-plate md:text-xs">
+                <span className="text-[0.6875rem] font-medium leading-tight text-paper/75 md:text-xs">
                   College of Computing and Information Sciences
                 </span>
               </div>
             </button>
 
-            <p className="max-w-sm text-sm leading-relaxed text-plate/75">
+            <p className="max-w-sm text-sm leading-relaxed text-paper/75">
               Serving our herons with modern technical foundations, devoted administrative governance, and creative college spirits.
             </p>
           </div>
 
           {/* Quick Links */}
           <div className="space-y-3.5 md:col-span-1 lg:col-span-2">
-            <h4 className="font-sign text-lg font-bold uppercase tracking-[0.1em] text-lettering">
+            <h4 className="font-display text-lg font-bold text-sun">
               Quick Links
             </h4>
             <ul className="space-y-2 text-sm">
@@ -86,7 +88,7 @@ export default function Footer({ onNavClick, onAdminSwitch, isUmakTheme = false 
                       onNavClick(link.id);
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
-                    className="text-plate/80 underline-offset-4 transition-colors hover:text-lettering hover:underline"
+                    className="inline-flex min-h-8 items-center text-left text-paper/80 underline-offset-4 transition-colors hover:text-sun hover:underline"
                   >
                     {link.label}
                   </button>
@@ -97,18 +99,18 @@ export default function Footer({ onNavClick, onAdminSwitch, isUmakTheme = false 
 
           {/* Contact */}
           <div className="space-y-3.5 md:col-span-1 lg:col-span-3">
-            <h4 className="font-sign text-lg font-bold uppercase tracking-[0.1em] text-lettering">
+            <h4 className="font-display text-lg font-bold text-sun">
               Officer Helpdesk
             </h4>
-            <ul className="space-y-2 text-sm text-plate/80">
+            <ul className="space-y-2 text-sm text-paper/80">
               <li className="flex items-center gap-2">
-                <Mail size={14} className="text-lettering" aria-hidden="true" />
+                <Mail size={14} className="text-sun" aria-hidden="true" />
                 <span>umakccissc@umak.edu.ph</span>
               </li>
-              <li className="text-[0.8125rem] italic leading-relaxed text-plate/70">
+              <li className="text-[0.8125rem] leading-relaxed text-paper/70">
                 CCIS Office, Admin Building, 3rd Floor
               </li>
-              <li className="text-[0.8125rem] italic leading-relaxed text-plate/70">
+              <li className="text-[0.8125rem] leading-relaxed text-paper/70">
                 CCIS Student Council, Admin Building, 5th Floor
               </li>
             </ul>
@@ -116,37 +118,37 @@ export default function Footer({ onNavClick, onAdminSwitch, isUmakTheme = false 
 
           {/* Social */}
           <div className="space-y-3.5 md:col-span-1 lg:col-span-3">
-            <h4 className="font-sign text-lg font-bold uppercase tracking-[0.1em] text-lettering">
+            <h4 className="font-display text-lg font-bold text-sun">
               Connect Online
             </h4>
-            <p className="text-sm text-plate/80">Stay attached on local social feeds:</p>
+            <p className="text-sm text-paper/80">Stay attached on local social feeds:</p>
             <div className="flex items-center gap-3">
               <a
                 href="https://web.facebook.com/umakccissc"
                 target="_blank"
                 rel="noreferrer"
-                className="rounded-full transition-transform duration-200 hover:scale-105"
+                className="rounded-full transition-transform duration-200 hover:-translate-y-0.5"
                 aria-label="Facebook"
               >
-                <PictogramDisc icon={Facebook} size="md" />
+                <IconDisc icon={Facebook} tone="sun" size="md" />
               </a>
               <a
                 href="https://www.instagram.com/umakccissc/"
                 target="_blank"
                 rel="noreferrer"
-                className="rounded-full transition-transform duration-200 hover:scale-105"
+                className="rounded-full transition-transform duration-200 hover:-translate-y-0.5"
                 aria-label="Instagram"
               >
-                <PictogramDisc icon={Instagram} size="md" />
+                <IconDisc icon={Instagram} tone="sun" size="md" />
               </a>
             </div>
           </div>
 
         </div>
 
-        <div className="mb-6 h-px w-full bg-plate/15" />
+        <div className="mb-6 h-px w-full bg-paper/15" />
 
-        <div className="flex flex-col items-center justify-between gap-4 font-mono text-[0.6875rem] text-plate/65 sm:flex-row">
+        <div className="flex flex-col items-center justify-between gap-4 text-xs text-paper/65 sm:flex-row">
           <span>
             © 2026 CCIS Student Council. All Rights Reserved.
           </span>
@@ -156,7 +158,7 @@ export default function Footer({ onNavClick, onAdminSwitch, isUmakTheme = false 
                 onNavClick('privacy');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="underline-offset-4 transition-colors hover:text-lettering hover:underline"
+              className="inline-flex min-h-8 items-center underline-offset-4 transition-colors hover:text-sun hover:underline"
             >
               Privacy Policy
             </button>
@@ -166,7 +168,7 @@ export default function Footer({ onNavClick, onAdminSwitch, isUmakTheme = false 
             {onAdminSwitch && isAdmin && (
               <button
                 onClick={onAdminSwitch}
-                className="flex items-center gap-1 text-plate/60 transition-colors hover:text-lettering"
+                className="flex min-h-8 items-center gap-1 text-paper/60 transition-colors hover:text-sun"
                 id="footer-admin-link"
               >
                 <Lock size={10} />

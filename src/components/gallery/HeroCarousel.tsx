@@ -69,7 +69,7 @@ export default function HeroCarousel({
     const nextIdx = (activeIndex + 1) % items.length;
 
     if (idx === prevIdx) {
-      return '-translate-x-[75%] sm:-translate-x-[60%] scale-[0.82] z-10 opacity-40 hover:opacity-60 cursor-pointer pointer-events-auto';
+      return 'translate-x-[-75%] sm:translate-x-[-60%] scale-[0.82] z-10 opacity-40 hover:opacity-60 cursor-pointer pointer-events-auto';
     }
     if (idx === nextIdx) {
       return 'translate-x-[75%] sm:translate-x-[60%] scale-[0.82] z-10 opacity-40 hover:opacity-60 cursor-pointer pointer-events-auto';
@@ -79,7 +79,7 @@ export default function HeroCarousel({
   };
 
   return (
-    <div className="relative w-full max-w-6xl mx-auto h-[260px] sm:h-[400px] md:h-[460px] flex items-center justify-center">
+    <div className="relative w-full max-w-6xl mx-auto h-65 sm:h-100 md:h-115 flex items-center justify-center">
       
       {/* Slider View Box Wrapper */}
       <div className="relative w-full h-full flex items-center justify-center overflow-visible">
@@ -123,7 +123,7 @@ export default function HeroCarousel({
               {isActive && (
                 <>
                   <div 
-                    className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-black/30 flex flex-col justify-between p-4 sm:p-6 md:p-8 text-[#FAF7EA] cursor-pointer"
+                    className="absolute inset-0 bg-linear-to-t from-black/80 via-black/15 to-black/30 flex flex-col justify-between p-4 sm:p-6 md:p-8 text-[#FAF7EA] cursor-pointer"
                     onClick={() => onOpenDetail(item)}
                     role="button"
                     tabIndex={0}

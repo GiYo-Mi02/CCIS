@@ -18,6 +18,7 @@ const EventCalendar = lazy(() => import('./sections/EventCalendar'));
 const SettingsRoles = lazy(() => import('./sections/SettingsRoles'));
 const UserManager = lazy(() => import('./sections/UserManager'));
 const FaqManager = lazy(() => import('./sections/FaqManager'));
+const HeroMomentsManager = lazy(() => import('./sections/HeroMomentsManager'));
 const VerificationManager = lazy(() => import('./sections/VerificationManager'));
 
 interface AdminAppProps {
@@ -87,12 +88,13 @@ function AdminAppInner({ onExitAdmin }: AdminAppProps) {
       case 'users': return <UserManager />;
       case 'verification': return <VerificationManager />;
       case 'faqs': return <FaqManager />;
+      case 'hero': return <HeroMomentsManager />;
       default: return <Dashboard />;
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F6F4] flex" id="admin-root">
+    <div className="min-h-screen bg-admin-bg flex" id="admin-root">
       {/* Sidebar — desktop */}
       <div className="hidden md:block">
         <AdminSidebar
@@ -121,7 +123,7 @@ function AdminAppInner({ onExitAdmin }: AdminAppProps) {
 
       {/* Main content area */}
       <div className={`flex-1 min-w-0 w-full flex flex-col min-h-screen transition-all duration-300 ${
-        sidebarCollapsed ? 'md:ml-[72px]' : 'md:ml-[260px]'
+        sidebarCollapsed ? 'md:ml-18' : 'md:ml-65'
       }`}>
         <AdminTopbar
           sidebarCollapsed={sidebarCollapsed}

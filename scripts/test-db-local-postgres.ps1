@@ -73,6 +73,7 @@ try {
     'profile_least_privilege.sql',
     'profile_role_management.sql',
     'gallery_rls.sql',
+    'home_hero_moments_rls.sql',
     'messages_rls.sql',
     'attendance_rpc.sql',
     'email_queue_recovery.sql',

@@ -181,7 +181,7 @@ export default function AnnouncementsManager() {
             aria-label="Filter announcements by status"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#F5B400] text-[#222B26] w-full sm:w-auto"
+            className="bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#F5B400] text-admin-text w-full sm:w-auto"
           >
             <option value="ALL">All Status</option>
             <option value="published">Published</option>
@@ -215,9 +215,9 @@ export default function AnnouncementsManager() {
               </thead>
               <tbody className="divide-y divide-gray-50">
                 {filtered.map(ann => (
-                  <tr key={ann.id} className="hover:bg-[#1A3C2E]/[0.02] transition-colors">
+                  <tr key={ann.id} className="hover:bg-[#1A3C2E]/2 transition-colors">
                     <td className="px-5 py-3.5">
-                      <p className="font-semibold text-[#222B26] truncate max-w-xs">{ann.title}</p>
+                      <p className="font-semibold text-admin-text truncate max-w-xs">{ann.title}</p>
                     </td>
                     <td className="px-4 py-3.5">
                       <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-gray-500 bg-gray-100 px-2 py-0.5 rounded">
@@ -239,7 +239,7 @@ export default function AnnouncementsManager() {
                         <button onClick={() => handleTogglePin(ann.id)} className={`p-1.5 rounded-lg transition-colors ${ann.pinned ? 'text-[#F5B400] bg-[#F5B400]/10' : 'text-gray-400 hover:text-[#F5B400] hover:bg-[#F5B400]/10'}`} title="Toggle Pin">
                           <Pin size={14} />
                         </button>
-                         <button onClick={() => handleDelete(ann.id)} disabled={deleting !== null} className="p-1.5 rounded-lg text-gray-400 hover:text-[#C0392B] hover:bg-red-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed" title="Delete">
+                         <button onClick={() => handleDelete(ann.id)} disabled={deleting !== null} className="p-1.5 rounded-lg text-gray-400 hover:text-admin-danger hover:bg-red-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed" title="Delete">
                           <Trash2 size={14} />
                         </button>
                       </div>
@@ -376,7 +376,7 @@ function AnnouncementForm({ announcement, isCreating, onSave, onClose }: {
           <div>
             <label htmlFor="announcement-banner" className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1.5">Banner Image</label>
             <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-lg bg-gray-50 border border-gray-200 overflow-hidden flex items-center justify-center relative flex-shrink-0">
+              <div className="w-16 h-16 rounded-lg bg-gray-50 border border-gray-200 overflow-hidden flex items-center justify-center relative shrink-0">
                 {bannerUrl ? (
                   <img src={bannerUrl} alt="Banner Preview" width={960} height={400} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                 ) : (
@@ -432,7 +432,7 @@ function AnnouncementForm({ announcement, isCreating, onSave, onClose }: {
           <label className="flex items-center gap-2 cursor-pointer">
             <input type="checkbox" checked={pinned} onChange={(e) => setPinned(e.target.checked)}
               className="w-4 h-4 rounded border-gray-300 text-[#F5B400] focus:ring-[#F5B400]" />
-            <span className="text-xs font-bold text-[#222B26] uppercase tracking-wider">Pin this announcement</span>
+            <span className="text-xs font-bold text-admin-text uppercase tracking-wider">Pin this announcement</span>
           </label>
         </div>
         <div className="flex items-center gap-3 pt-4 border-t border-gray-100">

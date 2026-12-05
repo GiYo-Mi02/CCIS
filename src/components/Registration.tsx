@@ -5,7 +5,7 @@ import { EventItem, Registration } from '../types';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import Pagination from '../admin/components/Pagination';
-import { RegistrationGridSkeleton } from './common/Skeleton';
+import { RegistrationCardsSkeleton, RegistrationGridSkeleton } from './common/Skeleton';
 
 const YEAR_LEVELS: Record<number, string> = {
   1: '1st Year',
@@ -24,6 +24,82 @@ const PROGRAM_NAMES: Record<string, string> = {
 
 const getEventSlotsLeft = (ev: EventItem) => ev.slotsLeft === null ? null : ev.slotsLeft ?? ev.slots - ev.registeredCount;
 
+type EventFilter = 'all' | 'general' | 'priority';
+
+const EVENTS_PER_PAGE = 9;
+/** A filter or page seen in the last minute shows at once; older results refresh in place. */
+const EVENTS_CACHE_MS = 60_000;
+const EVENTS_LOAD_ERROR = 'Failed to load upcoming events.';
+
+interface EventsPage {
+  events: EventItem[];
+  totalPages: number;
+}
+
+/**
+ * Event pages already fetched during this visit, by filter and page number. Switching filters,
+ * paging back, or leaving and returning to the Events page reuses them instead of fetching again.
+ */
+const eventsCache = new Map<string, EventsPage & { fetchedAt: number }>();
+const eventsCacheKey = (filter: EventFilter, page: number) => `${filter}:${page}`;
+
+// The view's rows are untyped here (it is built on events.*), so they are read field by field.
+function toEventItem(e: any): EventItem {
+  return {
+    id: e.id,
+    title: e.title,
+    date: e.event_date,
+    time: e.event_time || 'TBA',
+    location: e.location || 'TBA',
+    slots: e.registration_cap || 100,
+    slotsLeft: e.slots_left === null ? null : Number(e.slots_left),
+    registeredCount: Number(e.registered_count) || 0,
+    description: e.description || '',
+    event_type: (e.event_type as 'competition' | 'general') || (
+      (e.title && (e.title.toLowerCase().includes('competition') || e.title.toLowerCase().includes('hackathon') || e.title.toLowerCase().includes('contest') || e.title.toLowerCase().includes('tournament'))) || e.registration_required ? 'competition' : 'general'
+    ),
+    banner_url: e.banner_url || null,
+  };
+}
+
+async function fetchEventsPage(filter: EventFilter, page: number): Promise<EventsPage> {
+  const today = new Date().toISOString().split('T')[0];
+  // The view uses the same non-cancelled capacity rule as register_for_event. It is built on
+  // events.* (frozen when the view was created), so its columns are not listed one by one here.
+  let query = supabase
+    .from('events_with_slots')
+    .select('*', { count: 'exact' })
+    .gte('event_date', today);
+  if (filter !== 'all') {
+    query = query.eq('category', filter);
+  }
+  const offset = (page - 1) * EVENTS_PER_PAGE;
+  const { data, error, count } = await query
+    .order('event_date', { ascending: true })
+    .range(offset, offset + EVENTS_PER_PAGE - 1);
+  if (error) throw new Error(error.message);
+  return {
+    events: (data || []).map(toEventItem),
+    totalPages: Math.max(1, Math.ceil((count ?? 0) / EVENTS_PER_PAGE)),
+  };
+}
+
+/** Fetches a page into the cache, sharing one request when the same page is asked for twice. */
+const inflight = new Map<string, Promise<EventsPage>>();
+function loadEventsPage(filter: EventFilter, page: number): Promise<EventsPage> {
+  const key = eventsCacheKey(filter, page);
+  const running = inflight.get(key);
+  if (running) return running;
+  const request = fetchEventsPage(filter, page)
+    .then((result) => {
+      eventsCache.set(key, { ...result, fetchedAt: Date.now() });
+      return result;
+    })
+    .finally(() => inflight.delete(key));
+  inflight.set(key, request);
+  return request;
+}
+
 interface RegistrationSectionProps {
   onNavigate?: (tab: string, eventId?: string) => void;
   preselectedEventId?: string | null;
@@ -33,16 +109,22 @@ interface RegistrationSectionProps {
 export default function RegistrationSection({ onNavigate, preselectedEventId, onClearPreselected }: RegistrationSectionProps) {
   const { user, profile, signInWithGoogle } = useAuth();
   
-  const [events, setEvents] = useState<EventItem[]>([]);
+  const firstPage = eventsCache.get(eventsCacheKey('all', 1));
+  const [events, setEvents] = useState<EventItem[]>(() => firstPage?.events ?? []);
   const [myRegistrations, setMyRegistrations] = useState<Registration[]>([]);
-  const [loading, setLoading] = useState(true);
+  // The full-page skeleton is only for the very first load; later filter and page changes
+  // update the cards in place (eventsLoading) and keep the header and filters on screen.
+  const [loading, setLoading] = useState(() => !firstPage);
+  const [eventsLoading, setEventsLoading] = useState(false);
+  const [reloadToken, setReloadToken] = useState(0);
   const [registering, setRegistering] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
   
   // Grid filters & pagination state
   const [currentPage, setCurrentPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [filter, setFilter] = useState<'all' | 'general' | 'priority'>('all');
+  const [totalPages, setTotalPages] = useState(() => firstPage?.totalPages ?? 1);
+  const [filter, setFilter] = useState<EventFilter>('all');
+  const latestEventsRequest = useRef(0);
 
   // Registration Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -87,96 +169,105 @@ export default function RegistrationSection({ onNavigate, preselectedEventId, on
     }
   };
 
-  // Fetch events and registrations from Supabase
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-    setRegistrationError(null);
-    const today = new Date().toISOString().split('T')[0];
-
-    try {
-      // The view uses the same non-cancelled capacity rule as register_for_event.
-      let eventsQuery = supabase
-        .from('events_with_slots')
-        .select('*', { count: 'exact' })
-        .gte('event_date', today);
-
-      if (filter !== 'all') {
-        eventsQuery = eventsQuery.eq('category', filter);
-      }
-
-      eventsQuery = eventsQuery.order('event_date', { ascending: true });
-
-      const offset = (currentPage - 1) * 9;
-      const { data: eventsData, error: eventsError, count } = await eventsQuery
-        .range(offset, offset + 8);
-
-      if (eventsError) {
-        setRegistrationError('Failed to load upcoming events.');
-        console.error('Error fetching events:', eventsError.message);
+  // Events: one page for the chosen filter, from the cache when it is fresh.
+  useEffect(() => {
+    const key = eventsCacheKey(filter, currentPage);
+    const cached = eventsCache.get(key);
+    if (cached) {
+      setEvents(cached.events);
+      setTotalPages(cached.totalPages);
+      if (Date.now() - cached.fetchedAt < EVENTS_CACHE_MS) {
         setLoading(false);
+        setEventsLoading(false);
         return;
       }
-
-      if (count !== null) {
-        setTotalPages(Math.max(1, Math.ceil(count / 9)));
-      }
-
-      const mappedEvents = (eventsData || []).map((e: any) => ({
-        id: e.id,
-        title: e.title,
-        date: e.event_date,
-        time: e.event_time || 'TBA',
-        location: e.location || 'TBA',
-        slots: e.registration_cap || 100,
-        slotsLeft: e.slots_left === null ? null : Number(e.slots_left),
-        registeredCount: Number(e.registered_count) || 0,
-        description: e.description || '',
-        event_type: (e.event_type as 'competition' | 'general') || (
-          (e.title && (e.title.toLowerCase().includes('competition') || e.title.toLowerCase().includes('hackathon') || e.title.toLowerCase().includes('contest') || e.title.toLowerCase().includes('tournament'))) || e.registration_required ? 'competition' : 'general'
-        ),
-        banner_url: e.banner_url || null,
-      }));
-
-      setEvents(mappedEvents);
-
-      // 2. Fetch user's registrations if logged in
-      if (user) {
-        const { data: myRegsData, error: myRegsError } = await supabase
-          .from('event_registrations')
-          .select('*, events(title, event_date, location), profiles(full_name, email, student_number, program, section)')
-          .eq('profile_id', user.id)
-          .order('registered_at', { ascending: false });
-
-        if (myRegsError) {
-          setMyRegistrations([]);
-          setRegistrationError('Failed to load your registrations.');
-        } else if (myRegsData) {
-          const mappedRegs = myRegsData.map((r: any) => ({
-            id: r.id,
-            name: r.profiles?.full_name || profile?.full_name || 'Student',
-            email: r.profiles?.email || profile?.email || '',
-            courseYear: r.profiles?.program || profile?.program || 'CCIS',
-            studentNumber: r.profiles?.student_number || profile?.student_number || '',
-            college: r.profiles?.program || profile?.program || 'CCIS',
-            section: r.profiles?.section || profile?.section || '',
-            eventId: r.event_id,
-            eventTitle: r.events?.title || 'CCIS Event',
-            registeredAt: new Date(r.registered_at).toISOString().split('T')[0],
-            status: r.status,
-          }));
-          setMyRegistrations(mappedRegs);
-        }
-      }
-    } catch (err) {
-      console.error('Unexpected error loading data:', err);
-    } finally {
-      setLoading(false);
     }
-  }, [currentPage, filter, profile, user]);
+
+    const request = ++latestEventsRequest.current;
+    // A stale cached page stays on screen while it refreshes; an unseen one dims the old cards.
+    setEventsLoading(!cached);
+    loadEventsPage(filter, currentPage)
+      .then((result) => {
+        if (request !== latestEventsRequest.current) return;
+        setEvents(result.events);
+        setTotalPages(result.totalPages);
+        setRegistrationError((current) => (current === EVENTS_LOAD_ERROR ? null : current));
+      })
+      .catch((err: unknown) => {
+        if (request !== latestEventsRequest.current) return;
+        setRegistrationError(EVENTS_LOAD_ERROR);
+        console.error('Error fetching events:', err instanceof Error ? err.message : err);
+      })
+      .finally(() => {
+        if (request !== latestEventsRequest.current) return;
+        setLoading(false);
+        setEventsLoading(false);
+      });
+  }, [filter, currentPage, reloadToken]);
+
+  // Once the page is up, fetch the first page of the other two filters in the background,
+  // so the first click on a filter is already instant. Nine small rows each.
+  useEffect(() => {
+    if (loading) return undefined;
+    const timer = window.setTimeout(() => {
+      (['all', 'general', 'priority'] as const).forEach((other) => {
+        if (!eventsCache.has(eventsCacheKey(other, 1))) {
+          loadEventsPage(other, 1).catch(() => undefined);
+        }
+      });
+    }, 800);
+    return () => window.clearTimeout(timer);
+  }, [loading]);
+
+  // The signed-in student's registrations: fetched once per account, not on every filter change.
+  const userId = user?.id;
+  const profileRef = useRef(profile);
+  useEffect(() => {
+    profileRef.current = profile;
+  }, [profile]);
+
+  const loadMyRegistrations = useCallback(async () => {
+    if (!userId) {
+      setMyRegistrations([]);
+      return;
+    }
+    const { data: myRegsData, error: myRegsError } = await supabase
+      .from('event_registrations')
+      .select('*, events(title, event_date, location), profiles(full_name, email, student_number, program, section)')
+      .eq('profile_id', userId)
+      .order('registered_at', { ascending: false });
+
+    if (myRegsError) {
+      setMyRegistrations([]);
+      setRegistrationError('Failed to load your registrations.');
+      return;
+    }
+    const fallback = profileRef.current;
+        setMyRegistrations((myRegsData || []).map((r: any) => ({
+      id: r.id,
+      name: r.profiles?.full_name || fallback?.full_name || 'Student',
+      email: r.profiles?.email || fallback?.email || '',
+      courseYear: r.profiles?.program || fallback?.program || 'CCIS',
+      studentNumber: r.profiles?.student_number || fallback?.student_number || '',
+      college: r.profiles?.program || fallback?.program || 'CCIS',
+      section: r.profiles?.section || fallback?.section || '',
+      eventId: r.event_id,
+      eventTitle: r.events?.title || 'CCIS Event',
+      registeredAt: new Date(r.registered_at).toISOString().split('T')[0],
+      status: r.status,
+    })));
+  }, [userId]);
 
   useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+    loadMyRegistrations().catch((err: unknown) => console.error('Unexpected error loading registrations:', err));
+  }, [loadMyRegistrations]);
+
+  /** After something changed on the server: forget cached pages and fetch fresh. */
+  const refreshAll = useCallback(async () => {
+    eventsCache.clear();
+    setReloadToken((token) => token + 1);
+    await loadMyRegistrations();
+  }, [loadMyRegistrations]);
 
   const handleRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -233,7 +324,7 @@ export default function RegistrationSection({ onNavigate, preselectedEventId, on
         .single();
 
       if (fetchError || !regData) {
-        await fetchData();
+        await refreshAll();
         setRegistrationError('Failed to retrieve registration details. Please try again.');
         setRegistering(false);
         return;
@@ -255,7 +346,8 @@ export default function RegistrationSection({ onNavigate, preselectedEventId, on
         status: regData.status,
       };
 
-      // Update locally
+      // Update locally. Slot counts changed, so cached pages of other filters are dropped.
+      eventsCache.clear();
       setMyRegistrations(prev => [ticket, ...prev.filter(reg => reg.eventId !== selectedEventId)]);
       setEvents(prev => prev.map(ev => {
         if (ev.id === selectedEventId) {
@@ -307,7 +399,13 @@ export default function RegistrationSection({ onNavigate, preselectedEventId, on
                 {(['all', 'general', 'priority'] as const).map(type => (
                   <button
                     key={type}
-                    onClick={() => { setFilter(type); setCurrentPage(1); }}
+                    type="button"
+                    aria-pressed={filter === type}
+                    onClick={() => {
+                      if (filter === type) return;
+                      setFilter(type);
+                      setCurrentPage(1);
+                    }}
                     className={`px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider transition-colors border cursor-pointer ${
                       filter === type
                         ? 'bg-[#1A3C2E] text-white border-[#1A3C2E]'
@@ -321,8 +419,18 @@ export default function RegistrationSection({ onNavigate, preselectedEventId, on
               <Pagination currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />
             </div>
 
-            {/* Available Events 3-Column Grid */}
-            {events.length === 0 ? (
+            <span role="status" aria-live="polite" className="sr-only">
+              {eventsLoading ? 'Loading events' : ''}
+            </span>
+
+            {/* Available Events 3-Column Grid: only this area updates when the filter or page changes */}
+            <div
+              aria-busy={eventsLoading}
+              className={`transition-opacity duration-200 ${eventsLoading ? 'pointer-events-none opacity-55' : 'opacity-100'}`}
+            >
+            {eventsLoading && events.length === 0 ? (
+              <RegistrationCardsSkeleton />
+            ) : events.length === 0 ? (
               <div className="bg-white rounded-3xl border border-[#1A3C2E]/25 p-12 text-center text-zinc-500 shadow-sm max-w-xl mx-auto">
                 <Calendar size={40} className="text-stone-300 mx-auto mb-3" />
                 <p className="font-sans font-semibold text-base text-[#1A3C2E]">No upcoming events</p>
@@ -344,7 +452,7 @@ export default function RegistrationSection({ onNavigate, preselectedEventId, on
                       id={`register-ev-card-${ev.id}`}
                     >
                       {ev.banner_url && (
-                        <div className="h-44 w-full overflow-hidden flex-shrink-0 relative">
+                        <div className="h-44 w-full overflow-hidden shrink-0 relative">
                           <img src={ev.banner_url} alt="" width={960} height={540} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                         </div>
                       )}
@@ -404,11 +512,11 @@ export default function RegistrationSection({ onNavigate, preselectedEventId, on
                         {/* Footer Metadata & CTA */}
                         <div className="space-y-3.5">
                           <div className="grid grid-cols-1 gap-1.5 border-t border-zinc-100 pt-3 text-[11px] text-[#5E6E64] font-sans">
-                            <span className="flex items-center gap-1.5 break-words">
+                            <span className="flex items-center gap-1.5 wrap-break-word">
                               <Clock size={12} className="text-[#FAF7EA] stroke-[#1D4A38]" />
                               {ev.time}
                             </span>
-                            <span className="flex items-center gap-1.5 break-words">
+                            <span className="flex items-center gap-1.5 wrap-break-word">
                               <MapPin size={12} className="text-[#FAF7EA] stroke-[#1D4A38]" />
                               {ev.location}
                             </span>
@@ -471,6 +579,8 @@ export default function RegistrationSection({ onNavigate, preselectedEventId, on
               </div>
             )}
 
+            </div>
+
             {/* Bottom Pagination */}
             <div className="flex justify-end pt-2">
               <Pagination currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />
@@ -502,7 +612,7 @@ export default function RegistrationSection({ onNavigate, preselectedEventId, on
                       const ev = events.find(e => e.id === selectedEventId);
                       if (ev?.banner_url) {
                         return (
-                          <div className="w-full h-44 rounded-2xl overflow-hidden -mt-4 mb-2 flex-shrink-0 shadow-sm border border-zinc-250">
+                          <div className="w-full h-44 rounded-2xl overflow-hidden -mt-4 mb-2 shrink-0 shadow-sm border border-zinc-250">
                             <img src={ev.banner_url} alt="" width={960} height={540} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                           </div>
                         );
@@ -531,7 +641,7 @@ export default function RegistrationSection({ onNavigate, preselectedEventId, on
                     <div className="grid grid-cols-1 gap-4 pt-6 border-t border-[#1A3C2E]/10">
                       {/* Date & Time */}
                       <div className="flex items-start gap-3">
-                        <div className="p-2 bg-[#1A3C2E]/5 rounded-xl text-[#1A3C2E] flex-shrink-0">
+                        <div className="p-2 bg-[#1A3C2E]/5 rounded-xl text-[#1A3C2E] shrink-0">
                           <Calendar size={18} />
                         </div>
                         <div>
@@ -547,7 +657,7 @@ export default function RegistrationSection({ onNavigate, preselectedEventId, on
 
                       {/* Location / Venue */}
                       <div className="flex items-start gap-3">
-                        <div className="p-2 bg-[#1A3C2E]/5 rounded-xl text-[#1A3C2E] flex-shrink-0">
+                        <div className="p-2 bg-[#1A3C2E]/5 rounded-xl text-[#1A3C2E] shrink-0">
                           <MapPin size={18} />
                         </div>
                         <div>
@@ -560,7 +670,7 @@ export default function RegistrationSection({ onNavigate, preselectedEventId, on
 
                       {/* Remaining Slots */}
                       <div className="flex items-start gap-3">
-                        <div className="p-2 bg-[#1A3C2E]/5 rounded-xl text-[#1A3C2E] flex-shrink-0">
+                        <div className="p-2 bg-[#1A3C2E]/5 rounded-xl text-[#1A3C2E] shrink-0">
                           <Ticket size={18} />
                         </div>
                         <div>
@@ -587,7 +697,7 @@ export default function RegistrationSection({ onNavigate, preselectedEventId, on
                       </p>
                     </div>
 
-                    <div className="flex-grow">
+                    <div className="grow">
                       {!user ? (
                         <div className="text-center py-8 px-2 space-y-5">
                           <div className="w-14 h-14 bg-[#F5B400]/10 text-[#F5B400] rounded-full flex items-center justify-center mx-auto border border-[#F5B400]/20 shadow-inner">
@@ -775,7 +885,7 @@ export default function RegistrationSection({ onNavigate, preselectedEventId, on
             )}
 
             {showSuccessModal && createPortal(
-              <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs font-sans">
+              <div className="fixed inset-0 z-100 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs font-sans">
                 <button type="button" aria-label="Close registration success" className="absolute inset-0" onClick={() => {
                   setShowSuccessModal(false);
                   if (onNavigate) onNavigate('account');

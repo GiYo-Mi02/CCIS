@@ -7,7 +7,7 @@ interface CouncilSealProps {
   src?: string;
 }
 
-export default function CouncilSeal({ className = '', size = 120, interactive = true, src = '/images/CCIS-Logo.png' }: CouncilSealProps) {
+export default function CouncilSeal({ className = '', size = 120, interactive = true, src = '/images/home/seal-ccis.5ac4683e.webp' }: CouncilSealProps) {
   const [hasFailed, setHasFailed] = useState(false);
 
   if (!hasFailed) {

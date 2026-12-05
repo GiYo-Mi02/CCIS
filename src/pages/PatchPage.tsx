@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useReducer } from 'react';
 import { createPortal } from 'react-dom';
 import { Play, Pause, Plus, Edit, Trash2, X, FileVideo, Loader2, Eye, Film, ArrowLeft, Volume2, VolumeX, Maximize, Minimize, RotateCcw, RotateCw } from 'lucide-react';
+import { PatchHeroSkeleton, PatchRowsSkeleton } from '../components/common/Skeleton';
 import { supabase } from '../lib/supabase';
 import { deleteManagedOptimizedImage, deleteManagedOptimizedImageByUrl, uploadOptimizedImage } from '../lib/media/uploadOptimizedImage';
 import type { MediaAsset } from '../lib/media/types';
@@ -184,7 +185,7 @@ const ThumbnailPlaceholder = ({ epNumber, title }: { epNumber: number; title: st
     <span className="font-mono text-2xl font-black text-[#F5B400] mb-0.5 tracking-tighter">
       EPISODE {epNumber < 10 ? `0${epNumber}` : epNumber}
     </span>
-    <span className="text-[10px] text-stone-300 text-center font-sans line-clamp-2 px-2 max-w-[200px] leading-snug">
+    <span className="text-[10px] text-stone-300 text-center font-sans line-clamp-2 px-2 max-w-50 leading-snug">
       {title}
     </span>
     <div className="absolute inset-0 border border-[#F5B400]/10 rounded-2xl pointer-events-none" />
@@ -890,7 +891,7 @@ export default function PatchPage({ isAdmin = false }: PatchPageProps) {
     <div className="min-h-screen bg-[#11241C] text-[#FAF7EA] font-sans select-none overflow-hidden relative">
       
       {/* Toast Alert overlay */}
-      <div className="fixed top-24 right-6 z-[10000] flex flex-col gap-3 pointer-events-none">
+      <div className="fixed top-24 right-6 z-10000 flex flex-col gap-3 pointer-events-none">
         {toasts.map(t => (
           <div
             key={t.id}
@@ -916,14 +917,15 @@ export default function PatchPage({ isAdmin = false }: PatchPageProps) {
         ))}
       </div>
 
-      {/* 1. HERO FEATURED VIDEO SLIDER BANNER */}
+      {/* 1. HERO FEATURED VIDEO SLIDER BANNER (its skeleton holds the same frame while loading) */}
+      {loading && !activeHeroVideo && <PatchHeroSkeleton />}
       {activeHeroVideo && (
         <section
           ref={heroRef}
           onMouseEnter={handleHeroMouseEnter}
           onMouseLeave={handleHeroMouseLeave}
           onTouchStart={handleHeroTouchStart}
-          className="relative w-full h-[65vh] min-h-[460px] md:h-auto md:aspect-video md:max-h-[80vh] bg-gradient-to-b from-stone-900/60 to-[#11241C] overflow-hidden flex items-end"
+          className="relative w-full h-[65vh] min-h-115 md:h-auto md:aspect-video md:max-h-[80vh] bg-linear-to-b from-stone-900/60 to-[#11241C] overflow-hidden flex items-end"
         >
           {/* Background image/video overlay */}
           <div key={`bg-${activeHeroVideo.id}`} className="absolute inset-0 z-0 animate-slide-fade-in">
@@ -949,14 +951,14 @@ export default function PatchPage({ isAdmin = false }: PatchPageProps) {
                 className="w-full h-full object-cover object-top opacity-80 filter brightness-90 scale-105"
               />
             ) : (
-              <div className="w-full h-full bg-gradient-to-r from-[#1A3C2E]/60 to-[#11241C] flex items-center justify-center opacity-30">
+              <div className="w-full h-full bg-linear-to-r from-[#1A3C2E]/60 to-[#11241C] flex items-center justify-center opacity-30">
                 <Film className="w-48 h-48 text-[#FAF7EA]/5 stroke-[0.5]" />
               </div>
             )}
-            <div className={`absolute inset-0 bg-gradient-to-t from-[#11241C] via-[#11241C]/40 to-transparent transition-opacity duration-1000 ${
+            <div className={`absolute inset-0 bg-linear-to-t from-[#11241C] via-[#11241C]/40 to-transparent transition-opacity duration-1000 ${
               hideHeroOverlays ? 'opacity-0' : 'opacity-100'
             }`} />
-            <div className={`absolute inset-y-0 left-0 w-full md:w-2/3 bg-gradient-to-r from-[#11241C]/90 via-[#11241C]/30 to-transparent pointer-events-none transition-opacity duration-1000 ${
+            <div className={`absolute inset-y-0 left-0 w-full md:w-2/3 bg-linear-to-r from-[#11241C]/90 via-[#11241C]/30 to-transparent pointer-events-none transition-opacity duration-1000 ${
               hideHeroOverlays ? 'opacity-0' : 'opacity-100'
             }`} />
           </div>
@@ -1053,24 +1055,13 @@ export default function PatchPage({ isAdmin = false }: PatchPageProps) {
       <section className="max-w-7xl mx-auto px-6 sm:px-12 mt-12 space-y-12">
         {loading ? (
           /* Slider skeleton layout */
-          <div className="space-y-10 animate-pulse">
-            {[1, 2].map(r => (
-              <div key={r} className="space-y-4">
-                <div className="h-6 bg-stone-850 rounded w-1/5" />
-                <div className="flex gap-6 overflow-hidden">
-                  {[1, 2, 3].map(c => (
-                    <div key={c} className="w-80 aspect-video bg-stone-850 rounded-2xl shrink-0" />
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
+          <PatchRowsSkeleton />
         ) : videos.length === 0 ? (
           /* Archive empty */
           <div className="text-center py-20 bg-[#1A3C2E]/20 border border-[#1A3C2E]/50 rounded-3xl max-w-md mx-auto p-8 flex flex-col items-center">
             <FileVideo className="text-[#F5B400]/40 mb-4" size={40} />
             <h3 className="font-serif font-black text-lg mb-1">No Video Records Published</h3>
-            <p className="text-stone-400 text-xs leading-relaxed max-w-[280px]">
+            <p className="text-stone-400 text-xs leading-relaxed max-w-70">
               The Patch cinematography catalog is currently empty. Connect Supabase database to write.
             </p>
             {isAdmin && (
@@ -1126,7 +1117,7 @@ export default function PatchPage({ isAdmin = false }: PatchPageProps) {
                       </div>
 
                       {/* Numbering & Metadata strip (intentional visual sequence) */}
-                      <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-stone-950 via-stone-900/80 to-transparent p-4 z-10 flex items-end justify-between">
+                      <div className="absolute bottom-0 inset-x-0 bg-linear-to-t from-stone-950 via-stone-900/80 to-transparent p-4 z-10 flex items-end justify-between">
                         <div className="space-y-0.5 max-w-[80%]">
                           <span className="font-mono text-[9px] font-black text-[#F5B400] uppercase tracking-widest block">
                             EPISODE {video.episodeNumber < 10 ? `0${video.episodeNumber}` : video.episodeNumber}
@@ -1158,7 +1149,7 @@ export default function PatchPage({ isAdmin = false }: PatchPageProps) {
            ref={playerContainerRef}
            onClick={() => setLightboxOpen(false)}
            role="presentation"
-           className="fixed inset-0 bg-[#0B1512] z-[9999] overflow-y-auto flex flex-col animate-fade-in font-sans text-[#FAF7EA]"
+           className="fixed inset-0 bg-[#0B1512] z-9999 overflow-y-auto flex flex-col animate-fade-in font-sans text-[#FAF7EA]"
         >
           {/* Main Fullscreen Toggle Wrapper */}
           <div onClick={(e) => e.stopPropagation()} className="w-full min-h-screen flex flex-col relative">
@@ -1253,7 +1244,7 @@ export default function PatchPage({ isAdmin = false }: PatchPageProps) {
 
                 {/* Netflix-style Controls Overlay */}
                 <div 
-                  className={`absolute inset-0 z-20 flex flex-col justify-between transition-opacity duration-300 bg-gradient-to-t from-black/80 via-transparent to-black/75 ${
+                  className={`absolute inset-0 z-20 flex flex-col justify-between transition-opacity duration-300 bg-linear-to-t from-black/80 via-transparent to-black/75 ${
                     showControls ? 'opacity-100' : 'opacity-0 pointer-events-none'
                   }`}
                 >
@@ -1290,7 +1281,7 @@ export default function PatchPage({ isAdmin = false }: PatchPageProps) {
                   <button
                     type="button"
                     onClick={togglePlay}
-                    className="flex-grow flex-1 flex items-center justify-center cursor-pointer pointer-events-auto"
+                    className="grow flex-1 flex items-center justify-center cursor-pointer pointer-events-auto"
                     aria-label={isPlaying ? 'Pause video' : 'Play video'}
                   >
                     {!isPlaying && selectedVideo.videoUrl && (
@@ -1302,7 +1293,7 @@ export default function PatchPage({ isAdmin = false }: PatchPageProps) {
 
                   {/* Bottom Controls (Only for HTML5 Video URL) */}
                   {selectedVideo.videoUrl ? (
-                    <div className="p-6 flex flex-col gap-4 w-full bg-gradient-to-t from-black/90 to-transparent">
+                    <div className="p-6 flex flex-col gap-4 w-full bg-linear-to-t from-black/90 to-transparent">
                       
                       {/* Scrubber Progress Slider */}
                       <div className="flex items-center gap-4 w-full">
@@ -1514,7 +1505,7 @@ export default function PatchPage({ isAdmin = false }: PatchPageProps) {
                   </button>
 
                   {/* Divider line */}
-                  <div className="h-[1px] bg-stone-200/10 w-full max-w-2xl" />
+                  <div className="h-px bg-stone-200/10 w-full max-w-2xl" />
 
                   {/* About the Episode (Detail text body + full credits list) */}
                   <div className="space-y-6 max-w-2xl">
@@ -1621,10 +1612,10 @@ export default function PatchPage({ isAdmin = false }: PatchPageProps) {
                   )}
 
                   {/* Gradient mask to blend left to right on desktop */}
-                  <div className="absolute inset-0 bg-gradient-to-r from-[#0B1512] via-[#0B1512]/45 to-transparent max-lg:hidden pointer-events-none" />
+                  <div className="absolute inset-0 bg-linear-to-r from-[#0B1512] via-[#0B1512]/45 to-transparent max-lg:hidden pointer-events-none" />
                   
                   {/* Gradient mask to blend bottom to top on mobile */}
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0B1512] via-[#0B1512]/40 to-transparent lg:hidden pointer-events-none" />
+                  <div className="absolute inset-0 bg-linear-to-t from-[#0B1512] via-[#0B1512]/40 to-transparent lg:hidden pointer-events-none" />
 
                   {/* Floating click to play button overlay */}
                   <button
@@ -1655,7 +1646,7 @@ export default function PatchPage({ isAdmin = false }: PatchPageProps) {
           5. ADMIN FORM MODAL UPLOAD / EDIT DIALOG
           ============================================================ */}
       {showFormModal && (
-        <div className="fixed inset-0 bg-stone-950/80 backdrop-blur-xs flex items-center justify-center p-4 z-[9999] animate-fade-in">
+        <div className="fixed inset-0 bg-stone-950/80 backdrop-blur-xs flex items-center justify-center p-4 z-9999 animate-fade-in">
           <div className="bg-[#1A3C2E] border border-stone-200/10 max-w-md w-full rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
             
             {/* Form Header */}

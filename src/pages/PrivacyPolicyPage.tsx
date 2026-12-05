@@ -77,7 +77,7 @@ export default function PrivacyPolicyPage({ onNavigate }: PrivacyPolicyPageProps
 
           <article className="lg:col-span-9 bg-white border border-[#123524]/25 rounded-3xl shadow-xs overflow-hidden">
             <div className="p-6 md:p-10 lg:p-12 space-y-12">
-              <section className="rounded-2xl bg-[#123524]/[0.045] border border-[#123524]/20 p-5 md:p-6">
+              <section className="rounded-2xl bg-[#123524]/4.5 border border-[#123524]/20 p-5 md:p-6">
                 <div className="flex gap-4 items-start">
                   <Scale className="text-[#123524] shrink-0 mt-0.5" size={22} />
                   <div>

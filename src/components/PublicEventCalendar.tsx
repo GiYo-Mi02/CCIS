@@ -470,7 +470,7 @@ export default function PublicEventCalendar({ onNavigate }: { onNavigate?: (tab:
               } else if (hasEvents) {
                 cellBgClass = 'bg-white hover:bg-stone-50/80';
                 // Bottom thick highlights indicator
-                cellBorderClass = 'relative after:absolute after:bottom-0 after:left-0 after:right-0 after:h-[4px] ' + 
+                cellBorderClass = 'relative after:absolute after:bottom-0 after:left-0 after:right-0 after:h-1 ' + 
                   (filteredDayEvents.some(e => e.category === 'priority') ? 'after:bg-[#FFBC00]' : 'after:bg-[#123524]');
               }
 
@@ -482,7 +482,7 @@ export default function PublicEventCalendar({ onNavigate }: { onNavigate?: (tab:
                   onMouseEnter={(e) => handleMouseEnter(e, dateStr, filteredDayEvents)}
                   onMouseLeave={handleMouseLeave}
                   className={`relative cursor-pointer transition-colors duration-200 outline-none select-none flex flex-col justify-between group ${cellBgClass} ${cellBorderClass} ${
-                    isMobile ? 'h-14 p-1.5' : 'md:min-h-[100px] md:h-24 p-2'
+                    isMobile ? 'h-14 p-1.5' : 'md:min-h-25 md:h-24 p-2'
                    }`}
                   aria-label={`${new Date(dateStr).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}${hasEvents ? `, ${filteredDayEvents.length} event${filteredDayEvents.length === 1 ? '' : 's'}` : ''}`}
                   disabled={!isCurrentMonth}
@@ -549,7 +549,7 @@ export default function PublicEventCalendar({ onNavigate }: { onNavigate?: (tab:
 
       {/* 3. SELECTED DAY PANEL (MOBILE MODAL PORTAL SHEET) */}
       {isMobile && showMobileModal && createPortal(
-        <div className="fixed inset-0 z-[60] flex items-end justify-center p-0 bg-black/60 backdrop-blur-xs font-sans">
+        <div className="fixed inset-0 z-60 flex items-end justify-center p-0 bg-black/60 backdrop-blur-xs font-sans">
            <button type="button" aria-label="Close selected agenda" className="absolute inset-0" onClick={() => setShowMobileModal(false)} />
           <div className="relative w-full max-h-[80vh] bg-white rounded-t-3xl overflow-hidden shadow-2xl flex flex-col justify-between border-t border-stone-200 animate-slide-up">
             
@@ -584,7 +584,7 @@ export default function PublicEventCalendar({ onNavigate }: { onNavigate?: (tab:
       {hoveredDate && hoveredPosition && eventsMap.get(hoveredDate) && (
         createPortal(
           <div
-            className="fixed z-[9999] pointer-events-none transition-colors duration-200"
+            className="fixed z-9999 pointer-events-none transition-colors duration-200"
             style={{
               left: `${hoveredPosition.x}px`,
               top: `${hoveredPosition.y + (hoveredPosition.placement === 'top' ? -12 : 12)}px`,
@@ -644,8 +644,8 @@ export default function PublicEventCalendar({ onNavigate }: { onNavigate?: (tab:
             {/* Keep the arrow attached to whichever side has room. */}
             <div className={`absolute left-1/2 h-3 w-3 -translate-x-1/2 bg-[#FAF7EA] border-stone-200/60 shadow-sm ${
               hoveredPosition.placement === 'top'
-                ? 'bottom-[-0.375rem] rotate-45 border-r border-b'
-                : 'top-[-0.375rem] rotate-[225deg] border-r border-b'
+                ? '-bottom-1.5 rotate-45 border-r border-b'
+                : '-top-1.5 rotate-225 border-r border-b'
             }`} />
           </div>,
           document.body

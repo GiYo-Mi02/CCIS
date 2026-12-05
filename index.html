@@ -35,9 +35,185 @@
 
     <link rel="icon" type="image/png" href="/images/CCIS-Logo.png" />
     <title>CCIS Centralized Website</title>
-    <link rel="preload" href="/fonts/barlow-condensed-800-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/plus-jakarta-sans-latin.woff2" as="font" type="font/woff2" crossorigin />
+
+    <!-- Picks the splash version (first visit or returning) before the first paint. -->
+    <script src="/boot.js"></script>
+
+    <!-- The splash is plain HTML and CSS so it is on screen from the first frame,
+         before the app bundle arrives. src/components/LoadingScreen.tsx dismisses it. -->
+    <style>
+      @font-face {
+        font-family: "CCIS Boot Display";
+        font-weight: 500 800;
+        font-display: block;
+        src: url("/fonts/fraunces-latin.woff2") format("woff2");
+      }
+      @font-face {
+        font-family: "CCIS Boot Sans";
+        font-weight: 400 800;
+        font-display: block;
+        src: url("/fonts/plus-jakarta-sans-latin.woff2") format("woff2");
+      }
+      html { background: #FAF7EA; }
+
+      #boot-splash {
+        position: fixed; inset: 0; z-index: 2147483000;
+        display: flex; align-items: center; justify-content: center;
+        overflow: hidden; background: #FAF7EA; color: #123524;
+        transition: opacity 420ms cubic-bezier(0.4, 0, 0.2, 1) 200ms;
+      }
+      #boot-splash .bs-stage {
+        position: relative; display: flex; flex-direction: column; align-items: center;
+        padding: 0 1.5rem; text-align: center;
+        transition: opacity 340ms ease, transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      /* The council seal on an offset gold disc, the same figure as the home page photographs. */
+      #boot-splash .bs-seal { position: relative; width: 8.5rem; height: 8.5rem; }
+      #boot-splash .bs-disc {
+        position: absolute; inset: 0; border-radius: 9999px; background: #FFBC00;
+        transform: translate(-9%, 7%);
+        animation: bs-pop 720ms cubic-bezier(0.34, 1.4, 0.64, 1) 60ms both;
+      }
+      #boot-splash .bs-ring {
+        position: absolute; inset: 0; overflow: hidden; border-radius: 9999px;
+        border: 6px solid #FFFFFF; background: #DCEFE2;
+        box-shadow: 0 1px 2px rgba(18, 53, 36, 0.06), 0 12px 32px -12px rgba(18, 53, 36, 0.28);
+        animation: bs-pop 760ms cubic-bezier(0.34, 1.4, 0.64, 1) 160ms both;
+      }
+      #boot-splash .bs-ring img { display: block; width: 100%; height: 100%; object-fit: cover; }
+      #boot-splash .bs-chip {
+        position: absolute; right: -0.85rem; top: 0.4rem; z-index: 1;
+        display: flex; align-items: center; justify-content: center;
+        width: 2.75rem; height: 2.75rem; border-radius: 9999px;
+        background: #FFFFFF; color: #123524;
+        box-shadow: 0 1px 2px rgba(18, 53, 36, 0.06), 0 8px 20px -10px rgba(18, 53, 36, 0.3);
+        animation: bs-pop 600ms cubic-bezier(0.34, 1.4, 0.64, 1) 520ms both;
+      }
+
+      /* The home headline, word by word, with the gold swash under "Connect." */
+      #boot-splash .bs-words {
+        margin: 2.25rem 0 0; font-family: "CCIS Boot Display", Georgia, serif;
+        font-variation-settings: "SOFT" 100; font-weight: 700;
+        font-size: clamp(2.5rem, 8vw, 3.75rem); line-height: 1; letter-spacing: -0.02em;
+      }
+      #boot-splash .bs-words > span { display: inline-block; font-family: inherit; animation: bs-rise 700ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+      #boot-splash .bs-w1 { animation-delay: 420ms !important; color: #1A1F1B; }
+      #boot-splash .bs-w2 { animation-delay: 540ms !important; color: #1A1F1B; }
+      #boot-splash .bs-w3 { animation-delay: 660ms !important; position: relative; color: #123524; }
+      #boot-splash .bs-swash {
+        position: absolute; left: 2%; bottom: -0.32em; z-index: -1; width: 96%; height: 0.22em; overflow: visible;
+      }
+      #boot-splash .bs-swash path {
+        stroke-dasharray: 1; stroke-dashoffset: 1;
+        animation: bs-draw 760ms cubic-bezier(0.65, 0, 0.35, 1) 1080ms forwards;
+      }
+      #boot-splash .bs-tag {
+        margin: 1.75rem 0 0; padding: 0.45rem 1rem; border-radius: 9999px;
+        background: #FFFFFF; color: #123524;
+        font: 700 0.8125rem/1.2 "CCIS Boot Sans", system-ui, sans-serif;
+        box-shadow: 0 1px 2px rgba(18, 53, 36, 0.06), 0 8px 20px -12px rgba(18, 53, 36, 0.25);
+        animation: bs-rise 640ms cubic-bezier(0.16, 1, 0.3, 1) 860ms both;
+      }
+
+      /* Progress: a forest pill filling a soft track, a gold bead at its head. */
+      #boot-splash .bs-bar {
+        position: relative; width: 11rem; height: 6px; margin-top: 1.75rem;
+        border-radius: 9999px; background: rgba(18, 53, 36, 0.1);
+        animation: bs-fade 400ms ease 600ms both;
+      }
+      #boot-splash .bs-fill {
+        position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 9999px; background: #123524;
+        animation: bs-fill 1900ms cubic-bezier(0.45, 0, 0.25, 1) 650ms forwards;
+      }
+      #boot-splash .bs-fill::after {
+        content: ""; position: absolute; right: -8px; top: 50%; width: 12px; height: 12px;
+        margin-top: -9px; border: 3px solid #FAF7EA; border-radius: 9999px; background: #FFBC00;
+      }
+      #boot-splash[data-state="done"] .bs-fill,
+      #boot-splash[data-state="leaving"] .bs-fill { animation: bs-finish 240ms ease-out forwards; }
+
+      /* Line doodles on the ground, as on the home page. */
+      #boot-splash .bs-doodle {
+        position: absolute; width: 40px; height: 40px; color: rgba(18, 53, 36, 0.3);
+        fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round;
+        animation: bs-fade 600ms ease both, bs-bob 4s ease-in-out infinite;
+      }
+      #boot-splash .bs-d1 { left: 9%;  top: 12%; transform: rotate(-14deg); animation-delay: 200ms, 0s; }
+      #boot-splash .bs-d2 { right: 10%; top: 10%; transform: rotate(16deg); animation-delay: 320ms, 0.6s; }
+      #boot-splash .bs-d3 { left: 12%; bottom: 13%; transform: rotate(10deg); animation-delay: 440ms, 1.2s; }
+      #boot-splash .bs-d4 { right: 9%;  bottom: 15%; transform: rotate(-18deg); animation-delay: 560ms, 1.8s; }
+      #boot-splash .bs-d5 { left: 24%; top: 46%; animation-delay: 680ms, 0.9s; display: none; }
+      #boot-splash .bs-d6 { right: 23%; top: 52%; transform: rotate(22deg); animation-delay: 800ms, 1.5s; display: none; }
+
+      /* Leaving: the words lift away, then the cream ground fades into the cream page. */
+      #boot-splash[data-state="leaving"] { opacity: 0; pointer-events: none; }
+      #boot-splash[data-state="leaving"] .bs-stage { opacity: 0; transform: translateY(-14px) scale(0.98); }
+
+      /* Returning visits: no intro, only the ground; the seal appears if loading is slow. */
+      html:not([data-intro="full"]) #boot-splash .bs-words,
+      html:not([data-intro="full"]) #boot-splash .bs-tag,
+      html:not([data-intro="full"]) #boot-splash .bs-bar,
+      html:not([data-intro="full"]) #boot-splash .bs-chip,
+      html:not([data-intro="full"]) #boot-splash .bs-doodle { display: none; }
+      html:not([data-intro="full"]) #boot-splash .bs-seal { width: 5.5rem; height: 5.5rem; }
+      html:not([data-intro="full"]) #boot-splash .bs-disc,
+      html:not([data-intro="full"]) #boot-splash .bs-ring { animation: bs-fade 400ms ease 450ms both; }
+      html:not([data-intro="full"]) #boot-splash { transition-duration: 260ms; transition-delay: 0s; }
+
+      @media (min-width: 640px) {
+        #boot-splash .bs-seal { width: 10rem; height: 10rem; }
+        #boot-splash .bs-tag { font-size: 0.875rem; }
+        #boot-splash .bs-doodle { width: 46px; height: 46px; }
+      }
+      @media (min-width: 1024px) {
+        #boot-splash .bs-d5, #boot-splash .bs-d6 { display: block; }
+      }
+
+      @keyframes bs-pop { from { opacity: 0; scale: 0.6; } to { opacity: 1; scale: 1; } }
+      @keyframes bs-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+      @keyframes bs-fade { from { opacity: 0; } to { opacity: 1; } }
+      @keyframes bs-draw { to { stroke-dashoffset: 0; } }
+      @keyframes bs-fill { from { width: 0; } to { width: 88%; } }
+      @keyframes bs-finish { from { width: 88%; } to { width: 100%; } }
+      @keyframes bs-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
+
+      @media (prefers-reduced-motion: reduce) {
+        #boot-splash .bs-disc, #boot-splash .bs-ring, #boot-splash .bs-chip,
+        #boot-splash .bs-words > span, #boot-splash .bs-tag { animation-name: bs-fade !important; }
+        #boot-splash .bs-doodle { animation: bs-fade 400ms ease both; }
+        #boot-splash .bs-swash path { animation: none; stroke-dashoffset: 0; }
+        #boot-splash .bs-fill { animation-duration: 900ms; animation-delay: 200ms; }
+        #boot-splash .bs-stage { transition: opacity 300ms ease; transform: none !important; }
+      }
+    </style>
+    <noscript><style>#boot-splash { display: none; }</style></noscript>
   </head>
   <body>
+    <div id="boot-splash" role="status" aria-label="Loading the CCIS Student Council website">
+      <svg class="bs-doodle bs-d1" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1"/><path d="M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/></svg>
+      <svg class="bs-doodle bs-d2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.86a10 10 0 0 1 14 0"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/></svg>
+      <svg class="bs-doodle bs-d3" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/></svg>
+      <svg class="bs-doodle bs-d4" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.8L20 12l-6.1 3.2L12 21l-1.9-5.8L4 12l6.1-3.2z"/></svg>
+      <svg class="bs-doodle bs-d5" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></svg>
+      <svg class="bs-doodle bs-d6" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2a10 4 0 0 1 0 20 10 4 0 0 1 0-20z" transform="rotate(45 12 12)"/><path d="M12 2a10 4 0 0 1 0 20 10 4 0 0 1 0-20z" transform="rotate(-45 12 12)"/></svg>
+
+      <div class="bs-stage">
+        <div class="bs-seal">
+          <span class="bs-disc"></span>
+          <span class="bs-ring"><img src="/images/home/org-ccis.9f7dcccd.webp" width="192" height="192" alt="" fetchpriority="high" decoding="async" /></span>
+          <span class="bs-chip" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></svg></span>
+        </div>
+        <p class="bs-words" aria-hidden="true">
+          <span class="bs-w1">Code.</span> <span class="bs-w2">Create.</span><br />
+          <span class="bs-w3">Connect.<svg class="bs-swash" viewBox="0 0 300 24" preserveAspectRatio="none" fill="none" aria-hidden="true"><path pathLength="1" d="M4 16C70 6 160 4 296 12" stroke="#FFBC00" stroke-width="9" stroke-linecap="round"/></svg></span>
+        </p>
+        <p class="bs-tag">CCIS Student Council</p>
+        <div class="bs-bar" aria-hidden="true"><span class="bs-fill"></span></div>
+      </div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -698,7 +698,7 @@ export default function TicketScanner() {
               aria-label="Select camera"
               value={selectedCameraId}
               onChange={(e) => handleCameraChange(e.target.value)}
-              className="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs outline-none text-[#222B26] font-semibold"
+              className="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs outline-none text-admin-text font-semibold"
             >
               <option value="">Auto-detect camera</option>
               {cameras.map((c) => (
@@ -736,7 +736,7 @@ export default function TicketScanner() {
               <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center">
                 <div className="w-48 h-48 border-2 border-dashed border-[#F5B400] rounded-xl relative">
                   {/* Glowing scan bar animation */}
-                  <div className="absolute left-0 right-0 h-[3px] bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.8)] animate-pulse top-1/2 -translate-y-1/2" />
+                  <div className="absolute left-0 right-0 h-0.75 bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.8)] animate-pulse top-1/2 -translate-y-1/2" />
                 </div>
               </div>
             )}
@@ -771,7 +771,7 @@ export default function TicketScanner() {
             )}
 
             {!isScanning && (
-              <div className="absolute inset-0 bg-[#222B26]/80 flex flex-col items-center justify-center p-6 text-center text-stone-300">
+              <div className="absolute inset-0 bg-admin-text/80 flex flex-col items-center justify-center p-6 text-center text-stone-300">
                 <ShieldAlert size={36} className="text-stone-400 mb-2" />
                 <p className="text-xs font-semibold">Camera is Offline</p>
                 <p className="text-[10px] text-stone-400 mt-1">Select a camera and click Start Camera to begin scanning barcode passes.</p>
@@ -805,7 +805,7 @@ export default function TicketScanner() {
                 placeholder="Or paste QR payload / Student ID / Ticket UUID..."
                 value={manualId}
                 onChange={(e) => setManualId(e.target.value)}
-                className="flex-1 bg-gray-50 border border-gray-200 focus:border-[#F5B400] rounded-xl px-4 py-2.5 text-xs outline-none text-[#222B26] font-semibold"
+                className="flex-1 bg-gray-50 border border-gray-200 focus:border-[#F5B400] rounded-xl px-4 py-2.5 text-xs outline-none text-admin-text font-semibold"
               />
               <button
                 type="submit"
@@ -878,7 +878,7 @@ export default function TicketScanner() {
                      result.status === 'success' ? 'Access Granted' :
                      result.status === 'warning' ? 'Duplicate Ticket' : 'Access Denied'}
                   </h4>
-                  <p className="text-xs text-[#5E6E64] font-medium max-w-[240px] leading-relaxed">
+                  <p className="text-xs text-[#5E6E64] font-medium max-w-60 leading-relaxed">
                     {result.message}
                   </p>
                 </div>
@@ -894,19 +894,19 @@ export default function TicketScanner() {
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <span className="block text-[8.5px] font-mono text-gray-400 uppercase tracking-wider">Attendee Name</span>
-                      <span className="font-bold text-[#222B26] block truncate">{result.student.name}</span>
+                      <span className="font-bold text-admin-text block truncate">{result.student.name}</span>
                     </div>
                     <div>
                       <span className="block text-[8.5px] font-mono text-gray-400 uppercase tracking-wider">Section</span>
-                      <span className="font-bold text-[#222B26] block font-mono">{result.student.section}</span>
+                      <span className="font-bold text-admin-text block font-mono">{result.student.section}</span>
                     </div>
                     <div>
                       <span className="block text-[8.5px] font-mono text-gray-400 uppercase tracking-wider">Student ID</span>
-                      <span className="font-mono text-[#222B26] block">{result.student.studentNumber}</span>
+                      <span className="font-mono text-admin-text block">{result.student.studentNumber}</span>
                     </div>
                     <div>
                       <span className="block text-[8.5px] font-mono text-gray-400 uppercase tracking-wider">Program</span>
-                      <span className="font-bold text-[#222B26] block">{result.student.program}</span>
+                      <span className="font-bold text-admin-text block">{result.student.program}</span>
                     </div>
                   </div>
                   {result.student.attendedAt && (
@@ -934,14 +934,14 @@ export default function TicketScanner() {
               <h4 className="font-sans font-black text-[#1A3C2E] text-xs mb-3 flex items-center gap-1.5 uppercase tracking-wider">
                 <History size={13} className="text-[#F5B400]" /> Recent Scans
               </h4>
-              <div className="space-y-1.5 max-h-[220px] overflow-y-auto">
+              <div className="space-y-1.5 max-h-55 overflow-y-auto">
                 {scanLog.map(entry => (
                   <div key={`${entry.id}-${entry.timestamp.getTime()}`} className="flex items-center gap-2 py-1.5 px-2 rounded-lg bg-gray-50 text-[10px]">
                     {entry.result.status === 'success' && <CheckCircle size={12} className="text-emerald-500 shrink-0" />}
                     {entry.result.status === 'warning' && <AlertTriangle size={12} className="text-amber-500 shrink-0" />}
                     {entry.result.status === 'error' && <XCircle size={12} className="text-rose-500 shrink-0" />}
                     <span className="font-mono text-[#5E6E64] shrink-0">{entry.id}…</span>
-                    <span className="font-semibold text-[#222B26] truncate flex-1">
+                    <span className="font-semibold text-admin-text truncate flex-1">
                       {entry.result.student?.name || entry.result.message.slice(0, 30)}
                     </span>
                     <span className="font-mono text-[#5E6E64] shrink-0">

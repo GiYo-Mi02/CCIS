@@ -376,7 +376,7 @@ export default function MessagesInbox() {
     <div className="h-[80vh] flex gap-6 font-sans">
       
       {/* 1. LEFT SIDEBAR PANEL: CONVERSATIONS LIST */}
-      <div className={`w-full md:w-[350px] shrink-0 bg-white rounded-2xl border border-zinc-200 overflow-hidden flex flex-col justify-between shadow-sm ${
+      <div className={`w-full md:w-87.5 shrink-0 bg-white rounded-2xl border border-zinc-200 overflow-hidden flex flex-col justify-between shadow-sm ${
         selectedCon ? 'hidden md:flex' : 'flex'
       }`}>
         
@@ -433,7 +433,7 @@ export default function MessagesInbox() {
                       : 'border-l-transparent bg-white hover:bg-zinc-50/40'
                   }`}
                 >
-                  <div className="w-9 h-9 rounded-full bg-[var(--color-primary-green,#1A3C2E)] text-[#FAF7EA] flex items-center justify-center font-bold text-xs uppercase shrink-0">
+                  <div className="w-9 h-9 rounded-full bg-(--color-primary-green,#1A3C2E) text-[#FAF7EA] flex items-center justify-center font-bold text-xs uppercase shrink-0">
                     {con.profiles?.avatar_url ? (
                       <img src={con.profiles.avatar_url} alt="" className="w-full h-full rounded-full object-cover" />
                     ) : (
@@ -442,7 +442,7 @@ export default function MessagesInbox() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-1">
-                      <span className={`text-xs block truncate ${unread > 0 ? 'font-black text-[#222B26]' : 'font-semibold text-stone-700'}`}>
+                      <span className={`text-xs block truncate ${unread > 0 ? 'font-black text-admin-text' : 'font-semibold text-stone-700'}`}>
                         {con.profiles?.full_name || 'Student Coordinator'}
                       </span>
                       <span className="text-[8px] font-mono text-zinc-400">
@@ -452,7 +452,7 @@ export default function MessagesInbox() {
                     <p className="text-[10.5px] text-stone-400 truncate mt-0.5">{con.profiles?.email}</p>
                   </div>
                   {unread > 0 && (
-                    <span className="bg-[#C0392B] text-white text-[8px] font-black w-4.5 h-4.5 flex items-center justify-center rounded-full shrink-0">
+                    <span className="bg-admin-danger text-white text-[8px] font-black w-4.5 h-4.5 flex items-center justify-center rounded-full shrink-0">
                       {unread}
                     </span>
                   )}
@@ -480,7 +480,7 @@ export default function MessagesInbox() {
         {selectedCon ? (
           <>
             {/* Header */}
-            <div className="px-6 py-4 border-b border-zinc-100 flex items-center justify-between bg-[var(--color-primary-green,#1A3C2E)] text-white shrink-0">
+            <div className="px-6 py-4 border-b border-zinc-100 flex items-center justify-between bg-(--color-primary-green,#1A3C2E) text-white shrink-0">
               <div className="flex items-center gap-3">
                 <button
                   onClick={() => setSelectedCon(null)}
@@ -516,7 +516,7 @@ export default function MessagesInbox() {
                   {hasMoreMessages && (
                     <button
                       onClick={handleLoadMoreMessages}
-                      className="mx-auto bg-white hover:bg-zinc-50 text-[var(--color-primary-green,#1A3C2E)] border border-zinc-200/80 px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider transition-colors shadow-xs"
+                      className="mx-auto bg-white hover:bg-zinc-50 text-(--color-primary-green,#1A3C2E) border border-zinc-200/80 px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider transition-colors shadow-xs"
                     >
                       Load older messages
                     </button>
@@ -555,7 +555,7 @@ export default function MessagesInbox() {
                             <div className={`flex items-start gap-2.5 max-w-[80%] ${isAdminReply ? 'flex-row-reverse' : 'flex-row'}`}>
                               
                               {/* Icon avatar */}
-                              <div className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 overflow-hidden bg-white border ${
+                              <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 overflow-hidden bg-white border ${
                                 isAdminReply 
                                   ? 'border-[#F5B400]/30' 
                                   : 'border-zinc-300'
@@ -575,8 +575,8 @@ export default function MessagesInbox() {
                               <div className="flex flex-col">
                                 <div className={`px-4 py-2.5 rounded-2xl text-xs leading-relaxed shadow-xs ${
                                   isAdminReply 
-                                    ? 'bg-[var(--color-primary-green,#1A3C2E)] text-[#FAF7EA] rounded-tr-none' 
-                                    : 'bg-white border border-zinc-150 text-[#222B26] rounded-tl-none'
+                                    ? 'bg-(--color-primary-green,#1A3C2E) text-[#FAF7EA] rounded-tr-none' 
+                                    : 'bg-white border border-zinc-150 text-admin-text rounded-tl-none'
                                 }`}>
                                   <p className="whitespace-pre-wrap" style={{ wordBreak: 'break-word', overflowWrap: 'break-word', whiteSpace: 'pre-wrap' }}>{msg.content}</p>
                                 </div>
@@ -638,7 +638,7 @@ export default function MessagesInbox() {
           </>
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center text-center p-8 max-w-md mx-auto space-y-4">
-            <div className="w-16 h-16 bg-[#1A3C2E]/5 rounded-full flex items-center justify-center text-[var(--color-primary-green,#1A3C2E)]">
+            <div className="w-16 h-16 bg-[#1A3C2E]/5 rounded-full flex items-center justify-center text-(--color-primary-green,#1A3C2E)">
               <MessageSquare size={28} />
             </div>
             <div>

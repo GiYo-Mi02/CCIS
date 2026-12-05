@@ -290,7 +290,7 @@ export default function SupportWidget({ onNavigate }: SupportWidgetProps) {
       {/* Floating Action Button (FAB) */}
       <button
         onClick={handleToggle}
-        className="fixed bottom-6 right-6 z-[9999] w-14 h-14 bg-[#1A3C2E] hover:bg-[#123524] text-white rounded-full flex items-center justify-center shadow-2xl hover:scale-105 active:scale-95 transition-[background-color,transform] duration-300 border border-[#F5B400]/40 cursor-pointer group"
+        className="fixed bottom-6 right-6 z-9999 w-14 h-14 bg-[#1A3C2E] hover:bg-[#123524] text-white rounded-full flex items-center justify-center shadow-2xl hover:scale-105 active:scale-95 transition-[background-color,transform] duration-300 border border-[#F5B400]/40 cursor-pointer group"
         aria-label="Toggle chat support helpdesk"
       >
         <span className="absolute inset-0 rounded-full bg-[#FAF7EA]/10 scale-95 opacity-0 group-hover:scale-100 group-hover:opacity-100 transition-[opacity,transform] duration-300" />
@@ -319,19 +319,19 @@ export default function SupportWidget({ onNavigate }: SupportWidgetProps) {
 
       {/* Chat support popup card */}
       <div
-        className={`fixed bottom-24 right-6 z-[9999] w-[350px] sm:w-[380px] h-[500px] max-h-[75vh] flex flex-col bg-white rounded-3xl border border-stone-100 shadow-2xl overflow-hidden transition-[opacity,transform] duration-300 origin-bottom-right ${
+        className={`fixed bottom-24 right-6 z-9999 w-87.5 sm:w-95 h-125 max-h-[75vh] flex flex-col bg-white rounded-3xl border border-stone-100 shadow-2xl overflow-hidden transition-[opacity,transform] duration-300 origin-bottom-right ${
           isOpen
             ? 'opacity-100 translate-y-0 scale-100 pointer-events-auto'
             : 'opacity-0 translate-y-4 scale-95 pointer-events-none'
         }`}
       >
         {/* Header section */}
-        <div className="bg-gradient-to-r from-[#1A3C2E] to-[#123524] text-white px-5 py-4 flex items-center justify-between border-b border-[#F5B400]/10 shrink-0">
+        <div className="bg-linear-to-r from-[#1A3C2E] to-[#123524] text-white px-5 py-4 flex items-center justify-between border-b border-[#F5B400]/10 shrink-0">
           <div className="flex items-center gap-3">
             <div className="relative">
               <div className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center border border-[#F5B400]/40 overflow-hidden shrink-0">
                 <img
-                  src="/images/CCIS-Logo.png"
+                  src="/images/home/seal-ccis.5ac4683e.webp"
                   alt="CCIS Logo"
                   className="w-7 h-7 object-contain"
                   onError={(e) => {
@@ -378,7 +378,7 @@ export default function SupportWidget({ onNavigate }: SupportWidgetProps) {
                 <Lock size={28} />
               </div>
               <h4 className="font-serif font-black text-[#1A3C2E] text-base mb-2">Sign in to support</h4>
-              <p className="text-xs text-stone-500 leading-relaxed max-w-[260px] mb-6">
+              <p className="text-xs text-stone-500 leading-relaxed max-w-65 mb-6">
                 To message the student council or send a direct concern to support representatives, please log in to your student account first.
               </p>
               <button
@@ -473,7 +473,7 @@ export default function SupportWidget({ onNavigate }: SupportWidgetProps) {
                       >
                         {!isMe && (
                           <div className="w-7 h-7 rounded-full bg-white flex items-center justify-center shrink-0 border border-[#F5B400]/30 overflow-hidden shadow-xs">
-                            <img src="/images/CCIS-Logo.png" alt="CCIS" className="w-5 h-5 object-contain" />
+                            <img src="/images/home/seal-ccis.5ac4683e.webp" alt="CCIS" className="w-5 h-5 object-contain" />
                           </div>
                         )}
                         <div
@@ -526,7 +526,7 @@ export default function SupportWidget({ onNavigate }: SupportWidgetProps) {
                 }}
                 placeholder="Type your message here..."
                 rows={1}
-                className="flex-1 bg-stone-50 border border-stone-100 focus:outline-none focus:ring-1 focus:ring-[#F5B400] focus:bg-white rounded-2xl px-4 py-2 text-xs font-sans transition-[background-color] resize-none min-h-[36px] max-h-[100px] overflow-y-auto leading-relaxed"
+                className="flex-1 bg-stone-50 border border-stone-100 focus:outline-none focus:ring-1 focus:ring-[#F5B400] focus:bg-white rounded-2xl px-4 py-2 text-xs font-sans transition-[background-color] resize-none min-h-9 max-h-25 overflow-y-auto leading-relaxed"
                 disabled={sending || !isOnline}
               />
               <button

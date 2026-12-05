@@ -298,7 +298,7 @@ export default function OfficersManager() {
               </thead>
               <tbody className="divide-y divide-gray-50">
                 {sortedOfficers.map((off, idx) => (
-                  <tr key={off.id} className="hover:bg-[#1A3C2E]/[0.02] transition-colors">
+                  <tr key={off.id} className="hover:bg-[#1A3C2E]/2 transition-colors">
                     <td className="px-3 py-3">
                       <div className="flex flex-col items-center gap-0.5">
                          <button aria-label={`Move ${off.name} up`} disabled={idx === 0} onClick={() => moveOfficer(off.id, 'up')} className="text-gray-300 hover:text-gray-500 disabled:opacity-30 transition-colors"><ChevronUp size={14} /></button>
@@ -310,13 +310,13 @@ export default function OfficersManager() {
                         <img src={off.photo_url || `https://api.dicebear.com/7.x/initials/svg?seed=${off.name}`} alt={off.name} className="w-full h-full object-cover" referrerPolicy="no-referrer" onError={(e) => { (e.target as HTMLImageElement).src = `https://api.dicebear.com/7.x/initials/svg?seed=${off.name}`; }} />
                       </div>
                     </td>
-                    <td className="px-4 py-3 font-semibold text-[#222B26]">{off.name}</td>
+                    <td className="px-4 py-3 font-semibold text-admin-text">{off.name}</td>
                     <td className="px-4 py-3 text-gray-500 text-xs">{off.position}</td>
                     <td className="px-4 py-3 text-gray-400 font-mono text-xs">{off.email}</td>
                     <td className="px-5 py-3 text-right">
                       <div className="flex items-center justify-end gap-1">
                          <button aria-label={`Edit ${off.name}`} onClick={() => { setIsCreating(false); setEditingOfficer(off); }} className="p-1.5 rounded-lg text-gray-400 hover:text-[#1A3C2E] hover:bg-gray-100 transition-colors"><Edit3 size={14} /></button>
-                          <button aria-label={`Delete ${off.name}`} onClick={() => deleteOfficer(off.id)} disabled={deleting !== null} className="p-1.5 rounded-lg text-gray-400 hover:text-[#C0392B] hover:bg-red-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"><Trash2 size={14} /></button>
+                          <button aria-label={`Delete ${off.name}`} onClick={() => deleteOfficer(off.id)} disabled={deleting !== null} className="p-1.5 rounded-lg text-gray-400 hover:text-admin-danger hover:bg-red-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"><Trash2 size={14} /></button>
                       </div>
                     </td>
                   </tr>
@@ -340,12 +340,12 @@ export default function OfficersManager() {
                   <h3 className="font-sans font-bold text-sm text-[#1A3C2E]">{comm.name}</h3>
                   <div className="flex items-center gap-1">
                      <button aria-label={`Edit ${comm.name}`} onClick={() => { setIsCreating(false); setEditingCommittee(comm); }} className="p-1.5 rounded-lg text-gray-400 hover:text-[#1A3C2E] hover:bg-gray-100 transition-colors"><Edit3 size={13} /></button>
-                      <button aria-label={`Delete ${comm.name}`} onClick={() => deleteCommittee(comm.id)} disabled={deleting !== null} className="p-1.5 rounded-lg text-gray-400 hover:text-[#C0392B] hover:bg-red-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"><Trash2 size={13} /></button>
+                      <button aria-label={`Delete ${comm.name}`} onClick={() => deleteCommittee(comm.id)} disabled={deleting !== null} className="p-1.5 rounded-lg text-gray-400 hover:text-admin-danger hover:bg-red-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"><Trash2 size={13} /></button>
                   </div>
                 </div>
                 <p className="text-xs text-gray-500 leading-relaxed mb-3">{comm.description}</p>
                 <div className="flex items-center gap-3 text-[10px] font-mono text-gray-400">
-                  <span>Head: <strong className="text-[#222B26]">{comm.head_name}</strong></span>
+                  <span>Head: <strong className="text-admin-text">{comm.head_name}</strong></span>
                 </div>
               </div>
             ))}
@@ -665,7 +665,7 @@ function OfficerForm({ officer, committees, isCreating, onSave, onClose }: { off
         {previewUrl ? (
           /* Active Image Card View with Clear/Remove Option */
           <div className="bg-white p-3 rounded-lg border border-gray-200 shadow-sm flex items-center gap-4">
-            <div className="relative w-16 h-16 rounded-full overflow-hidden border-2 border-[#F5B400] bg-gray-100 flex-shrink-0">
+            <div className="relative w-16 h-16 rounded-full overflow-hidden border-2 border-[#F5B400] bg-gray-100 shrink-0">
               <img
                 src={previewUrl}
                 alt="Officer preview"
@@ -689,7 +689,7 @@ function OfficerForm({ officer, committees, isCreating, onSave, onClose }: { off
                 <p className="mt-1 text-[10px] font-mono text-emerald-700">{optimizationSummary}</p>
               )}
             </div>
-            <div className="flex items-center gap-2 flex-shrink-0">
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}

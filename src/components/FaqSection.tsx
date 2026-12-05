@@ -51,7 +51,7 @@ export default function FaqSection() {
         
         <div className="mb-10 text-center">
           <span className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#5E6E64]">Inquiries</span>
-          <h2 className="mt-1 font-marcellus text-3xl text-[#123524] sm:text-[2rem]">Frequently Asked Questions</h2>
+          <h2 className="mt-1 font-display text-[2.125rem] font-bold leading-tight text-ink sm:text-[2.75rem]">Frequently Asked Questions</h2>
           <div className="mx-auto mt-3 h-1 w-16 rounded-full bg-[#FFBC00]" />
         </div>
 
@@ -72,13 +72,13 @@ export default function FaqSection() {
                 <button
                   type="button"
                   onClick={() => toggleFaq(item.id)}
-                  className="group flex min-h-[68px] w-full items-center justify-between gap-4 px-5 py-4 text-left text-[15px] font-medium leading-6 text-[#123524] transition-colors hover:text-[#8b6800] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#FFBC00] sm:px-5 md:text-base"
+                  className="group flex min-h-17 w-full items-center justify-between gap-4 px-5 py-4 text-left text-[15px] font-medium leading-6 text-[#123524] transition-colors hover:text-[#8b6800] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#FFBC00] sm:px-5 md:text-base"
                   id={`faq-question-${item.id}`}
                   aria-expanded={isOpen}
                   aria-controls={answerId}
                 >
                   <span className="flex min-w-0 items-center gap-3">
-                    <HelpCircle size={18} strokeWidth={2} className="flex-shrink-0 text-[#FFBC00]" aria-hidden="true" />
+                    <HelpCircle size={18} strokeWidth={2} className="shrink-0 text-[#FFBC00]" aria-hidden="true" />
                     {item.question}
                   </span>
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#FAF7EA] text-[#123524] transition-transform duration-200 group-active:scale-95">

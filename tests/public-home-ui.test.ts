@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { test } from 'node:test';
 
 const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
@@ -8,6 +8,8 @@ const calendar = readFileSync(
   'utf8',
 );
 const hero = readFileSync(new URL('../src/components/Hero.tsx', import.meta.url), 'utf8');
+const homeMedia = readFileSync(new URL('../src/components/home/media.ts', import.meta.url), 'utf8');
+const programsBand = readFileSync(new URL('../src/components/home/ProgramsBand.tsx', import.meta.url), 'utf8');
 const infoHub = readFileSync(new URL('../src/components/InfoHub.tsx', import.meta.url), 'utf8');
 const developerDedication = readFileSync(
   new URL('../src/components/DeveloperDedication.tsx', import.meta.url),
@@ -24,38 +26,59 @@ test('public calendar uses solid semantic category blocks', () => {
   assert.match(calendar, /bg-\[#123524\] text-white border-\[#123524\]/);
 });
 
-test('landing hero scales against the usable viewport height', () => {
+test('landing hero fills the usable viewport height and centres its content', () => {
   assert.match(hero, /calc\(100svh - 4rem\)/);
-  assert.match(hero, /paddingBlock: 'clamp\(1rem, 4svh, 2\.5rem\)'/);
-  assert.match(hero, /fontSize: 'clamp\(3rem, min\(20cqw, 12svh\), 6rem\)'/);
+  assert.match(hero, /flex w-full items-center/);
+  assert.match(hero, /fontSize: 'clamp\(3rem, 6\.4vw, 5\.75rem\)'/);
   assert.doesNotMatch(hero, /min-h-\[90vh\]/);
 });
 
 test('landing hero keeps its words, actions and image budget', () => {
-  assert.match(hero, /Code\.<br \/>/);
-  assert.match(hero, /Create\.<br \/>/);
-  assert.match(hero, />Connect\.</);
+  assert.match(hero, /Code\. Create\.<br \/>/);
+  assert.match(hero, /Connect\./);
   assert.match(hero, /The central platform for all College of Computing and Information Sciences student initiatives, announcements, events, and dynamic representative helpdesks\./);
-  assert.match(hero, /EXPLORE BULLETINS/);
+  assert.match(hero, /Explore bulletins/);
   assert.match(hero, /About the Council/);
   assert.match(hero, /id="hero-cta-announcements"/);
   assert.match(hero, /id="hero-cta-learn-more"/);
-  // Egress rules: optimized WebP only, one mounted image, and no photograph at all on a phone.
-  assert.doesNotMatch(hero, /hero-section\d?\.(png|jpg)/);
-  assert.equal((hero.match(/\.webp'/g) ?? []).length, 3);
-  assert.match(hero, /min-width: 1024px/);
-  assert.match(hero, /showPhoto && \(/);
-  assert.match(hero, /prefers-reduced-motion: reduce/);
-  assert.doesNotMatch(hero, /HERO_IMAGES\.map\(\(?(src|image)\)?\s*=>\s*\(\s*<div/);
+  // Egress rules: no full-size banners in the hero, only small hashed WebP photographs.
+  assert.doesNotMatch(hero, /hero-section\d?\.(png|jpg)|hero-\d\.webp/);
+  // Four event moments: two per side on wide screens, all four in the compact grid.
+  assert.equal((hero.match(/<MomentFrame/g) ?? []).length, 5, 'four frames in the xl layout and one mapped frame in the grid');
+  assert.match(hero, /moments\.map\(\(moment, index\) =>/);
+  assert.match(hero, /<MomentModal/);
+  assert.doesNotMatch(homeMedia, /heroOfficers/);
+  for (const file of readdirSync(new URL('../public/images/home/', import.meta.url))) {
+    assert.match(file, /^[a-z-]+(-\d)?(-sm)?\.[0-9a-f]{8}\.webp$/, `${file} is a hashed WebP`);
+    const bytes = statSync(new URL(`../public/images/home/${file}`, import.meta.url)).size;
+    assert.ok(bytes <= 120 * 1024, `${file} stays under 120 KB`);
+  }
 });
 
-test('home page shows the building directory with only existing labels', () => {
+test('landing hero facts are the college real figures only', () => {
+  assert.match(hero, /value: '5', label: 'Program offerings/);
+  assert.match(hero, /value: 'Est\. 1972', label: 'Public University of the City of Makati'/);
+  assert.match(infoHub, /Established 1972/);
+  for (const program of [
+    'B.S. in Information Technology',
+    'B.S. in Computer Science',
+    'Diploma in Application Development',
+    'Diploma in Computer Network Administration',
+  ]) {
+    assert.ok(infoHub.includes(program), `${program} is listed on the About page`);
+  }
+  assert.equal((programsBand.match(/\{ name: '/g) ?? []).length, 5);
+});
+
+test('home page shows the portal directory with only existing labels', () => {
   const directory = readFileSync(new URL('../src/components/Directory.tsx', import.meta.url), 'utf8');
   for (const label of ['Announcements', 'Our Events', 'Gallery', 'Bukas Kaban', 'Patch']) {
     assert.match(directory, new RegExp(`label: '${label}'`));
   }
   assert.match(directory, /aria-label="Site sections"/);
   assert.match(app, /<Directory onNavigate=\{handleNavigate\} \/>/);
+  assert.match(app, /<ProgramsBand onOpenCollege=/);
+  assert.match(app, /<HelpdeskBand onMessage=/);
 });
 
 test('Info Hub exposes a branded More Orgs menu with official logos', () => {
@@ -88,7 +111,7 @@ test('developer cards retain their modal and the modal uses a responsive photo-c
     /grid-cols-1[^\n]*md:grid-cols-\[minmax\(17rem,0\.8fr\)_minmax\(0,1\.7fr\)\]/,
   );
   assert.match(developerDedication, /selectedDev\.photoUrl[\s\S]*selectedDev\.bio[\s\S]*Key Contributions/);
-  assert.match(developerDedication, /min-h-\[17rem\][^\n]*sm:min-h-\[22rem\] md:min-h-full/);
+  assert.match(developerDedication, /min-h-68[^\n]*sm:min-h-88 md:min-h-full/);
 });
 
 test('organization navigation wraps without category labels or left accent borders', () => {
@@ -98,8 +121,156 @@ test('organization navigation wraps without category labels or left accent borde
   assert.doesNotMatch(infoHub, /Mother Organization|Local Academic Organization/);
 });
 
-test('FAQ cards omit the right edge and keep mobile controls compact', () => {
-  assert.match(faq, /border-y border-l-4 border-r-0/);
-  assert.match(faq, /p-4[^\n]*sm:p-5/);
-  assert.doesNotMatch(faq, /border-r-zinc/);
+test('FAQ cards are rounded bordered cards with compact, accessible controls', () => {
+  // Each question is a white rounded card with a full hairline border that turns gold when open.
+  assert.match(faq, /overflow-hidden rounded-xl border bg-white shadow-sm/);
+  assert.match(faq, /'border-\[#FFBC00\]\/40'/);
+  assert.match(faq, /'border-\[#123524\]\/10'/);
+  assert.doesNotMatch(faq, /border-r-zinc|border-l-4/);
+  // The question row stays compact on phones and is a real disclosure button.
+  assert.match(faq, /min-h-17 w-full items-center justify-between gap-4 px-5 py-4/);
+  assert.match(faq, /aria-expanded=\{isOpen\}/);
+  assert.match(faq, /aria-controls=\{answerId\}/);
+});
+
+test('splash paints from the HTML before the bundle and plays its intro on the first visit only', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const boot = readFileSync(new URL('../public/boot.js', import.meta.url), 'utf8');
+  const loader = readFileSync(new URL('../src/components/LoadingScreen.tsx', import.meta.url), 'utf8');
+  const rootRouter = readFileSync(new URL('../src/RootRouter.tsx', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+  // The splash is in the document itself, ahead of #root, on the page's cream ground.
+  assert.ok(html.indexOf('id="boot-splash"') < html.indexOf('id="root"'));
+  assert.match(html, /#boot-splash \{[^}]*background: #FAF7EA/);
+  assert.match(html, /<script src="\/boot\.js"><\/script>/);
+  assert.doesNotMatch(html, /<script>(?!<\/script>)/, 'no inline script: the CSP allows only same-origin files');
+  // First visit decides the full intro; the admin console never gets it.
+  assert.match(boot, /localStorage\.getItem\('ccis_intro_seen'\)/);
+  assert.match(boot, /indexOf\('\/admin'\) === 0/);
+  assert.match(boot, /setTimeout\(release, 6000\)/, 'a safety net releases the page if the app never starts');
+  assert.match(loader, /INTRO_SEEN_KEY = 'ccis_intro_seen'/);
+  assert.match(loader, /document\.fonts/);
+  assert.doesNotMatch(loader, /gsap/);
+  // One controller, mounted eagerly by the router, not lazily by the public app.
+  assert.equal((rootRouter.match(/<LoadingScreen \/>/g) ?? []).length, 2);
+  assert.doesNotMatch(app, /LoadingScreen/);
+  // The home entrance waits under the splash and the page cannot shift when the lock releases.
+  assert.match(css, /html\[data-booting\] \.animate-rise/);
+  assert.match(css, /scrollbar-gutter: stable/);
+});
+
+test('home closes with the engineering team, then the FAQ, then the helpdesk', () => {
+  const developers = app.indexOf('<DeveloperDedication />');
+  const faqSection = app.indexOf('<FaqSection />');
+  const helpdesk = app.indexOf('<HelpdeskBand');
+  assert.ok(developers > 0 && developers < faqSection && faqSection < helpdesk);
+  const community = readFileSync(new URL('../src/components/home/CommunityCards.tsx', import.meta.url), 'utf8');
+  assert.match(community, /The people behind CCIS Student Council/);
+});
+
+test('pill buttons skid their arrow through the disc, then swap colours', () => {
+  const decor = readFileSync(new URL('../src/components/home/Decor.tsx', import.meta.url), 'utf8');
+  assert.match(decor, /export function SkidArrow/);
+  assert.match(decor, /group-hover:translate-x-\[180%\]/, 'the first arrow leaves to the right');
+  assert.match(decor, /translate-x-\[-180%\][^"]*group-hover:translate-x-0/, 'the second arrow enters from the left');
+  assert.match(decor, /hover:bg-sun hover:text-forest-deep/, 'the forest pill turns gold on hover');
+  assert.match(decor, /motion-reduce:hidden/, 'reduced motion keeps one still arrow');
+});
+
+test('home sections slide in once from the left or right and stay revealed', () => {
+  const reveal = readFileSync(new URL('../src/components/home/Reveal.tsx', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+  assert.match(reveal, /const revealedIds = new Set<string>\(\)/);
+  assert.match(reveal, /sharedObserver\?\.unobserve\(entry\.target\)/, 'a block is never hidden again');
+  assert.ok((app.match(/<Reveal id="home-/g) ?? []).length >= 9);
+  assert.match(app, /<Reveal id="home-directory" from="left">/);
+  assert.match(app, /<Reveal id="home-events" from="right">/);
+  assert.match(css, /\.reveal\[data-reveal="left"\]:not\(\[data-shown\]\)/);
+  assert.match(css, /\.reveal:not\(\[data-shown\]\) \{ transform: none !important; \}/, 'reduced motion: no slide');
+});
+
+test('Events filter updates only the cards, from a cache, without the full-page skeleton', () => {
+  const registration = readFileSync(new URL('../src/components/Registration.tsx', import.meta.url), 'utf8');
+  assert.match(registration, /const eventsCache = new Map/);
+  assert.match(registration, /const key = eventsCacheKey\(filter, currentPage\);/);
+  assert.doesNotMatch(registration, /setLoading\(true\)/, 'filter and page changes never return to the page skeleton');
+  assert.match(registration, /aria-busy=\{eventsLoading\}/);
+  assert.match(registration, /<RegistrationCardsSkeleton \/>/);
+  // Registrations are fetched per account, not per filter click.
+  assert.match(registration, /\}, \[userId\]\);/);
+});
+
+test('a loading page shows the skeleton of that page, not a second navigation bar', () => {
+  const skeleton = readFileSync(new URL('../src/components/common/Skeleton.tsx', import.meta.url), 'utf8');
+  assert.match(app, /<Suspense fallback=\{<PageSkeleton page=\{activeTab\} \/>\}>/);
+  assert.doesNotMatch(app, /FullPageSkeleton/);
+  for (const page of ['info', 'announcements', 'registration', 'gallery', 'transparency', 'patch', 'account', 'messages']) {
+    assert.match(skeleton, new RegExp(`case '${page}':`));
+  }
+  assert.doesNotMatch(skeleton, /bg-stone-850/, 'only real colours, so a skeleton is never invisible');
+});
+
+test('page changes slide like a slideshow and can be switched off in one place', () => {
+  const transition = readFileSync(new URL('../src/components/PageTransition.tsx', import.meta.url), 'utf8');
+  assert.match(transition, /export const PAGE_TRANSITIONS_ENABLED = true;/);
+  assert.match(transition, /'animate-fade-in'/, 'switched off, pages keep the old fade');
+  assert.match(app, /<PageTransition page=\{activeTab\}>/);
+});
+
+test('hero moments: whole photographs, a pop-up with the story, and admin-edited content', () => {
+  const frames = readFileSync(new URL('../src/components/home/HeroMoments.tsx', import.meta.url), 'utf8');
+  const store = readFileSync(new URL('../src/components/home/heroMomentsStore.ts', import.meta.url), 'utf8');
+  const migration = readFileSync(
+    new URL('../supabase/migrations/20261205180534_home_hero_moments.sql', import.meta.url),
+    'utf8',
+  );
+
+  // Never cropped or zoomed: the frame and the pop-up both contain the whole picture.
+  assert.match(frames, /aspect-video w-full object-contain/);
+  assert.match(frames, /max-h-\[52svh\] w-full object-contain/);
+  assert.doesNotMatch(frames, /object-cover/);
+  // Hover: the snapshot lifts, the plate slides out, the photo zooms a touch, a chip rises.
+  assert.match(frames, /group-hover:-translate-y-1\.5/);
+  assert.match(frames, /group-hover:scale-\[1\.03\]/);
+  assert.match(frames, /See the moment/);
+  assert.match(frames, /motion-reduce:transition-none/);
+  // The pop-up is a real dialog: labelled, Escape closes it, focus is trapped and returned.
+  assert.match(frames, /role="dialog"/);
+  assert.match(frames, /aria-modal="true"/);
+  assert.match(frames, /event\.key === 'Escape'/);
+  assert.match(frames, /returnFocusTo\?\.focus\(\)/);
+
+  // One small request per visit, explicit columns, built-in photos when the table cannot answer.
+  assert.match(store, /\.from\('home_hero_moments'\)/);
+  assert.doesNotMatch(store, /select\('\*'\)/);
+  assert.match(store, /if \(inFlight\) return inFlight;/);
+  assert.match(store, /return currentHeroMoments\(\);/);
+
+  // The built-in photos are the migration's seed photos, and every file exists and is small.
+  for (const path of store.match(/\/images\/(?:moments|home)\/moment-[^']+\.webp/g) ?? []) {
+    assert.ok(migration.includes(path), `${path} is seeded by the migration`);
+    const bytes = statSync(new URL(`../public${path}`, import.meta.url)).size;
+    assert.ok(bytes <= 200 * 1024, `${path} stays under 200 KB`);
+  }
+  assert.equal((store.match(/image_url: '\/images\/moments\//g) ?? []).length, 4);
+  for (const file of readdirSync(new URL('../public/images/moments/', import.meta.url))) {
+    assert.match(file, /^moment-\d\.[0-9a-f]{8}\.webp$/, `${file} is a hashed WebP`);
+  }
+
+  // Admin: a dedicated section for content staff, saving by slot and updating the public cache.
+  const manager = readFileSync(new URL('../src/admin/sections/HeroMomentsManager.tsx', import.meta.url), 'utf8');
+  const adminApp = readFileSync(new URL('../src/admin/AdminApp.tsx', import.meta.url), 'utf8');
+  assert.match(adminApp, /case 'hero': return <HeroMomentsManager \/>;/);
+  assert.match(manager, /\.eq\('slot', moment\.slot\)/);
+  assert.match(manager, /folder: 'home-moments'/);
+  assert.match(manager, /entityType: 'home_hero_moments'/);
+  assert.match(manager, /setHeroMoments\(next\)/);
+  assert.doesNotMatch(manager, /\.insert\(|\.delete\(\)/, 'the four slots are fixed');
+});
+
+test('gallery grid photos open their detail pop-up', () => {
+  const gallery = readFileSync(new URL('../src/pages/GalleryPage.tsx', import.meta.url), 'utf8');
+  assert.match(gallery, /onClick=\{\(\) => setDetailItem\(item\)\}/);
+  // The photo box sits above the card's button, so it must let clicks through to it.
+  assert.match(gallery, /<div className="pointer-events-none overflow-hidden relative bg-stone-100 w-full h-full">/);
 });

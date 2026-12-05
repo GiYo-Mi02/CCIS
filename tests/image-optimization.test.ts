@@ -139,6 +139,30 @@ test('media request policy binds user path, role, destination, and entity type',
   );
 });
 
+test('home hero moment photos are available to content staff only, in their own folder', () => {
+  const request = parseOptimizeMediaRequest({
+    sourcePath: SOURCE_PATH,
+    category: 'banner',
+    bucket: 'banners',
+    folder: 'home-moments',
+    entityType: 'home_hero_moments',
+    entityId: '7b7f2f4e-3a8c-4c55-9d1e-2b8a6f0c1d23',
+  });
+
+  assert.doesNotThrow(() => assertAuthorizedMediaRequest(request, USER_ID, 'comm_content'));
+  assert.doesNotThrow(() => assertAuthorizedMediaRequest(request, USER_ID, 'devcom_head'));
+  for (const role of ['officer', 'student', 'comm_photobooth', 'comm_registration']) {
+    assert.throws(
+      () => assertAuthorizedMediaRequest(request, USER_ID, role),
+      (error: unknown) => error instanceof MediaRequestError && error.status === 403,
+    );
+  }
+  assert.throws(
+    () => assertAuthorizedMediaRequest({ ...request, folder: 'announcements' }, USER_ID, 'comm_content'),
+    /not authorized/i,
+  );
+});
+
 test('event banners are available to the role that manages the event calendar', () => {
   const request = parseOptimizeMediaRequest({
     sourcePath: SOURCE_PATH,

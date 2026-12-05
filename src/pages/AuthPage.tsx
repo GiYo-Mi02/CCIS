@@ -232,8 +232,8 @@ export default function AuthPage({ onNavigate }: AuthPageProps) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[var(--color-bg-cream,#FAF7EA)] flex items-center justify-center">
-        <div className="w-8 h-8 border-3 border-[var(--color-accent-gold,#F5B400)] border-t-transparent rounded-full animate-spin" />
+      <div className="min-h-screen bg-(--color-bg-cream,#FAF7EA) flex items-center justify-center">
+        <div className="w-8 h-8 border-3 border-(--color-accent-gold,#F5B400) border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
@@ -241,9 +241,9 @@ export default function AuthPage({ onNavigate }: AuthPageProps) {
   // Show initializing profile screen if signed in but profile is null
   if (user && !profile && !isAdmin) {
     return (
-      <div className="min-h-screen bg-[var(--color-primary-green,#1A3C2E)] flex items-center justify-center p-4 relative overflow-hidden font-sans">
+      <div className="min-h-screen bg-(--color-primary-green,#1A3C2E) flex items-center justify-center p-4 relative overflow-hidden font-sans">
         <div className="absolute inset-0 opacity-5 pointer-events-none">
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] border-[30px] border-[#F5B400] rounded-full animate-pulse" />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-200 h-200 border-30 border-[#F5B400] rounded-full animate-pulse" />
         </div>
 
         <div className="w-full max-w-md bg-white/5 backdrop-blur-xl border border-white/10 rounded-3xl p-8 shadow-2xl text-white text-center space-y-6 animate-scale-up">
@@ -288,10 +288,10 @@ export default function AuthPage({ onNavigate }: AuthPageProps) {
   if (user && profile && !profile.profile_complete) {
     if (!privacyAccepted) {
       return (
-        <div className="min-h-screen bg-[var(--color-primary-green,#1A3C2E)] flex items-center justify-center p-4 relative overflow-hidden font-sans">
+        <div className="min-h-screen bg-(--color-primary-green,#1A3C2E) flex items-center justify-center p-4 relative overflow-hidden font-sans">
           {/* Background decoration */}
           <div className="absolute inset-0 opacity-5 pointer-events-none">
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] border-[30px] border-[var(--color-accent-gold,#F5B400)] rounded-full" />
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-200 h-200 border-30 border-(--color-accent-gold,#F5B400) rounded-full" />
           </div>
 
           <div className="w-full max-w-lg bg-white/5 backdrop-blur-xl border border-white/10 rounded-3xl p-8 shadow-2xl text-white animate-scale-up space-y-6">
@@ -300,7 +300,7 @@ export default function AuthPage({ onNavigate }: AuthPageProps) {
               <h2 className="font-sans font-black text-xl text-white tracking-tight mt-2">
                 Data Privacy Notice
               </h2>
-              <p className="text-[var(--color-bg-cream,#FAF7EA)]/50 text-[10px] font-mono uppercase tracking-widest mt-0.5">
+              <p className="text-(--color-bg-cream,#FAF7EA)/50 text-[10px] font-mono uppercase tracking-widest mt-0.5">
                 Data Privacy Act of 2012
               </p>
             </div>
@@ -313,7 +313,7 @@ export default function AuthPage({ onNavigate }: AuthPageProps) {
               <p>
                 In compliance with the <strong>Data Privacy Act of 2012 (Republic Act No. 10173)</strong>, the CCIS Student Council is committed to protecting your personal information.
               </p>
-              <p className="font-bold text-white bg-[var(--color-accent-gold,#F5B400)]/15 border-l-2 border-[var(--color-accent-gold,#F5B400)] p-3 rounded-r-lg">
+              <p className="font-bold text-white bg-(--color-accent-gold,#F5B400)/15 border-l-2 border-(--color-accent-gold,#F5B400) p-3 rounded-r-lg">
                 ⚠️ All information provided will be used solely for student verification purposes.
               </p>
               <p>
@@ -341,7 +341,7 @@ export default function AuthPage({ onNavigate }: AuthPageProps) {
                   checked={privacyChecked}
                   disabled={!hasScrolledToBottom}
                   onChange={(e) => setPrivacyChecked(e.target.checked)}
-                  className="mt-1 accent-[var(--color-accent-gold,#F5B400)] h-4 w-4 rounded border-gray-300 text-[var(--color-accent-gold,#F5B400)] focus:ring-[var(--color-accent-gold,#F5B400)]"
+                  className="mt-1 accent-(--color-accent-gold,#F5B400) h-4 w-4 rounded border-gray-300 text-(--color-accent-gold,#F5B400) focus:ring-(--color-accent-gold,#F5B400)"
                 />
                 <span className="text-xs text-stone-300 leading-tight">
                   I explicitly acknowledge that I have read and accepted the Data Privacy notice and consent to the collection of my information for verification purposes.
@@ -360,7 +360,7 @@ export default function AuthPage({ onNavigate }: AuthPageProps) {
                   type="button"
                   onClick={handleAcceptPrivacy}
                   disabled={!privacyChecked || completing}
-                  className="flex-1 bg-[var(--color-accent-gold,#F5B400)] hover:bg-[#ffc522] text-[var(--color-primary-green,#1A3C2E)] py-3 rounded-xl font-sans font-black text-xs uppercase tracking-wider shadow-lg transition-colors disabled:opacity-50 cursor-pointer"
+                  className="flex-1 bg-(--color-accent-gold,#F5B400) hover:bg-[#ffc522] text-(--color-primary-green,#1A3C2E) py-3 rounded-xl font-sans font-black text-xs uppercase tracking-wider shadow-lg transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   {completing ? 'Logging consent...' : 'Accept & Proceed'}
                 </button>
@@ -372,15 +372,15 @@ export default function AuthPage({ onNavigate }: AuthPageProps) {
     }
 
     return (
-      <div className="min-h-screen bg-[var(--color-primary-green,#1A3C2E)] flex items-center justify-center p-4 relative overflow-hidden">
+      <div className="min-h-screen bg-(--color-primary-green,#1A3C2E) flex items-center justify-center p-4 relative overflow-hidden">
         {/* Background decoration */}
         <div className="absolute inset-0 opacity-5 pointer-events-none">
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] border-[30px] border-[var(--color-accent-gold,#F5B400)] rounded-full" />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-200 h-200 border-30 border-(--color-accent-gold,#F5B400) rounded-full" />
         </div>
 
         {/* Confirmation Lock Modal */}
         {showConfirmModal && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-scale-up font-sans">
+          <div className="fixed inset-0 z-100 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-scale-up font-sans">
             <div className="w-full max-w-sm bg-[#1A3C2E] border border-white/10 p-6 rounded-2xl shadow-2xl text-center space-y-4">
             <Lock size={36} className="mx-auto text-[#F5B400]" />
             <h3 className="text-white font-black text-lg">Confirm Account Details</h3>
@@ -411,7 +411,7 @@ export default function AuthPage({ onNavigate }: AuthPageProps) {
 
         <div className="w-full max-w-md relative z-10 animate-fade-in">
           <div className="text-center mb-8">
-            <div className="mx-auto w-20 h-20 rounded-full border-2 border-[var(--color-accent-gold,#F5B400)] overflow-hidden shadow-2xl mb-4 bg-white flex items-center justify-center">
+            <div className="mx-auto w-20 h-20 rounded-full border-2 border-(--color-accent-gold,#F5B400) overflow-hidden shadow-2xl mb-4 bg-white flex items-center justify-center">
               {profile.avatar_url ? (
                 <img src={profile.avatar_url} alt="Avatar" className="w-full h-full object-cover animate-fade-in" referrerPolicy="no-referrer" />
               ) : (
@@ -421,7 +421,7 @@ export default function AuthPage({ onNavigate }: AuthPageProps) {
             <h1 className="font-sans font-black text-xl text-white tracking-tight">
               Welcome, {profile.full_name || 'Tiger'}!
             </h1>
-            <p className="text-[var(--color-bg-cream,#FAF7EA)]/50 text-xs font-mono uppercase tracking-widest mt-1">
+            <p className="text-(--color-bg-cream,#FAF7EA)/50 text-xs font-mono uppercase tracking-widest mt-1">
               Complete your CCIS profile to continue
             </p>
           </div>
@@ -429,7 +429,7 @@ export default function AuthPage({ onNavigate }: AuthPageProps) {
           <div className="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 p-8 shadow-2xl">
             <form onSubmit={handleCompleteProfileSubmit} className="space-y-5">
               <div>
-                <label htmlFor="auth-student-number" className="block text-[var(--color-bg-cream,#FAF7EA)]/70 text-xs font-bold uppercase tracking-wider mb-2">
+                <label htmlFor="auth-student-number" className="block text-(--color-bg-cream,#FAF7EA)/70 text-xs font-bold uppercase tracking-wider mb-2">
                   Student ID Number
                 </label>
                 <input
@@ -440,7 +440,7 @@ export default function AuthPage({ onNavigate }: AuthPageProps) {
                     setStudentNumber(e.target.value);
                     if (studentIdError) setStudentIdError('');
                   }}
-                  className={`w-full bg-white/5 border ${studentIdError ? 'border-red-500 focus:ring-red-500' : 'border-white/10 focus:border-[var(--color-accent-gold,#F5B400)]'} focus:ring-1 focus:ring-[var(--color-accent-gold,#F5B400)] rounded-xl px-4 py-3 text-sm text-white placeholder-white/30 outline-none transition-colors`}
+                  className={`w-full bg-white/5 border ${studentIdError ? 'border-red-500 focus:ring-red-500' : 'border-white/10 focus:border-(--color-accent-gold,#F5B400)'} focus:ring-1 focus:ring-(--color-accent-gold,#F5B400) rounded-xl px-4 py-3 text-sm text-white placeholder-white/30 outline-none transition-colors`}
                   placeholder="e.g. K12345678"
                   required
                 />
@@ -452,13 +452,13 @@ export default function AuthPage({ onNavigate }: AuthPageProps) {
               </div>
 
               <div>
-                <label htmlFor="auth-year-level" className="block text-[var(--color-bg-cream,#FAF7EA)]/70 text-xs font-bold uppercase tracking-wider mb-2">
+                <label htmlFor="auth-year-level" className="block text-(--color-bg-cream,#FAF7EA)/70 text-xs font-bold uppercase tracking-wider mb-2">
                   Year Level
                 </label>
                 <select id="auth-year-level"
                   value={yearLevel}
                   onChange={(e) => setYearLevel(Number(e.target.value))}
-                  className="w-full bg-white/5 border border-white/10 focus:border-[var(--color-accent-gold,#F5B400)] rounded-xl px-4 py-3 text-sm text-white outline-none transition-colors"
+                  className="w-full bg-white/5 border border-white/10 focus:border-(--color-accent-gold,#F5B400) rounded-xl px-4 py-3 text-sm text-white outline-none transition-colors"
                 >
                   <option value={1} className="text-black">1st Year</option>
                   <option value={2} className="text-black">2nd Year</option>
@@ -468,13 +468,13 @@ export default function AuthPage({ onNavigate }: AuthPageProps) {
               </div>
 
               <div>
-                <label htmlFor="auth-program" className="block text-[var(--color-bg-cream,#FAF7EA)]/70 text-xs font-bold uppercase tracking-wider mb-2">
+                <label htmlFor="auth-program" className="block text-(--color-bg-cream,#FAF7EA)/70 text-xs font-bold uppercase tracking-wider mb-2">
                   Program
                 </label>
                 <select id="auth-program"
                   value={program}
                   onChange={(e) => setProgram(e.target.value)}
-                  className="w-full bg-white/5 border border-white/10 focus:border-[var(--color-accent-gold,#F5B400)] rounded-xl px-4 py-3 text-sm text-white outline-none transition-colors"
+                  className="w-full bg-white/5 border border-white/10 focus:border-(--color-accent-gold,#F5B400) rounded-xl px-4 py-3 text-sm text-white outline-none transition-colors"
                 >
                   <option value="BSCS" className="text-black">B.S. in Computer Science (BSCS)</option>
                   <option value="BSIT" className="text-black">B.S. in Information Technology (BSIT)</option>
@@ -485,7 +485,7 @@ export default function AuthPage({ onNavigate }: AuthPageProps) {
               </div>
 
               <div>
-                <label htmlFor="auth-section" className="block text-[var(--color-bg-cream,#FAF7EA)]/70 text-xs font-bold uppercase tracking-wider mb-2">
+                <label htmlFor="auth-section" className="block text-(--color-bg-cream,#FAF7EA)/70 text-xs font-bold uppercase tracking-wider mb-2">
                   Class Section
                 </label>
                 <input
@@ -493,14 +493,14 @@ export default function AuthPage({ onNavigate }: AuthPageProps) {
                   type="text"
                   value={section}
                   onChange={(e) => setSection(e.target.value.toUpperCase().replace(/\s/g, ''))}
-                  className="w-full bg-white/5 border border-white/10 focus:border-[var(--color-accent-gold,#F5B400)] focus:ring-1 focus:ring-[var(--color-accent-gold,#F5B400)] rounded-xl px-4 py-3 text-sm text-white placeholder-white/30 outline-none transition-colors"
+                  className="w-full bg-white/5 border border-white/10 focus:border-(--color-accent-gold,#F5B400) focus:ring-1 focus:ring-(--color-accent-gold,#F5B400) rounded-xl px-4 py-3 text-sm text-white placeholder-white/30 outline-none transition-colors"
                   placeholder={program === 'DAD' ? 'e.g. A-APPDEV' : program === 'DNA' ? 'e.g. A-NETAD' : program === 'BSIT' ? 'e.g. AINS' : 'e.g. ACSAD'}
                   required
                 />
               </div>
 
               <div>
-                <label htmlFor="auth-contact-number" className="block text-[var(--color-bg-cream,#FAF7EA)]/70 text-xs font-bold uppercase tracking-wider mb-2">
+                <label htmlFor="auth-contact-number" className="block text-(--color-bg-cream,#FAF7EA)/70 text-xs font-bold uppercase tracking-wider mb-2">
                   Contact Number (Optional)
                 </label>
                 <input
@@ -508,7 +508,7 @@ export default function AuthPage({ onNavigate }: AuthPageProps) {
                   type="tel"
                   value={contactNumber}
                   onChange={(e) => setContactNumber(e.target.value)}
-                  className="w-full bg-white/5 border border-white/10 focus:border-[var(--color-accent-gold,#F5B400)] focus:ring-1 focus:ring-[var(--color-accent-gold,#F5B400)] rounded-xl px-4 py-3 text-sm text-white placeholder-white/30 outline-none transition-colors"
+                  className="w-full bg-white/5 border border-white/10 focus:border-(--color-accent-gold,#F5B400) focus:ring-1 focus:ring-(--color-accent-gold,#F5B400) rounded-xl px-4 py-3 text-sm text-white placeholder-white/30 outline-none transition-colors"
                   placeholder="e.g. 09123456789"
                 />
               </div>
@@ -522,11 +522,11 @@ export default function AuthPage({ onNavigate }: AuthPageProps) {
               <button
                 type="submit"
                 disabled={completing}
-                className="w-full bg-[var(--color-accent-gold,#F5B400)] hover:bg-[#ffc522] text-[var(--color-primary-green,#1A3C2E)] py-3 rounded-xl font-sans font-black text-sm uppercase tracking-wider shadow-lg transition-colors disabled:opacity-60"
+                className="w-full bg-(--color-accent-gold,#F5B400) hover:bg-[#ffc522] text-(--color-primary-green,#1A3C2E) py-3 rounded-xl font-sans font-black text-sm uppercase tracking-wider shadow-lg transition-colors disabled:opacity-60"
               >
                 {completing ? (
                   <span className="flex items-center justify-center gap-2">
-                    <span className="w-4 h-4 border-2 border-[var(--color-primary-green,#1A3C2E)]/30 border-t-[var(--color-primary-green,#1A3C2E)] rounded-full animate-spin" />
+                    <span className="w-4 h-4 border-2 border-(--color-primary-green,#1A3C2E)/30 border-t-(--color-primary-green,#1A3C2E) rounded-full animate-spin" />
                     Saving...
                   </span>
                 ) : (
@@ -547,8 +547,8 @@ export default function AuthPage({ onNavigate }: AuthPageProps) {
       <div className="min-h-screen bg-[#1A3C2E] flex flex-col items-center justify-center p-4 relative overflow-hidden font-sans">
         {/* Background pattern */}
         <div className="absolute inset-0 opacity-5 pointer-events-none">
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] border-[30px] border-[#F5B400] rounded-full" />
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] border-[2px] border-[#F5B400] rounded-full" />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-200 h-200 border-30 border-[#F5B400] rounded-full" />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-125 h-125 border-2 border-[#F5B400] rounded-full" />
         </div>
 
         <div className="w-full max-w-sm text-center relative z-10 space-y-8 animate-fade-in">
@@ -590,9 +590,9 @@ export default function AuthPage({ onNavigate }: AuthPageProps) {
   // Pending Verification Wait page (age < 24 hours)
   if (user && profile?.profile_complete && isPending && !isUnverified) {
     return (
-      <div className="min-h-screen bg-[var(--color-primary-green,#1A3C2E)] flex items-center justify-center p-4 relative overflow-hidden font-sans">
+      <div className="min-h-screen bg-(--color-primary-green,#1A3C2E) flex items-center justify-center p-4 relative overflow-hidden font-sans">
         <div className="absolute inset-0 opacity-5 pointer-events-none">
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] border-[30px] border-[#F5B400] rounded-full animate-pulse" />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-200 h-200 border-30 border-[#F5B400] rounded-full animate-pulse" />
         </div>
 
         <div className="w-full max-w-md bg-white/5 backdrop-blur-xl border border-white/10 rounded-3xl p-8 shadow-2xl text-white text-center space-y-6 animate-scale-up">
@@ -664,17 +664,17 @@ export default function AuthPage({ onNavigate }: AuthPageProps) {
 
   // Default: Sign-in screen (Google OAuth only)
   return (
-    <div className="min-h-screen bg-[var(--color-primary-green,#1A3C2E)] flex items-center justify-center p-4 relative overflow-hidden">
+    <div className="min-h-screen bg-(--color-primary-green,#1A3C2E) flex items-center justify-center p-4 relative overflow-hidden">
       {/* Background pattern */}
       <div className="absolute inset-0 opacity-5 pointer-events-none">
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] border-[30px] border-[var(--color-accent-gold,#F5B400)] rounded-full" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] border-[2px] border-[var(--color-accent-gold,#F5B400)] rounded-full" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-200 h-200 border-30 border-(--color-accent-gold,#F5B400) rounded-full" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-125 h-125 border-2 border-(--color-accent-gold,#F5B400) rounded-full" />
       </div>
 
       <div className="w-full max-w-md relative z-10 animate-fade-in">
         {/* Logo & branding */}
         <div className="text-center mb-6">
-          <div className="mx-auto w-24 h-24 rounded-full border-3 border-[var(--color-accent-gold,#F5B400)] overflow-hidden shadow-2xl mb-5 bg-white flex items-center justify-center">
+          <div className="mx-auto w-24 h-24 rounded-full border-3 border-(--color-accent-gold,#F5B400) overflow-hidden shadow-2xl mb-5 bg-white flex items-center justify-center">
             <img 
               src="/images/ccis_logo.jpg" 
               alt="CCIS Student Council Logo" 
@@ -684,7 +684,7 @@ export default function AuthPage({ onNavigate }: AuthPageProps) {
           <h1 className="font-sans font-black text-2xl text-white tracking-tight uppercase">
             CCIS Student Portal
           </h1>
-          <p className="text-[var(--color-bg-cream,#FAF7EA)]/50 text-xs font-mono uppercase tracking-widest mt-1">
+          <p className="text-(--color-bg-cream,#FAF7EA)/50 text-xs font-mono uppercase tracking-widest mt-1">
             Sign in to access all features
           </p>
         </div>
@@ -729,7 +729,7 @@ export default function AuthPage({ onNavigate }: AuthPageProps) {
             </button>
             
             <div className="mt-6 pt-5 border-t border-white/5 text-center">
-              <p className="text-[var(--color-bg-cream,#FAF7EA)]/30 text-[10px] font-mono uppercase tracking-wider">
+              <p className="text-(--color-bg-cream,#FAF7EA)/30 text-[10px] font-mono uppercase tracking-wider">
                 Use your institutional Google account
               </p>
             </div>
@@ -750,7 +750,7 @@ export default function AuthPage({ onNavigate }: AuthPageProps) {
 
         {/* BAN NOTICE POP-UP MODAL */}
         {banNotice && (
-          <div className="fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs animate-scale-up font-sans">
+          <div className="fixed inset-0 z-120 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs animate-scale-up font-sans">
              <button type="button" aria-label="Close account restriction notice" className="absolute inset-0" onClick={clearBanNotice} />
             <div className="relative w-full max-w-sm bg-white rounded-2xl overflow-hidden shadow-2xl border border-zinc-150 p-6 text-center space-y-4">
               <div className="w-12 h-12 bg-rose-50 text-rose-600 rounded-full flex items-center justify-center mx-auto border border-rose-100 shadow-xs">

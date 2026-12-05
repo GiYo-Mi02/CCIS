@@ -42,9 +42,9 @@ function handlePrintAudiencePass() {
 
 function getTicketDummyBarcode() {
   return (
-    <div className="flex items-center h-12 w-full gap-[2px] bg-white p-1 rounded border border-zinc-200">
+    <div className="flex items-center h-12 w-full gap-0.5 bg-white p-1 rounded border border-zinc-200">
       {Array.from({ length: 42 }).map((_, i) => {
-        const widthClass = (i % 3 === 0 || i % 7 === 0) ? 'w-[3px]' : 'w-[1px]';
+        const widthClass = (i % 3 === 0 || i % 7 === 0) ? 'w-0.75' : 'w-px';
         const opacityClass = (i % 2 === 0 || i % 5 === 0) ? 'bg-[#1A3C2E]' : 'bg-transparent';
         return <div key={i} className={`h-full ${widthClass} ${opacityClass}`} />;
       })}
@@ -61,13 +61,13 @@ const getDummyBarcode = (idStr: string) => {
     bars.push(
       <div 
         key={i} 
-        className={`${isGap ? 'w-[1px] bg-transparent' : 'bg-stone-800'}`} 
+        className={`${isGap ? 'w-px bg-transparent' : 'bg-stone-800'}`} 
         style={{ width: `${width}px`, height: '18px' }}
       />
     );
   }
   return (
-    <div className="flex items-center justify-center gap-[2px] opacity-75 overflow-hidden py-1">
+    <div className="flex items-center justify-center gap-0.5 opacity-75 overflow-hidden py-1">
       {bars}
     </div>
   );
@@ -465,7 +465,7 @@ export default function AccountPage({ onNavigate }: AccountPageProps) {
     <div className="min-h-screen bg-[#FAF7EA] py-12 px-4 sm:px-6 lg:px-8 text-left font-sans">
       {/* Confirmation Lock Modal */}
       {showConfirmModal && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-scale-up font-sans">
+        <div className="fixed inset-0 z-100 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-scale-up font-sans">
           <div className="w-full max-w-sm bg-[#1A3C2E] border border-white/10 p-6 rounded-2xl shadow-2xl text-center space-y-4">
             <Lock size={36} className="mx-auto text-[#F5B400]" />
             <h3 className="text-white font-black text-lg">Confirm Account Details</h3>
@@ -515,7 +515,7 @@ export default function AccountPage({ onNavigate }: AccountPageProps) {
             
             {/* Avatar & Info */}
             <div className="flex flex-col items-center text-center space-y-3">
-              <div className="w-20 h-20 rounded-full border-2 border-[#F5B400] overflow-hidden bg-zinc-100 flex-shrink-0 flex items-center justify-center relative shadow-sm">
+              <div className="w-20 h-20 rounded-full border-2 border-[#F5B400] overflow-hidden bg-zinc-100 shrink-0 flex items-center justify-center relative shadow-sm">
                 {profile.avatar_url ? (
                   <img src={profile.avatar_url} alt="Avatar" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                 ) : (
@@ -525,7 +525,7 @@ export default function AccountPage({ onNavigate }: AccountPageProps) {
                 )}
               </div>
               <div className="space-y-0.5">
-                <h2 className="font-sans font-black text-lg text-[var(--color-primary-green,#1A3C2E)] leading-tight">
+                <h2 className="font-sans font-black text-lg text-(--color-primary-green,#1A3C2E) leading-tight">
                   {profile.full_name || 'Student'}
                 </h2>
                 <p className="font-mono text-[11px] text-[#5E6E64] break-all">{profile.email}</p>
@@ -535,7 +535,7 @@ export default function AccountPage({ onNavigate }: AccountPageProps) {
             {/* Badges Row (Consolidated Verification Info) */}
             <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1 border-t border-zinc-100">
               {/* Role badge */}
-              <span className="text-[9px] font-mono uppercase tracking-wider text-[var(--color-accent-gold,#F5B400)] bg-[var(--color-primary-green,#1A3C2E)] px-2.5 py-0.5 rounded-full font-bold">
+              <span className="text-[9px] font-mono uppercase tracking-wider text-(--color-accent-gold,#F5B400) bg-(--color-primary-green,#1A3C2E) px-2.5 py-0.5 rounded-full font-bold">
                 {profile.role.replace('_', ' ')}
               </span>
 
@@ -566,7 +566,7 @@ export default function AccountPage({ onNavigate }: AccountPageProps) {
               {/* Affiliation badge */}
               {user.email?.toLowerCase().endsWith('@umak.edu.ph') ? (
                 <span 
-                  className="group relative cursor-help inline-flex items-center gap-0.5 text-[9px] font-bold text-[var(--color-primary-green,#1A3C2E)] bg-[var(--color-accent-gold,#F5B400)]/25 border border-[var(--color-accent-gold,#F5B400)]/30 px-2.5 py-0.5 rounded-full"
+                  className="group relative cursor-help inline-flex items-center gap-0.5 text-[9px] font-bold text-(--color-primary-green,#1A3C2E) bg-(--color-accent-gold,#F5B400)/25 border border-(--color-accent-gold,#F5B400)/30 px-2.5 py-0.5 rounded-full"
                   title="Validated under the official @umak.edu.ph domain. Eligible for college events."
                 >
                   Official Heron
@@ -605,7 +605,7 @@ export default function AccountPage({ onNavigate }: AccountPageProps) {
               {/* Student ID */}
               <div className="flex items-start justify-between text-xs py-0.5">
                  <label htmlFor="account-student-number" className="text-[#5E6E64] font-mono text-[10px] uppercase tracking-wider flex items-center gap-1.5 mt-1">
-                   <Hash size={12} className="text-[var(--color-accent-gold,#F5B400)]" /> Student ID
+                   <Hash size={12} className="text-(--color-accent-gold,#F5B400)" /> Student ID
                  </label>
                 {editing ? (
                   <div className="flex flex-col items-end w-1/2">
@@ -617,7 +617,7 @@ export default function AccountPage({ onNavigate }: AccountPageProps) {
                         setStudentNumber(e.target.value);
                         if (studentIdError) setStudentIdError('');
                       }}
-                      className={`w-full bg-zinc-50 border ${studentIdError ? 'border-red-500' : 'border-zinc-200'} rounded px-2 py-0.5 text-xs text-[var(--color-primary-green,#1A3C2E)] outline-none focus:border-[var(--color-accent-gold,#F5B400)] font-bold text-right`}
+                      className={`w-full bg-zinc-50 border ${studentIdError ? 'border-red-500' : 'border-zinc-200'} rounded px-2 py-0.5 text-xs text-(--color-primary-green,#1A3C2E) outline-none focus:border-(--color-accent-gold,#F5B400) font-bold text-right`}
                     />
                     {studentIdError && (
                       <span className="text-red-500 text-[8.5px] mt-0.5 text-right font-sans block leading-tight">
@@ -626,20 +626,20 @@ export default function AccountPage({ onNavigate }: AccountPageProps) {
                     )}
                   </div>
                 ) : (
-                  <span className="font-bold text-[var(--color-primary-green,#1A3C2E)]">{profile.student_number || '—'}</span>
+                  <span className="font-bold text-(--color-primary-green,#1A3C2E)">{profile.student_number || '—'}</span>
                 )}
               </div>
 
               {/* Year Level */}
               <div className="flex items-center justify-between text-xs py-0.5">
                  <label htmlFor="account-year-level" className="text-[#5E6E64] font-mono text-[10px] uppercase tracking-wider flex items-center gap-1.5">
-                   <GraduationCap size={12} className="text-[var(--color-accent-gold,#F5B400)]" /> Year Level
+                   <GraduationCap size={12} className="text-(--color-accent-gold,#F5B400)" /> Year Level
                  </label>
                 {editing ? (
                    <select id="account-year-level"
                     value={yearLevel} 
                     onChange={(e) => setYearLevel(Number(e.target.value))}
-                    className="bg-zinc-50 border border-zinc-200 rounded px-2 py-0.5 text-xs text-[var(--color-primary-green,#1A3C2E)] outline-none font-bold text-right"
+                    className="bg-zinc-50 border border-zinc-200 rounded px-2 py-0.5 text-xs text-(--color-primary-green,#1A3C2E) outline-none font-bold text-right"
                   >
                     <option value={1}>1st Year</option>
                     <option value={2}>2nd Year</option>
@@ -647,20 +647,20 @@ export default function AccountPage({ onNavigate }: AccountPageProps) {
                     <option value={4}>4th Year</option>
                   </select>
                 ) : (
-                  <span className="font-bold text-[var(--color-primary-green,#1A3C2E)]">Year {profile.year_level || '—'}</span>
+                  <span className="font-bold text-(--color-primary-green,#1A3C2E)">Year {profile.year_level || '—'}</span>
                 )}
               </div>
 
               {/* Program */}
               <div className="flex items-center justify-between text-xs py-0.5">
                  <label htmlFor="account-program" className="text-[#5E6E64] font-mono text-[10px] uppercase tracking-wider flex items-center gap-1.5">
-                   <User size={12} className="text-[var(--color-accent-gold,#F5B400)]" /> Program
+                   <User size={12} className="text-(--color-accent-gold,#F5B400)" /> Program
                  </label>
                 {editing ? (
                    <select id="account-program"
                     value={program} 
                     onChange={(e) => setProgram(e.target.value)}
-                    className="bg-zinc-50 border border-zinc-200 rounded px-2 py-0.5 text-xs text-[var(--color-primary-green,#1A3C2E)] outline-none font-bold text-right"
+                    className="bg-zinc-50 border border-zinc-200 rounded px-2 py-0.5 text-xs text-(--color-primary-green,#1A3C2E) outline-none font-bold text-right"
                   >
                     <option value="BSCS">BSCS</option>
                     <option value="BSIT">BSIT</option>
@@ -669,16 +669,16 @@ export default function AccountPage({ onNavigate }: AccountPageProps) {
                     <option value="DAD">DAD</option>
                   </select>
                 ) : (
-                  <span className="font-bold text-[var(--color-primary-green,#1A3C2E)]">{profile.program || '—'}</span>
+                  <span className="font-bold text-(--color-primary-green,#1A3C2E)">{profile.program || '—'}</span>
                 )}
               </div>
 
               {/* Class Section */}
               <div className="flex items-center justify-between text-xs py-0.5">
                 <span className="text-[#5E6E64] font-mono text-[10px] uppercase tracking-wider flex items-center gap-1.5">
-                  <Layers size={12} className="text-[var(--color-accent-gold,#F5B400)]" /> Class Section
+                  <Layers size={12} className="text-(--color-accent-gold,#F5B400)" /> Class Section
                 </span>
-                <span className="font-bold text-[var(--color-primary-green,#1A3C2E)] flex items-center gap-1">
+                <span className="font-bold text-(--color-primary-green,#1A3C2E) flex items-center gap-1">
                   {editing && <Lock size={10} className="text-stone-400 select-none inline-block mr-1" />}
                   {profile.section || '—'}
                 </span>
@@ -687,18 +687,18 @@ export default function AccountPage({ onNavigate }: AccountPageProps) {
               {/* Contact Number */}
               <div className="flex items-center justify-between text-xs py-0.5">
                  <label htmlFor="account-contact-number" className="text-[#5E6E64] font-mono text-[10px] uppercase tracking-wider flex items-center gap-1.5">
-                   <User size={12} className="text-[var(--color-accent-gold,#F5B400)]" /> Contact Number
+                   <User size={12} className="text-(--color-accent-gold,#F5B400)" /> Contact Number
                  </label>
                 {editing ? (
                    <input id="account-contact-number"
                     type="tel"
                     value={contactNumber}
                     onChange={(e) => setContactNumber(e.target.value)}
-                    className="bg-zinc-50 border border-zinc-200 rounded px-2 py-0.5 text-xs text-[var(--color-primary-green,#1A3C2E)] outline-none font-bold text-right w-1/2"
+                    className="bg-zinc-50 border border-zinc-200 rounded px-2 py-0.5 text-xs text-(--color-primary-green,#1A3C2E) outline-none font-bold text-right w-1/2"
                     placeholder="e.g. 09123456789"
                   />
                 ) : (
-                  <span className="font-bold text-[var(--color-primary-green,#1A3C2E)]">{profile.contact_number || '—'}</span>
+                  <span className="font-bold text-(--color-primary-green,#1A3C2E)">{profile.contact_number || '—'}</span>
                 )}
               </div>
 
@@ -706,7 +706,7 @@ export default function AccountPage({ onNavigate }: AccountPageProps) {
               <div className="flex items-center justify-between text-xs py-1.5 border-t border-zinc-100/50 mt-1">
                 <span className="text-[#5E6E64] font-mono text-[10px] uppercase tracking-wider flex flex-col">
                   <span className="flex items-center gap-1.5 font-bold">
-                    <Mail size={12} className="text-[var(--color-accent-gold,#F5B400)]" /> Email Updates
+                    <Mail size={12} className="text-(--color-accent-gold,#F5B400)" /> Email Updates
                   </span>
                   <span className="text-[9px] text-[#5E6E64]/60 ml-5 lowercase tracking-normal">announcements &amp; events</span>
                 </span>
@@ -719,7 +719,7 @@ export default function AccountPage({ onNavigate }: AccountPageProps) {
                     }
                   }}
                   className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out outline-none ${
-                    profile.subscribe_announcements_events ? 'bg-[var(--color-primary-green,#1A3C2E)]' : 'bg-gray-200'
+                    profile.subscribe_announcements_events ? 'bg-(--color-primary-green,#1A3C2E)' : 'bg-gray-200'
                   }`}
                   role="switch"
                   aria-checked={profile.subscribe_announcements_events}
@@ -742,7 +742,7 @@ export default function AccountPage({ onNavigate }: AccountPageProps) {
                   <button 
                     onClick={handleSaveProfileSubmit} 
                     disabled={saving}
-                    className="w-full bg-[var(--color-accent-gold,#F5B400)] hover:bg-[#ffc522] text-[var(--color-primary-green,#1A3C2E)] py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors disabled:opacity-60"
+                    className="w-full bg-(--color-accent-gold,#F5B400) hover:bg-[#ffc522] text-(--color-primary-green,#1A3C2E) py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors disabled:opacity-60"
                   >
                     {saving ? 'Saving...' : 'Save Changes'}
                   </button>
@@ -758,14 +758,14 @@ export default function AccountPage({ onNavigate }: AccountPageProps) {
                   {!profile.profile_complete ? (
                     <button 
                       onClick={() => setEditing(true)}
-                      className="w-full bg-[var(--color-primary-green,#1A3C2E)] hover:bg-[#255541] text-white py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors"
+                      className="w-full bg-(--color-primary-green,#1A3C2E) hover:bg-[#255541] text-white py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors"
                     >
                       Edit Profile
                     </button>
                   ) : (
                     <div className="p-3 bg-zinc-50 border border-zinc-200 rounded-2xl text-[10px] text-stone-500 space-y-1 shadow-xs">
-                      <p className="font-bold flex items-center gap-1 text-[var(--color-primary-green,#1A3C2E)]">
-                        <AlertCircle size={12} className="text-[var(--color-accent-gold,#F5B400)]" /> Profile Locked
+                      <p className="font-bold flex items-center gap-1 text-(--color-primary-green,#1A3C2E)">
+                        <AlertCircle size={12} className="text-(--color-accent-gold,#F5B400)" /> Profile Locked
                       </p>
                       <p className="leading-normal">
                         Your profile is locked. Please reach out to admin support for any changes.
@@ -775,7 +775,7 @@ export default function AccountPage({ onNavigate }: AccountPageProps) {
                   {isAdmin && onNavigate && (
                     <button 
                       onClick={() => onNavigate('admin')}
-                      className="w-full bg-[var(--color-accent-gold,#F5B400)]/15 border border-[var(--color-accent-gold,#F5B400)]/30 text-[var(--color-primary-green,#1A3C2E)] py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors hover:bg-[var(--color-accent-gold,#F5B400)]/25 flex items-center justify-center gap-1.5"
+                      className="w-full bg-(--color-accent-gold,#F5B400)/15 border border-(--color-accent-gold,#F5B400)/30 text-(--color-primary-green,#1A3C2E) py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors hover:bg-(--color-accent-gold,#F5B400)/25 flex items-center justify-center gap-1.5"
                     >
                       <Shield size={12} />Admin Panel
                     </button>
@@ -974,7 +974,7 @@ export default function AccountPage({ onNavigate }: AccountPageProps) {
                       <div className="flex items-center justify-between border-b border-white/10 pb-4">
                         <div className="flex items-center gap-3">
                           <img src="/images/UMak_Logo.png" alt="UMak" className="w-10 h-10 object-contain drop-shadow" />
-                          <CouncilSeal size={40} interactive={false} src="/images/CCIS-Logo.png" className="w-10 h-10 drop-shadow" />
+                          <CouncilSeal size={40} interactive={false} src="/images/home/seal-ccis.5ac4683e.webp" className="w-10 h-10 drop-shadow" />
                           <div>
                             <span className="block font-marcellus text-xs uppercase tracking-wider text-white">
                               University of Makati
@@ -1048,7 +1048,7 @@ export default function AccountPage({ onNavigate }: AccountPageProps) {
                   </div>
 
                   {/* Right QR Stub */}
-                  <div className="bg-[#FAF7EA] p-6 md:p-8 flex flex-col justify-between items-center text-center md:w-[260px] shrink-0 border-t md:border-t-0 md:border-l border-stone-200/80 relative">
+                  <div className="bg-[#FAF7EA] p-6 md:p-8 flex flex-col justify-between items-center text-center md:w-65 shrink-0 border-t md:border-t-0 md:border-l border-stone-200/80 relative">
                     <div className="space-y-3 flex flex-col items-center">
                       <span className="font-mono text-[9px] uppercase tracking-wider text-[#5E6E64] font-bold">
                         SCAN FOR AUDIENCE ENTRY
@@ -1150,7 +1150,7 @@ export default function AccountPage({ onNavigate }: AccountPageProps) {
                       {registrations.length === 0 ? (
                         <div className="bg-white rounded-3xl border border-zinc-100 p-12 text-center text-zinc-400 space-y-4 shadow-sm">
                           <div className="space-y-2">
-                            <Ticket size={32} className="mx-auto mb-2 opacity-30 text-[var(--color-primary-green,#1A3C2E)]" />
+                            <Ticket size={32} className="mx-auto mb-2 opacity-30 text-(--color-primary-green,#1A3C2E)" />
                             <p className="font-bold text-sm text-zinc-500">No event registrations yet</p>
                             <p className="text-xs leading-relaxed max-w-sm mx-auto">
                               You haven't registered for any participant events yet — check Announcements or Registration for upcoming events.
@@ -1158,7 +1158,7 @@ export default function AccountPage({ onNavigate }: AccountPageProps) {
                           </div>
                           <button
                             onClick={() => onNavigate && onNavigate('registration')}
-                            className="bg-[var(--color-accent-gold,#F5B400)] hover:bg-[#ffc522] text-[var(--color-primary-green,#1A3C2E)] px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors shadow-xs"
+                            className="bg-(--color-accent-gold,#F5B400) hover:bg-[#ffc522] text-(--color-primary-green,#1A3C2E) px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-colors shadow-xs"
                           >
                             Explore Events
                           </button>

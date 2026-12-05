@@ -3,9 +3,9 @@ import { CheckCircle, XCircle, AlertTriangle, Info, X } from 'lucide-react';
 import { useAdmin } from '../AdminContext';
 
 const TOAST_STYLES = {
-  success: { bg: 'bg-[#2E7D32]', icon: CheckCircle },
-  error: { bg: 'bg-[#C0392B]', icon: XCircle },
-  warning: { bg: 'bg-[#E0A100]', icon: AlertTriangle },
+  success: { bg: 'bg-admin-success', icon: CheckCircle },
+  error: { bg: 'bg-admin-danger', icon: XCircle },
+  warning: { bg: 'bg-admin-warning', icon: AlertTriangle },
   info: { bg: 'bg-[#1A3C2E]', icon: Info },
 };
 
@@ -15,7 +15,7 @@ export default function ToastContainer() {
   if (toasts.length === 0) return null;
 
   return (
-    <div className="fixed top-20 right-4 z-[60] space-y-2 w-80" id="admin-toast-container">
+    <div className="fixed top-20 right-4 z-60 space-y-2 w-80" id="admin-toast-container">
       {toasts.map((toast) => {
         const style = TOAST_STYLES[toast.type];
         const Icon = style.icon;

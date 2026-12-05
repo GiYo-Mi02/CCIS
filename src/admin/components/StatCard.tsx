@@ -12,8 +12,8 @@ interface StatCardProps {
 
 const badgeClasses = {
   gold: 'bg-[#F5B400]/15 text-[#F5B400]',
-  red: 'bg-[#C0392B]/15 text-[#C0392B]',
-  green: 'bg-[#2E7D32]/15 text-[#2E7D32]',
+  red: 'bg-admin-danger/15 text-admin-danger',
+  green: 'bg-admin-success/15 text-admin-success',
 };
 
 export default function StatCard({ label, value, subtitle, icon: Icon, badgeCount, badgeColor = 'gold' }: StatCardProps) {

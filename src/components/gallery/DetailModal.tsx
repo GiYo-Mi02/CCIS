@@ -27,7 +27,7 @@ export default function DetailModal({
   const allImages = [item.imageUrl, ...item.thumbnails];
 
   return createPortal(
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9999] flex items-center justify-center p-4 w-screen h-screen" id="gallery-detail-modal">
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-9999 flex items-center justify-center p-4 w-screen h-screen" id="gallery-detail-modal">
       <button type="button" aria-label="Close detail modal" className="absolute inset-0" onClick={onClose} />
       <div 
         className={`relative z-10 bg-[#FAF7EA] w-full max-w-5xl rounded-3xl overflow-hidden shadow-2xl border border-stone-200/50 flex flex-col md:flex-row max-h-[92vh] md:max-h-[85vh] ${
@@ -131,7 +131,7 @@ export default function DetailModal({
         <div className="w-full md:w-[55%] p-6 sm:p-8 md:p-10 bg-stone-100/30 flex flex-col justify-center gap-4 max-h-[50vh] md:max-h-full">
           
           {/* Main Featured Image Container */}
-          <div className="relative w-full flex-1 min-h-[220px] md:min-h-[380px] rounded-2xl overflow-hidden border border-stone-200/55 bg-black flex items-center justify-center shadow-inner">
+          <div className="relative w-full flex-1 min-h-55 md:min-h-95 rounded-2xl overflow-hidden border border-stone-200/55 bg-black flex items-center justify-center shadow-inner">
             <OptimizedImage
               src={featuredImage}
               alt=""
@@ -154,7 +154,7 @@ export default function DetailModal({
                   <button
                     key={imgUrl}
                     onClick={() => setFeaturedImage(imgUrl)}
-                    className={`relative w-14 h-14 rounded-xl overflow-hidden flex-shrink-0 bg-black border-2 transition-colors cursor-pointer ${
+                    className={`relative w-14 h-14 rounded-xl overflow-hidden shrink-0 bg-black border-2 transition-colors cursor-pointer ${
                       featuredImage === imgUrl 
                         ? 'border-[#1A3C2E] scale-95 ring-2 ring-[#1A3C2E]/20' 
                         : 'border-white/50 hover:border-[#1A3C2E]/40 opacity-80 hover:opacity-100'

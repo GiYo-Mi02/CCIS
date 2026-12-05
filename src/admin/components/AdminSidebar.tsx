@@ -1,7 +1,7 @@
 import React from 'react';
 import {
   LayoutDashboard, Megaphone, ClipboardList,
-  Users, CalendarDays, Settings, ArrowLeft, ChevronLeft, ChevronRight, MessageSquare, Scan, UserCog, HelpCircle, UserCheck
+  Users, CalendarDays, Settings, ArrowLeft, ChevronLeft, ChevronRight, MessageSquare, Scan, UserCog, HelpCircle, UserCheck, Images
 } from 'lucide-react';
 import { useAdmin } from '../AdminContext';
 import { AdminSection, canAccessAdminSection } from '../roleAccess';
@@ -18,6 +18,7 @@ const NAV_ITEMS: { id: AdminSection; label: string; icon: typeof LayoutDashboard
   { id: 'messages', label: 'Concern Inbox', icon: MessageSquare },
   { id: 'calendar', label: 'Event Calendar', icon: CalendarDays },
   { id: 'faqs', label: 'FAQ Manager', icon: HelpCircle },
+  { id: 'hero', label: 'Home Hero Moments', icon: Images },
   { id: 'settings', label: 'Settings & Roles', icon: Settings },
 ];
 
@@ -92,7 +93,7 @@ export default function AdminSidebar({ collapsed, onToggle, onExitAdmin }: Admin
               )}
               {/* Tooltip for collapsed state */}
               {collapsed && (
-                <div className="absolute left-full ml-2 top-1/2 -translate-y-1/2 bg-[#222B26] text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow-xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
+                <div className="absolute left-full ml-2 top-1/2 -translate-y-1/2 bg-admin-text text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow-xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap z-50">
                   {item.label}
                 </div>
               )}

@@ -116,12 +116,12 @@ export default function EventCalendar() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
            <button type="button" onClick={prevMonth} aria-label="Previous month" className="p-2 hover:bg-gray-100 rounded-lg text-gray-500 transition-colors"><ChevronLeft size={18} /></button>
-          <h2 className="font-sans font-black text-xl text-[#1A3C2E] min-w-[180px] text-center">{monthName}</h2>
+          <h2 className="font-sans font-black text-xl text-[#1A3C2E] min-w-45 text-center">{monthName}</h2>
            <button type="button" onClick={nextMonth} aria-label="Next month" className="p-2 hover:bg-gray-100 rounded-lg text-gray-500 transition-colors"><ChevronRight size={18} /></button>
         </div>
         <div className="flex items-center gap-2">
           {events.length > 0 && (
-           <button type="button" onClick={() => { if (window.confirm('Delete all scheduled events?')) handleDeleteAll(); }} className="bg-rose-50 border border-rose-200 hover:bg-rose-100 text-[#C0392B] px-3 py-2 rounded-lg font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer" title="Delete All Events">
+           <button type="button" onClick={() => { if (window.confirm('Delete all scheduled events?')) handleDeleteAll(); }} className="bg-rose-50 border border-rose-200 hover:bg-rose-100 text-admin-danger px-3 py-2 rounded-lg font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer" title="Delete All Events">
               <Trash size={14} /> Delete All
             </button>
           )}
@@ -145,11 +145,11 @@ export default function EventCalendar() {
           </div>
           <div className="grid grid-cols-7 border-b border-[#1A3C2E]/20">
             {days.map((day, i) => {
-              if (day === null) return <div key={`empty-${i}`} className="min-h-[110px] border-b border-r border-[#1A3C2E]/15 bg-stone-50/60" />;
+              if (day === null) return <div key={`empty-${i}`} className="min-h-27.5 border-b border-r border-[#1A3C2E]/15 bg-stone-50/60" />;
               const dayEvents = getEventsForDay(day);
               const isToday = day === new Date().getDate() && month === new Date().getMonth() && year === new Date().getFullYear();
                return (
-                 <div key={day} className={`relative min-h-[110px] border-b border-r border-[#1A3C2E]/20 p-2 hover:bg-[#F5B400]/[0.05] transition-colors ${isToday ? 'bg-[#F5B400]/10' : 'bg-white'}`}>
+                 <div key={day} className={`relative min-h-27.5 border-b border-r border-[#1A3C2E]/20 p-2 hover:bg-[#F5B400]/5 transition-colors ${isToday ? 'bg-[#F5B400]/10' : 'bg-white'}`}>
                    <button type="button" aria-label={`Add event on ${monthName.split(' ')[0]} ${day}, ${year}`} onClick={() => openCreateForDate(day)} className="absolute inset-0 z-0" />
                    <div className="relative z-10 pointer-events-none flex items-center justify-between">
                     <button type="button" aria-label={`Add event on ${monthName.split(' ')[0]} ${day}, ${year}`} onClick={() => openCreateForDate(day)} className={`pointer-events-auto text-xs font-bold inline-flex items-center justify-center w-6 h-6 rounded-full ${isToday ? 'bg-[#1A3C2E] text-[#F5B400]' : 'text-stone-700 hover:bg-stone-100'}`}>
@@ -170,7 +170,7 @@ export default function EventCalendar() {
                               : 'bg-emerald-50 text-emerald-900 border-emerald-200 hover:bg-emerald-100'
                           }`}>
                           {isComp ? <Trophy size={10} className="text-amber-600 shrink-0" /> : <GraduationCap size={10} className="text-emerald-600 shrink-0" />}
-                          <span className="min-w-0 flex-1 whitespace-normal break-words">{ev.title}</span>
+                          <span className="min-w-0 flex-1 whitespace-normal wrap-break-word">{ev.title}</span>
                         </button>
                       );
                     })}
@@ -327,7 +327,7 @@ function EventForm({ event, isCreating, onSave, onDelete, onClose }: {
       <div>
         <label htmlFor="event-banner" className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1.5">Event Banner Image</label>
         <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-lg bg-gray-50 border border-gray-200 overflow-hidden flex items-center justify-center relative flex-shrink-0">
+          <div className="w-16 h-16 rounded-lg bg-gray-50 border border-gray-200 overflow-hidden flex items-center justify-center relative shrink-0">
             {form.banner_url ? (
               <img src={form.banner_url} alt="Banner Preview" width={960} height={400} loading="lazy" decoding="async" className="w-full h-full object-cover" />
             ) : (
@@ -448,7 +448,7 @@ function EventForm({ event, isCreating, onSave, onDelete, onClose }: {
       <div className="grid grid-cols-2 gap-4">
         <div className="flex items-center gap-2">
           <input id="event-registration-required" type="checkbox" checked={form.registration_required || false} onChange={(e) => setForm({ ...form, registration_required: e.target.checked })} className="w-4 h-4 rounded border-gray-300 text-[#F5B400] focus:ring-[#F5B400]" />
-          <label htmlFor="event-registration-required" className="text-xs font-bold text-[#222B26]">Participant Form Required</label>
+          <label htmlFor="event-registration-required" className="text-xs font-bold text-admin-text">Participant Form Required</label>
         </div>
         {form.registration_required && (
           <div>
@@ -462,7 +462,7 @@ function EventForm({ event, isCreating, onSave, onDelete, onClose }: {
           {isCreating ? 'Add Event' : 'Save Changes'}
         </button>
         {!isCreating && form.id && (
-           <button type="button" onClick={() => { onDelete(form.id!); onClose(); }} className="px-4 py-2.5 text-xs text-[#C0392B] hover:bg-red-50 rounded-lg transition-colors font-bold cursor-pointer">Delete</button>
+           <button type="button" onClick={() => { onDelete(form.id!); onClose(); }} className="px-4 py-2.5 text-xs text-admin-danger hover:bg-red-50 rounded-lg transition-colors font-bold cursor-pointer">Delete</button>
         )}
          <button type="button" onClick={onClose} className="ml-auto px-4 py-2.5 text-xs text-gray-400 hover:text-gray-600 transition-colors cursor-pointer">Cancel</button>
       </div>

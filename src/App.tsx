@@ -2,8 +2,14 @@ import React, { useState, useEffect, Suspense, lazy } from 'react';
 import NavBar from './components/NavBar';
 import Hero from './components/Hero';
 import Directory from './components/Directory';
+import ProgramsBand from './components/home/ProgramsBand';
+import EventsFeature from './components/home/EventsFeature';
+import CommunityCards from './components/home/CommunityCards';
+import HelpdeskBand from './components/home/HelpdeskBand';
+import Reveal from './components/home/Reveal';
+import PageTransition, { PAGE_TRANSITIONS_ENABLED } from './components/PageTransition';
 import Footer from './components/Footer';
-import { FullPageSkeleton } from './components/common/Skeleton';
+import { AuthSkeleton, PageSkeleton } from './components/common/Skeleton';
 import { CalendarDays, TriangleAlert, Zap } from 'lucide-react';
 
 const AuthPage = lazy(() => import('./pages/AuthPage'));
@@ -15,7 +21,6 @@ const PatchPage = lazy(() => import('./pages/PatchPage'));
 const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 const InfoHub = lazy(() => import('./components/InfoHub'));
-const LoadingScreen = lazy(() => import('./components/LoadingScreen'));
 const Announcements = lazy(() => import('./components/Announcements'));
 const PublicEventCalendar = lazy(() => import('./components/PublicEventCalendar'));
 const UpcomingEventsList = lazy(() => import('./components/PublicEventCalendar').then(({ UpcomingEventsList }) => ({ default: UpcomingEventsList })));
@@ -82,6 +87,11 @@ export default function App({ onAdminSwitch }: AppProps) {
     handleNavigate('announcements');
   };
 
+  const openInfoTab = (tab: 'umak' | 'college' | 'org') => {
+    setInfoSubTab(tab);
+    handleNavigate('info');
+  };
+
   const handleNavigate = (tab: string, eventId?: string) => {
     if (tab === 'admin' && onAdminSwitch) {
       onAdminSwitch();
@@ -97,7 +107,8 @@ export default function App({ onAdminSwitch }: AppProps) {
     } else if (tab !== 'registration') {
       setPreselectedEventId(null);
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    // With the page slide on, jump to the top so the new page slides in from its start.
+    window.scrollTo({ top: 0, behavior: PAGE_TRANSITIONS_ENABLED ? 'auto' : 'smooth' });
   };
   const previewingManagedPage = isRolePreviewing && ['gallery', 'transparency', 'patch'].includes(activeTab);
   const blockPreviewInteraction = (event: React.SyntheticEvent) => {
@@ -110,25 +121,20 @@ export default function App({ onAdminSwitch }: AppProps) {
   // Full-screen pages (no navbar/footer)
   if (activeTab === 'login' || (activeTab !== 'privacy' && user && !isAdmin && (!profile || !profile.profile_complete || (isPending && !isUnverified)))) {
     return (
-      <Suspense fallback={<FullPageSkeleton />}>
+      <Suspense fallback={<AuthSkeleton />}>
         <AuthPage onNavigate={handleNavigate} />
       </Suspense>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF7EA] flex flex-col justify-between text-stone-800" id="ccis-root-layout">
+    <div className="min-h-screen bg-[#FAF7EA] flex flex-col justify-between text-ink" id="ccis-root-layout">
       {isUnverified && (
         <div className="bg-[#FFBC00] text-[#123524] px-4 py-2.5 text-center text-xs font-bold font-sans flex items-center justify-center gap-2 shadow-sm border-b border-[#FFBC00]/20 shrink-0">
           <TriangleAlert size={15} aria-hidden="true" className="shrink-0" />
           <span>Your account is pending admin verification. Fallback access enabled. Some features may be limited.</span>
         </div>
       )}
-
-      {/* GSAP Loading Screen overlay */}
-      <Suspense fallback={null}>
-        <LoadingScreen />
-      </Suspense>
 
       {/* 1. Header Navigation Bar */}
       <NavBar activeTab={activeTab} setActiveTab={handleNavigate} isUmakTheme={isUmakTheme} />
@@ -166,54 +172,68 @@ export default function App({ onAdminSwitch }: AppProps) {
         onClickCapture={blockPreviewInteraction}
         onKeyDownCapture={blockPreviewInteraction}
         onSubmitCapture={blockPreviewInteraction}
-        className="flex-1"
+        className="flex-1 overflow-x-clip"
       >
+        <PageTransition page={activeTab}>
         {activeTab === 'home' && (
-          <div className="animate-fade-in">
-            {/* Hero welcome sector */}
+          <div className="overflow-x-clip">
+            {/* Hero: the tagline, the college and two officers on colour discs */}
             <Hero 
               onLearnMoreClick={handleLearnMore} 
               onAnnouncementsClick={handleAnnouncementsRoute} 
             />
 
-            {/* Building directory: one sign per destination */}
-            <Directory onNavigate={handleNavigate} />
+            {/* The college's program offerings on the deep-green band */}
+            <Reveal id="home-programs" from="up">
+              <ProgramsBand onOpenCollege={() => openInfoTab('college')} />
+            </Reveal>
+
+            {/* Every destination of the portal as a card */}
+            <Reveal id="home-directory" from="left">
+              <Directory onNavigate={handleNavigate} />
+            </Reveal>
+
+            {/* Our Events split card */}
+            <Reveal id="home-events" from="right">
+              <EventsFeature onOpenEvents={() => handleNavigate('registration')} />
+            </Reveal>
             
             {/* Announcements Board Quick Strip */}
-            <Suspense fallback={null}>
-              <Announcements previewMode={true} onViewAllClick={handleAnnouncementsRoute} />
-            </Suspense>
+            <Reveal id="home-announcements" from="left">
+              <Suspense fallback={null}>
+                <Announcements previewMode={true} onViewAllClick={handleAnnouncementsRoute} />
+              </Suspense>
+            </Reveal>
             
             {/* Academic & Council Calendar (Timetable) */}
-            <section className="mx-auto max-w-7xl border-b border-[#123524]/10 px-4 py-16 sm:px-6 lg:px-8" id="event-calendar">
-              <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 xl:gap-12">
+            <section className="bg-paper px-4 py-14 sm:px-6 sm:py-20 lg:px-8" id="event-calendar">
+              <div className="mx-auto grid max-w-7xl grid-cols-1 items-start gap-10 lg:grid-cols-12 xl:gap-12">
                 
-                <div className="lg:col-span-5 space-y-6">
-                  <span className="font-mono text-xs font-bold uppercase tracking-[0.2em] text-[#5E6E64]">Timetables</span>
-                  <h2 className="font-marcellus text-3xl leading-tight text-[#123524] md:text-4xl">
+                <Reveal id="home-calendar-key" from="left" className="space-y-6 lg:col-span-5">
+                  <h2 className="font-display text-[2.125rem] font-bold leading-tight text-ink sm:text-[2.75rem]">
                     Academic &amp; Council Calendar
                   </h2>
-                  <p className="text-sm leading-relaxed text-[#5E6E64] md:text-base">
+                  <p className="text-[0.9375rem] leading-relaxed text-ink-soft md:text-base">
                     Track major student events, academic milestones, and council assemblies.
                   </p>
                   
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-3 rounded-xl border border-[#123524]/10 bg-white p-4 shadow-sm">
-                      <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-[#FAF7EA] text-[#123524]">
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+                    <div className="flex items-center gap-3 bg-[#123524] p-4 rounded-2xl text-paper">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-forest-raised text-sun">
                         <CalendarDays size={18} aria-hidden="true" />
                       </span>
                       <div>
-                        <span className="block text-sm font-bold text-[#123524]">General Event Activity</span>
-                        <span className="text-xs text-[#5E6E64]">Assemblies, volunteer calls, tutorials</span>
+                        <span className="block text-sm font-bold">General Event Activity</span>
+                        <span className="text-xs text-paper/75">Assemblies, volunteer calls, tutorials</span>
                       </div>
                     </div>
-                    <div className="flex items-center gap-3 rounded-xl border border-[#FFBC00]/40 bg-[#FFBC00]/10 p-4 shadow-sm">
-                      <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-[#FFBC00]/20 text-[#8b6800]">
+                    <div className="flex items-center gap-3 bg-[#FFBC00] p-4 rounded-2xl text-forest-deep">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-forest text-sun">
                         <Zap size={18} aria-hidden="true" />
                       </span>
                       <div>
-                        <span className="block text-sm font-bold text-[#123524]">Priority Academic / Deadline Event</span>
-                        <span className="text-xs text-[#5E6E64]">Midterms and high-priority deadlines</span>
+                        <span className="block text-sm font-bold">Priority Academic / Deadline Event</span>
+                        <span className="text-xs text-forest-deep/80">Midterms and high-priority deadlines</span>
                       </div>
                     </div>
                   </div>
@@ -221,33 +241,48 @@ export default function App({ onAdminSwitch }: AppProps) {
                   <Suspense fallback={null}>
                     <UpcomingEventsList onNavigate={handleNavigate} />
                   </Suspense>
-                </div>
+                </Reveal>
 
-                <div className="rounded-2xl border border-[#123524]/10 bg-white p-5 shadow-sm md:p-7 lg:col-span-7">
+                <Reveal id="home-calendar-grid" from="right" delay={120} className="rounded-blob bg-card p-5 shadow-soft ring-1 ring-line md:p-7 lg:col-span-7">
                   <Suspense fallback={null}>
                     <PublicEventCalendar onNavigate={handleNavigate} />
                   </Suspense>
-                </div>
+                </Reveal>
 
               </div>
             </section>
+
+            {/* Officers and student organizations */}
+            <Reveal id="home-community" from="right">
+              <CommunityCards onOpenOrgs={() => openInfoTab('org')} />
+            </Reveal>
             
             {/* Developer dedication section */}
-            <Suspense fallback={null}>
-              <DeveloperDedication />
-            </Suspense>
-            
-            {/* Common FAQ collapsible stack */}
-            <Suspense fallback={null}>
-              <FaqSection />
-            </Suspense>
+            <Reveal id="home-developers" from="left">
+              <Suspense fallback={null}>
+                <DeveloperDedication />
+              </Suspense>
+            </Reveal>
+
+            {/* Common FAQ collapsible stack, after the engineering team */}
+            <Reveal id="home-faq" from="up">
+              <Suspense fallback={null}>
+                <FaqSection />
+              </Suspense>
+            </Reveal>
+
+            {/* Closing band: the officer helpdesk */}
+            <Reveal id="home-helpdesk" from="right">
+              <HelpdeskBand onMessage={() => handleNavigate('messages')} />
+            </Reveal>
           </div>
         )}
 
         {/* 3. Dedicated Inner Section Views */}
-        <Suspense fallback={<FullPageSkeleton />}>
+        {/* While a page's code loads, a skeleton of that same page (never a second navigation bar). */}
+        <Suspense fallback={<PageSkeleton page={activeTab} />}>
           {activeTab === 'info' && (
-            <div className="animate-fade-in border-b border-[#1A3C2E]/10">
+            <div className="border-b border-[#1A3C2E]/10">
               <InfoHub 
                 onNavigate={handleNavigate} 
                 activeSubTab={infoSubTab}
@@ -257,13 +292,13 @@ export default function App({ onAdminSwitch }: AppProps) {
           )}
 
           {activeTab === 'announcements' && (
-            <div className="animate-fade-in">
+            <div>
               <Announcements previewMode={false} />
             </div>
           )}
 
           {activeTab === 'registration' && (
-            <div className="animate-fade-in">
+            <div>
               <RegistrationSection 
                 onNavigate={handleNavigate} 
                 preselectedEventId={preselectedEventId}
@@ -273,31 +308,31 @@ export default function App({ onAdminSwitch }: AppProps) {
           )}
 
           {activeTab === 'gallery' && (
-            <div className="animate-fade-in">
+            <div>
               <GalleryPage isAdmin={isAdmin && canManagePublicPage(effectiveRole, 'gallery')} />
             </div>
           )}
 
           {activeTab === 'transparency' && (
-            <div className="animate-fade-in">
+            <div>
               <BukasKabanPage isAdmin={isAdmin && canManagePublicPage(effectiveRole, 'transparency')} />
             </div>
           )}
 
           {activeTab === 'patch' && (
-            <div className="animate-fade-in">
+            <div>
               <PatchPage isAdmin={isAdmin && canManagePublicPage(effectiveRole, 'patch')} />
             </div>
           )}
 
           {activeTab === 'privacy' && (
-            <div className="animate-fade-in">
+            <div>
               <PrivacyPolicyPage onNavigate={handleNavigate} />
             </div>
           )}
 
           {activeTab === 'messages' && (
-            <div className="animate-fade-in">
+            <div>
               {user && profile ? (
                 <MessagesPage onNavigate={handleNavigate} />
               ) : (
@@ -307,7 +342,7 @@ export default function App({ onAdminSwitch }: AppProps) {
           )}
 
           {activeTab === 'account' && (
-            <div className="animate-fade-in">
+            <div>
               {user && profile ? (
                 <AccountPage onNavigate={handleNavigate} />
               ) : (
@@ -317,11 +352,12 @@ export default function App({ onAdminSwitch }: AppProps) {
           )}
 
           {activeTab === '404' && (
-            <div className="animate-fade-in">
+            <div>
               <NotFoundPage onNavigate={handleNavigate} />
             </div>
           )}
         </Suspense>
+        </PageTransition>
       </main>
 
       {/* 5. Onboarding / Sign-in Subscription Preference Modal */}

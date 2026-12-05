@@ -353,7 +353,7 @@ export default function UserManager() {
             {purgingAnon ? 'Purging...' : 'Purge Load Test Users'}
           </button>
           
-          <div className="flex-shrink-0 text-xs font-mono font-bold text-[#1A3C2E] bg-[#1A3C2E]/5 px-3 py-1.5 rounded-full">
+          <div className="shrink-0 text-xs font-mono font-bold text-[#1A3C2E] bg-[#1A3C2E]/5 px-3 py-1.5 rounded-full">
             {totalCount} Total Accounts Found
           </div>
         </div>
@@ -396,7 +396,7 @@ export default function UserManager() {
                       {/* User Info Column */}
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full bg-[#1A3C2E] text-[#FAF7EA] flex-shrink-0 flex items-center justify-center font-bold text-xs">
+                          <div className="w-9 h-9 rounded-full bg-[#1A3C2E] text-[#FAF7EA] shrink-0 flex items-center justify-center font-bold text-xs">
                             {user.avatar_url ? (
                               <img src={user.avatar_url} alt="" className="w-full h-full rounded-full object-cover" />
                             ) : (
@@ -471,7 +471,7 @@ export default function UserManager() {
                               <Ban size={9} /> {banStatus.text}
                             </span>
                             {banStatus.subtext && (
-                              <span className="block text-[8px] text-rose-500 font-mono mt-0.5 max-w-[140px] truncate" title={banStatus.subtext}>
+                              <span className="block text-[8px] text-rose-500 font-mono mt-0.5 max-w-35 truncate" title={banStatus.subtext}>
                                 {banStatus.subtext}
                               </span>
                             )}
@@ -657,7 +657,7 @@ export default function UserManager() {
                  <button
                    type="submit"
                    disabled={actionLoadingId === banningUser.id}
-                   className="px-5 py-2 rounded-lg text-xs font-bold bg-[#C0392B] text-white hover:bg-rose-700 flex items-center gap-1.5 shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
+                   className="px-5 py-2 rounded-lg text-xs font-bold bg-admin-danger text-white hover:bg-rose-700 flex items-center gap-1.5 shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
                  >
                   <Ban size={14} /> Ban Student
                 </button>

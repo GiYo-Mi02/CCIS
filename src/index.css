@@ -1,115 +1,36 @@
 /* Self-hosted typefaces (served from /fonts, no external font host).
-   Barlow Condensed: sign lettering. Barlow: reading text. JetBrains Mono: codes and data. */
+   Fraunces (variable: weight, optical size, softness): display headings.
+   Plus Jakarta Sans (variable weight): reading text and UI. JetBrains Mono: codes and data. */
 @font-face {
-  font-family: "Barlow Condensed";
+  font-family: "Fraunces";
   font-style: normal;
-  font-weight: 600;
+  font-weight: 500 800;
   font-display: swap;
-  src: url("/fonts/barlow-condensed-600-latin-ext.woff2") format("woff2");
+  src: url("/fonts/fraunces-latin-ext.woff2") format("woff2");
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
-  font-family: "Barlow Condensed";
+  font-family: "Fraunces";
   font-style: normal;
-  font-weight: 600;
+  font-weight: 500 800;
   font-display: swap;
-  src: url("/fonts/barlow-condensed-600-latin.woff2") format("woff2");
+  src: url("/fonts/fraunces-latin.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: "Barlow Condensed";
+  font-family: "Plus Jakarta Sans";
   font-style: normal;
-  font-weight: 700;
+  font-weight: 400 800;
   font-display: swap;
-  src: url("/fonts/barlow-condensed-700-latin-ext.woff2") format("woff2");
+  src: url("/fonts/plus-jakarta-sans-latin-ext.woff2") format("woff2");
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 @font-face {
-  font-family: "Barlow Condensed";
+  font-family: "Plus Jakarta Sans";
   font-style: normal;
-  font-weight: 700;
+  font-weight: 400 800;
   font-display: swap;
-  src: url("/fonts/barlow-condensed-700-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "Barlow Condensed";
-  font-style: normal;
-  font-weight: 800;
-  font-display: swap;
-  src: url("/fonts/barlow-condensed-800-latin-ext.woff2") format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: "Barlow Condensed";
-  font-style: normal;
-  font-weight: 800;
-  font-display: swap;
-  src: url("/fonts/barlow-condensed-800-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "Barlow";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fonts/barlow-400-latin-ext.woff2") format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: "Barlow";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fonts/barlow-400-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "Barlow";
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url("/fonts/barlow-500-latin-ext.woff2") format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: "Barlow";
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url("/fonts/barlow-500-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "Barlow";
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url("/fonts/barlow-600-latin-ext.woff2") format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: "Barlow";
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url("/fonts/barlow-600-latin.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-@font-face {
-  font-family: "Barlow";
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url("/fonts/barlow-700-latin-ext.woff2") format("woff2");
-  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-@font-face {
-  font-family: "Barlow";
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url("/fonts/barlow-700-latin.woff2") format("woff2");
+  src: url("/fonts/plus-jakarta-sans-latin.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
@@ -180,17 +101,21 @@
   --color-accent-gold: var(--color-accent-gold);
   --color-bg-cream: var(--color-bg-cream);
 
-  /* Campus Signboard roles. Panels are enamel, lettering is reflective, plates are for reading. */
-  --color-enamel: var(--color-primary-green);
-  --color-enamel-deep: color-mix(in srgb, var(--color-primary-green) 52%, black);
-  --color-enamel-raised: color-mix(in srgb, var(--color-primary-green) 88%, white);
-  --color-lettering: var(--color-accent-gold);
-  --color-lettering-hover: var(--color-accent-gold-hover);
-  --color-plate: var(--color-bg-cream);
-  --color-ink: color-mix(in srgb, var(--color-primary-green) 22%, black);
-  --color-ink-soft: color-mix(in srgb, var(--color-primary-green) 60%, #5a6b61);
-  --color-rule: color-mix(in srgb, var(--color-primary-green) 22%, transparent);
-  --color-dim: color-mix(in srgb, var(--color-bg-cream) 64%, var(--color-primary-green));
+  /* Campus Playground roles: a cream page, deep council green for the bold bands, gold and leaf
+     green for the round colour discs behind photographs, white cards for reading. */
+  --color-paper: var(--color-bg-cream);
+  --color-card: #FFFFFF;
+  --color-forest: var(--color-primary-green);
+  --color-forest-deep: color-mix(in srgb, var(--color-primary-green) 70%, black);
+  --color-forest-raised: color-mix(in srgb, var(--color-primary-green) 84%, white);
+  --color-sun: var(--color-accent-gold);
+  --color-sun-hover: var(--color-accent-gold-hover);
+  --color-sun-soft: color-mix(in srgb, var(--color-accent-gold) 22%, white);
+  --color-leaf: #2E9D5B;
+  --color-mint: color-mix(in srgb, #2E9D5B 13%, white);
+  --color-ink: color-mix(in srgb, var(--color-primary-green) 40%, black);
+  --color-ink-soft: color-mix(in srgb, var(--color-primary-green) 55%, #5d6b63);
+  --color-line: color-mix(in srgb, var(--color-primary-green) 14%, transparent);
 
   --color-admin-bg: #F5F6F4;
   --color-admin-card: #FFFFFF;
@@ -199,23 +124,33 @@
   --color-admin-danger: #C0392B;
   --color-admin-text: #222B26;
 
-  --font-sign: "Barlow Condensed", "Arial Narrow", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Barlow", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Barlow Condensed", "Arial Narrow", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Fraunces", Georgia, "Times New Roman", serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --radius-blob: 2rem;
+  --shadow-soft: 0 18px 40px -22px rgba(18, 53, 36, 0.35);
+  --shadow-lift: 0 26px 48px -24px rgba(18, 53, 36, 0.45);
 }
 
 /* ============================================================
    TYPOGRAPHY SYSTEM
-   Headings: Barlow Condensed (sign lettering). Reading text and UI: Barlow.
+   Headings: Fraunces at full softness (rounded serif terminals). Reading text and UI: Plus Jakarta Sans.
    ============================================================ */
-/* The face is forced during the migration (older pages still use font-marcellus); weight, tracking and
-   wrapping live in the base layer so utility classes such as font-extrabold can override them. */
-h1, h2, h3, h4, h5, h6, .font-marcellus {
-  font-family: var(--font-sign) !important;
+/* Older pages still say font-marcellus; the class keeps working and now means the display face. */
+h1, h2, h3, h4, h5, h6, .font-marcellus, .font-display {
+  font-family: var(--font-display) !important;
+  font-variation-settings: "SOFT" 100;
+  font-optical-sizing: auto;
 }
 
-p, span:not(.font-marcellus), label, input, button, select, textarea {
+/* The staff dashboard is an operating surface: its headings stay in the reading face. */
+#admin-root h1, #admin-root h2, #admin-root h3, #admin-root h4, #admin-root h5, #admin-root h6 {
+  font-family: var(--font-sans) !important;
+}
+
+p, span:not(.font-marcellus):not(.font-display), label, input, button, select, textarea {
   font-family: var(--font-sans);
 }
 
@@ -226,29 +161,90 @@ p, span:not(.font-marcellus), label, input, button, select, textarea {
 @layer base {
   h1, h2, h3, h4, h5, h6 {
     font-weight: 700;
-    letter-spacing: 0.01em;
+    letter-spacing: -0.01em;
     text-wrap: balance;
   }
 
   /* Browser surfaces carry the design too. */
-  ::selection { background: var(--color-lettering); color: var(--color-enamel-deep); }
-  :focus-visible { outline: 3px solid var(--color-lettering); outline-offset: 2px; }
-  html { scrollbar-color: color-mix(in srgb, var(--color-primary-green) 55%, transparent) transparent; }
-  body { font-feature-settings: "tnum" 1; }
+  ::selection { background: var(--color-sun); color: var(--color-forest-deep); }
+  :focus-visible { outline: 3px solid var(--color-sun); outline-offset: 2px; }
+  /* The gutter is kept so the page never shifts sideways when the splash releases the scroll lock. */
+  html { scrollbar-color: color-mix(in srgb, var(--color-primary-green) 55%, transparent) transparent; scrollbar-gutter: stable; }
 }
 
 @layer utilities {
-  /* The one authored moment: the lead sign's lettering rises into place, line by line. */
-  @keyframes signIn {
-    0%   { opacity: 0; transform: translateY(0.6em); clip-path: inset(0 0 100% 0); }
-    100% { opacity: 1; transform: translateY(0);     clip-path: inset(0 0 0 0); }
+  /* Hero entrance: each part rises once into place on load, staggered by inline animation-delay. */
+  @keyframes rise {
+    0%   { opacity: 0; transform: translateY(18px); }
+    100% { opacity: 1; transform: translateY(0); }
   }
-  .animate-sign-in {
-    animation: signIn 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  .animate-rise {
+    animation: rise 760ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  /* Photographs and their colour discs pop in from slightly smaller. */
+  @keyframes pop {
+    0%   { opacity: 0; transform: scale(0.86); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+  .animate-pop {
+    animation: pop 900ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
+  }
+  /* The underline under "Connect." draws itself after the headline lands. */
+  @keyframes draw {
+    from { stroke-dashoffset: 1; }
+    to   { stroke-dashoffset: 0; }
+  }
+  .animate-draw {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: draw 900ms cubic-bezier(0.65, 0, 0.35, 1) 650ms forwards;
+  }
+  /* Small icon badges beside the hero photographs bob gently. */
+  @keyframes bob {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-6px); }
+  }
+  .animate-bob {
+    animation: bob 3.6s ease-in-out infinite;
   }
   @media (prefers-reduced-motion: reduce) {
-    .animate-sign-in { animation: none; }
+    .animate-rise, .animate-pop, .animate-bob { animation: none; }
+    .animate-draw { animation: none; stroke-dashoffset: 0; }
   }
+  /* Scroll reveal (src/components/home/Reveal.tsx): a block slides in once and then stays. */
+  .reveal {
+    transition:
+      opacity 700ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .reveal:not([data-shown]) { opacity: 0; }
+  .reveal[data-reveal="left"]:not([data-shown])  { transform: translate3d(-64px, 0, 0); }
+  .reveal[data-reveal="right"]:not([data-shown]) { transform: translate3d(64px, 0, 0); }
+  .reveal[data-reveal="up"]:not([data-shown])    { transform: translate3d(0, 40px, 0); }
+
+  /* Page change (src/components/PageTransition.tsx): the new page slides in like the next slide. */
+  @keyframes page-from-right {
+    from { opacity: 0; transform: translate3d(7vw, 0, 0); }
+    to   { opacity: 1; transform: none; }
+  }
+  @keyframes page-from-left {
+    from { opacity: 0; transform: translate3d(-7vw, 0, 0); }
+    to   { opacity: 1; transform: none; }
+  }
+  .page-slide-right { animation: page-from-right 520ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .page-slide-left  { animation: page-from-left 520ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .reveal { transition: opacity 300ms ease; }
+    .reveal:not([data-shown]) { transform: none !important; }
+    .page-slide-right, .page-slide-left { animation: fadeIn 200ms ease both; }
+  }
+
+  /* While the splash (index.html) is up, the page waits: its entrance plays as the splash fades. */
+  html[data-booting] { overflow: hidden; }
+  html[data-booting] .animate-rise,
+  html[data-booting] .animate-pop,
+  html[data-booting] .animate-draw { animation-play-state: paused; }
 
   /* Existing fade-in */
   @keyframes fadeIn {

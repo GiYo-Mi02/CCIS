@@ -37,7 +37,7 @@ const LEAD_DEVELOPER: Developer = {
   // 1. Upload your photo (e.g. "my-avatar.jpg") to the "public/images" directory
   // 2. Change the photoUrl line below to: photoUrl: "images/my-avatar.jpg"
   // ==========================================================================
-  photoUrl: "images/Gio.png", 
+  photoUrl: "/images/dev-gio.2d1566d7.webp", 
   bio: "Gio took on the primary responsibility of structuring the CCIS Centralized Portal. From defining the relational database schema in Supabase to engineering real-time synchronization hooks and securing critical endpoints, he focused on building a secure, scalable, and lightning-fast student resource center.",
   tags: ["Full-Stack Dev", "Database Architect", "UI/UX Designer"],
   contributions: [
@@ -63,7 +63,7 @@ const QA_DEVELOPER: Developer = {
   // 1. Upload your photo (e.g. "qa-avatar.jpg") to the "public/images" directory
   // 2. Change the photoUrl line below to: photoUrl: "images/qa-avatar.jpg"
   // ==========================================================================
-  photoUrl: "images/john.jpg", 
+  photoUrl: "/images/dev-john.09ee3063.webp", 
   bio: "The QA Specialist ensured the integrity and reliability of the entire platform. By validating student workflows, simulating edge cases in event registration, testing the responsive layouts across multiple device viewports, and checking safety compliance, they guaranteed a bulletproof release.",
   tags: ["Feature Testing", "Performance Audit", "Security QA"],
   contributions: [
@@ -102,22 +102,22 @@ function DeveloperCard({ developer, onSelect }: { developer: Developer; onSelect
     <button
       type="button"
       onClick={(event) => onSelect(developer, event.currentTarget)}
-      className="relative w-full max-w-[250px] h-[390px] group overflow-visible mt-0 mb-0 flex flex-col justify-end text-left transition-colors duration-500 cursor-pointer"
+      className="relative w-full max-w-62.5 h-97.5 group overflow-visible mt-0 mb-0 flex flex-col justify-end text-left transition-colors duration-500 cursor-pointer"
       id={`dev-card-${developer.initials.toLowerCase()}`}
     >
       <div className="absolute inset-x-0 bottom-0 top-10 rounded-3xl border-2 border-[#F5B400]/15 translate-x-3 translate-y-3 -rotate-3 pointer-events-none group-hover:translate-x-0 group-hover:translate-y-0 group-hover:rotate-0 group-hover:border-[#F5B400]/35 transition-[background-color,border-color,color,box-shadow,transform] duration-500" />
-      <div className="absolute inset-x-0 bottom-0 top-10 bg-gradient-to-br from-[#163628] via-[#0E2219] to-[#060D0A] rounded-3xl border border-white/10 shadow-2xl group-hover:shadow-[0_30px_60px_rgba(0,0,0,0.6)] group-hover:shadow-[#123524]/30 transition-[background-color,border-color,color,box-shadow,transform] duration-500 origin-bottom transform group-hover:scale-[1.02] group-hover:-translate-y-3.5 -rotate-1 group-hover:rotate-0 overflow-hidden" />
+      <div className="absolute inset-x-0 bottom-0 top-10 bg-linear-to-br from-[#163628] via-[#0E2219] to-[#060D0A] rounded-3xl border border-white/10 shadow-2xl group-hover:shadow-[0_30px_60px_rgba(0,0,0,0.6)] group-hover:shadow-[#123524]/30 transition-[background-color,border-color,color,box-shadow,transform] duration-500 origin-bottom transform group-hover:scale-[1.02] group-hover:-translate-y-3.5 -rotate-1 group-hover:rotate-0 overflow-hidden" />
       <div className="absolute top-16 right-4 font-mono font-black text-[#F5B400]/10 group-hover:text-[#F5B400]/30 text-[9px] uppercase tracking-[0.3em] transition-[background-color,border-color,color,box-shadow,transform] duration-500 [writing-mode:vertical-lr] select-none pointer-events-none group-hover:translate-y-2">
         {developer.department}
       </div>
       <div className="absolute bottom-20 left-1/2 -translate-x-1/2 w-[92%] h-[92%] overflow-hidden rounded-2xl border border-white/10 shadow-lg bg-white/5 pointer-events-none z-10 group-hover:shadow-2xl group-hover:scale-106 group-hover:-translate-y-4 group-hover:border-[#F5B400]/30 transition-[background-color,border-color,color,box-shadow,transform] duration-500 origin-bottom">
         {developer.photoUrl ? (
           <div className="relative w-full h-full">
-            <img src={developer.photoUrl} alt={developer.name} className="w-full h-full object-cover select-none" />
-            <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/90 via-black/40 to-transparent pointer-events-none" />
+            <img src={developer.photoUrl} alt={developer.name} width={640} height={905} loading="lazy" decoding="async" className="w-full h-full object-cover select-none" />
+            <div className="absolute inset-x-0 bottom-0 h-20 bg-linear-to-t from-black/90 via-black/40 to-transparent pointer-events-none" />
           </div>
         ) : (
-          <div className="w-full h-full bg-gradient-to-br from-[#1A3C2E]/80 to-[#123524] text-[#F5B400] flex flex-col items-center justify-center font-serif font-black text-4xl select-none relative">
+          <div className="w-full h-full bg-linear-to-br from-[#1A3C2E]/80 to-[#123524] text-[#F5B400] flex flex-col items-center justify-center font-serif font-black text-4xl select-none relative">
             {developer.initials}
             <span className="font-mono text-[9px] font-bold text-[#F5B400]/60 uppercase tracking-widest mt-2 flex items-center gap-1"><Code size={10} /> {developer.role}</span>
           </div>
@@ -244,7 +244,7 @@ export default function DeveloperDedication() {
           </div>
 
           {/* Right Column: Clickable 3D Officer-Style Cards */}
-          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4 xl:gap-2 justify-items-center min-w-0">
+          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-y-16 gap-x-4 pt-14 sm:gap-4 lg:pt-0 xl:gap-2 justify-items-center min-w-0">
             {[LEAD_DEVELOPER, QA_DEVELOPER, CHARLES_TOGLE].map((developer) => (
               <DeveloperCard
                 key={developer.name}
@@ -264,7 +264,7 @@ export default function DeveloperDedication() {
       {selectedDev && createPortal(
         <dialog
           ref={dialogRef}
-          className="fixed inset-0 z-[9999] m-0 flex h-full w-full max-h-none max-w-none items-start justify-center overflow-x-hidden overflow-y-auto bg-black/70 p-3 font-sans backdrop-blur-xs animate-fade-in sm:items-center sm:p-4"
+          className="fixed inset-0 z-9999 m-0 flex h-full w-full max-h-none max-w-none items-start justify-center overflow-x-hidden overflow-y-auto bg-black/70 p-3 font-sans backdrop-blur-xs animate-fade-in sm:items-center sm:p-4"
           aria-label="Developer details"
         >
           <div 
@@ -283,7 +283,7 @@ export default function DeveloperDedication() {
             </button>
 
             {/* Portrait: top on mobile, left on medium and larger screens */}
-            <div className="relative min-h-[17rem] overflow-hidden bg-[#07130F] sm:min-h-[22rem] md:min-h-full">
+            <div className="relative min-h-68 overflow-hidden bg-[#07130F] sm:min-h-88 md:min-h-full">
               {selectedDev.photoUrl ? (
                 <img
                   src={selectedDev.photoUrl}
@@ -291,11 +291,11 @@ export default function DeveloperDedication() {
                   className="absolute inset-0 h-full w-full object-cover object-center"
                 />
               ) : (
-                <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#1A3C2E] to-[#07130F] font-serif text-6xl font-black text-[#FFBC00]">
+                <div className="absolute inset-0 flex items-center justify-center bg-linear-to-br from-[#1A3C2E] to-[#07130F] font-serif text-6xl font-black text-[#FFBC00]">
                   {selectedDev.initials}
                 </div>
               )}
-              <div className="absolute inset-0 bg-gradient-to-t from-[#07130F]/90 via-transparent to-transparent" />
+              <div className="absolute inset-0 bg-linear-to-t from-[#07130F]/90 via-transparent to-transparent" />
               <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6">
                 <span className="inline-flex items-center gap-2 rounded-full border border-[#FFBC00]/30 bg-[#123524]/90 px-3 py-1.5 font-mono text-[10px] font-black uppercase tracking-[0.16em] text-[#FFBC00] backdrop-blur-sm">
                   {selectedDev.department === 'ENGINEERING' ? <Code size={13} /> : <ShieldCheck size={13} />}

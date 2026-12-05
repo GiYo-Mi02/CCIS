@@ -53,6 +53,13 @@ const UPLOAD_POLICIES: readonly UploadPolicy[] = [
     roles: ['devcom_head', 'comm_content'],
   },
   {
+    category: 'banner',
+    bucket: 'banners',
+    entityType: 'home_hero_moments',
+    folder: 'home-moments',
+    roles: ['devcom_head', 'comm_content'],
+  },
+  {
     category: 'gallery',
     bucket: 'gallery-images',
     entityType: 'gallery_items',

@@ -229,7 +229,7 @@ const MOCK_REPORTS: TransparencyReport[] = [
 
 // Vector placeholder preview illustration for PDF
 const PDFPlaceholder = ({ title }: { title: string }) => (
-  <div className="w-full h-full bg-gradient-to-br from-stone-50 to-stone-150 flex flex-col items-center justify-center p-3 relative border-r border-stone-200">
+  <div className="w-full h-full bg-linear-to-br from-stone-50 to-stone-150 flex flex-col items-center justify-center p-3 relative border-r border-stone-200">
     <div className="absolute top-2 left-2 bg-[#1A3C2E] text-white text-[8px] font-mono font-bold px-1.5 py-0.5 rounded tracking-tighter shadow-xs">
       PDF
     </div>
@@ -718,7 +718,7 @@ export default function BukasKabanPage({ isAdmin = false }: BukasKabanPageProps)
       
       {/* Admin Panel Actions Bar */}
       {isAdmin && (
-        <div className="bg-[#1A3C2E] border-b border-[#F5B400]/30 py-3 px-4 sm:px-6 sticky top-[66px] z-40 text-stone-200 flex flex-wrap items-center justify-between gap-3 shadow-md">
+        <div className="bg-[#1A3C2E] border-b border-[#F5B400]/30 py-3 px-4 sm:px-6 sticky top-16.5 z-40 text-stone-200 flex flex-wrap items-center justify-between gap-3 shadow-md">
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center justify-center w-2 h-2 rounded-full bg-[#F5B400] animate-pulse" />
             <span className="font-sans font-black text-xs uppercase tracking-wider text-[#FAF7EA]">
@@ -743,7 +743,7 @@ export default function BukasKabanPage({ isAdmin = false }: BukasKabanPageProps)
       )}
 
       {/* Custom Toast Portal */}
-      <div className="fixed top-28 right-4 z-[99] flex flex-col gap-2 max-w-sm w-full pointer-events-none" id="bukas-kaban-toast-container">
+      <div className="fixed top-28 right-4 z-99 flex flex-col gap-2 max-w-sm w-full pointer-events-none" id="bukas-kaban-toast-container">
         {toasts.map(t => (
           <div
             key={t.id}
@@ -824,7 +824,7 @@ export default function BukasKabanPage({ isAdmin = false }: BukasKabanPageProps)
             <div className="absolute left-4 sm:left-8 top-0 bottom-0 w-0.5 bg-stone-200" />
             {[1, 2, 3].map(i => (
               <div key={i} className="relative animate-pulse flex flex-col sm:flex-row gap-6 bg-white p-6 sm:p-8 rounded-3xl border border-[#1A3C2E]/25">
-                <div className="absolute -left-[28px] sm:-left-[36px] top-8 w-3 h-3 rounded-full bg-stone-200 border border-white" />
+                <div className="absolute -left-7 sm:-left-9 top-8 w-3 h-3 rounded-full bg-stone-200 border border-white" />
                 <div className="w-28 sm:w-36 h-36 sm:h-48 bg-stone-100 rounded-2xl shrink-0" />
                 <div className="flex-1 space-y-4">
                   <div className="h-4 bg-stone-200 rounded w-1/4" />
@@ -879,7 +879,7 @@ export default function BukasKabanPage({ isAdmin = false }: BukasKabanPageProps)
                   {/* Semester Subheading */}
                   {showSemesterHeader && (
                     <div className="flex items-center gap-3 my-6 select-none">
-                      <div className="absolute -left-[2px] sm:left-[28px] w-2 h-2 rounded-full bg-[#1A3C2E]" />
+                      <div className="absolute -left-0.5 sm:left-7 w-2 h-2 rounded-full bg-[#1A3C2E]" />
                       <h3 className="font-marcellus text-xs uppercase tracking-wider text-stone-900 bg-white border border-[#1A3C2E]/25 px-4 py-1.5 rounded-full shadow-xs inline-block ml-6 sm:ml-12 font-mono">
                         {report.semester}
                       </h3>
@@ -897,7 +897,7 @@ export default function BukasKabanPage({ isAdmin = false }: BukasKabanPageProps)
                       className="absolute inset-0 z-0 rounded-3xl focus:outline-none focus:ring-2 focus:ring-[#1A3C2E]"
                     />
                     {/* Spine anchor node */}
-                    <div className="absolute -left-[30px] sm:-left-[42px] top-8 w-2.5 h-2.5 rounded-full bg-stone-300 border-2 border-[#FAF7EA] group-hover:bg-[#1A3C2E] group-hover:scale-110 transition-[background-color,border-color,color,box-shadow,transform] shadow-xs" />
+                    <div className="absolute -left-7.5 sm:-left-10.5 top-8 w-2.5 h-2.5 rounded-full bg-stone-300 border-2 border-[#FAF7EA] group-hover:bg-[#1A3C2E] group-hover:scale-110 transition-[background-color,border-color,color,box-shadow,transform] shadow-xs" />
 
                     {/* Left side preview thumbnail */}
                     <div className="w-28 sm:w-36 h-36 sm:h-48 bg-stone-100 rounded-2xl border border-[#1A3C2E]/20 shadow-2xs shrink-0 flex items-center justify-center relative overflow-hidden transition-[background-color,border-color,color,box-shadow,transform] duration-300 hover:scale-[1.02] group-hover:border-[#F5B400]/20">
@@ -1012,7 +1012,7 @@ export default function BukasKabanPage({ isAdmin = false }: BukasKabanPageProps)
           ADMIN MODAL UPLOAD / EDIT DIALOG
           ============================================================ */}
       {showFormModal && (
-        <div className="fixed inset-0 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4 z-[9999] animate-fade-in">
+        <div className="fixed inset-0 bg-stone-900/40 backdrop-blur-xs flex items-center justify-center p-4 z-9999 animate-fade-in">
           <div className="bg-white max-w-md w-full rounded-3xl border border-stone-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
             
             {/* Modal Header */}
@@ -1239,7 +1239,7 @@ export default function BukasKabanPage({ isAdmin = false }: BukasKabanPageProps)
           DOCUMENT DETAIL VIEW MODAL
           ============================================================ */}
       {modalOpen && selectedModalReport && (
-        <div className="fixed inset-0 bg-stone-900/60 backdrop-blur-xs overflow-y-auto flex items-start md:items-center justify-center p-4 sm:p-6 z-[999] animate-fade-in">
+        <div className="fixed inset-0 bg-stone-900/60 backdrop-blur-xs overflow-y-auto flex items-start md:items-center justify-center p-4 sm:p-6 z-999 animate-fade-in">
           <button
             type="button"
             aria-label="Close report detail"
@@ -1247,13 +1247,13 @@ export default function BukasKabanPage({ isAdmin = false }: BukasKabanPageProps)
             className="absolute inset-0"
           />
           <div 
-            className="relative z-10 bg-[#FAF7EA] max-w-5xl w-full rounded-3xl border border-stone-200/80 shadow-2xl overflow-hidden flex flex-col md:flex-row my-auto h-auto md:h-[80vh] max-h-none md:max-h-[850px]"
+            className="relative z-10 bg-[#FAF7EA] max-w-5xl w-full rounded-3xl border border-stone-200/80 shadow-2xl overflow-hidden flex flex-col md:flex-row my-auto h-auto md:h-[80vh] max-h-none md:max-h-212.5"
           >
             {/* Left Column: PDF Viewer */}
             <div className="w-full md:w-3/5 bg-stone-150 flex flex-col p-5 sm:p-6 border-r border-stone-200/80 overflow-y-auto">
               <div className="my-auto flex flex-col items-center justify-center">
                 {/* PDF Canvas container or fallback */}
-                <div className="relative bg-white shadow-md rounded-2xl overflow-hidden border border-stone-200 w-full max-w-[400px] flex flex-col justify-center items-center min-h-[300px] md:min-h-[420px] p-6 text-center">
+                <div className="relative bg-white shadow-md rounded-2xl overflow-hidden border border-stone-200 w-full max-w-100 flex flex-col justify-center items-center min-h-75 md:min-h-105 p-6 text-center">
                   {pdfRenderLoading && (
                     <div className="absolute inset-0 bg-white/80 flex items-center justify-center z-10 animate-fade-in">
                       <Loader2 className="animate-spin text-[#1A3C2E]" size={28} />
@@ -1268,10 +1268,10 @@ export default function BukasKabanPage({ isAdmin = false }: BukasKabanPageProps)
                       <span className="font-mono text-[9px] text-stone-450 uppercase tracking-widest font-black">
                         DOCUMENT PREVIEW
                       </span>
-                      <h4 className="font-serif font-black text-stone-850 text-xs sm:text-sm leading-snug max-w-[220px]">
+                      <h4 className="font-serif font-black text-stone-850 text-xs sm:text-sm leading-snug max-w-55">
                         {selectedModalReport.title}
                       </h4>
-                      <p className="text-[10px] text-stone-450 max-w-[240px] leading-relaxed">
+                      <p className="text-[10px] text-stone-450 max-w-60 leading-relaxed">
                         {selectedModalReport.pdfUrl === '#' 
                           ? 'This is a mock record representation. The document page preview is simulated.'
                           : 'The PDF preview could not be loaded inline due to browser security settings.'}
@@ -1315,7 +1315,7 @@ export default function BukasKabanPage({ isAdmin = false }: BukasKabanPageProps)
                   href={selectedModalReport.pdfUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-6 w-full max-w-[400px] inline-flex items-center justify-center gap-2 bg-[#1A3C2E] hover:bg-[#123524] text-white py-3 px-4 rounded-xl text-xs font-black uppercase tracking-wider transition-colors duration-300 shadow-md border border-[#F5B400]/25 cursor-pointer focus:ring-2 focus:ring-[#F5B400] outline-none"
+                  className="mt-6 w-full max-w-100 inline-flex items-center justify-center gap-2 bg-[#1A3C2E] hover:bg-[#123524] text-white py-3 px-4 rounded-xl text-xs font-black uppercase tracking-wider transition-colors duration-300 shadow-md border border-[#F5B400]/25 cursor-pointer focus:ring-2 focus:ring-[#F5B400] outline-none"
                 >
                   <Download size={14} />
                   Download PDF Report

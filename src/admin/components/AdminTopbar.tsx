@@ -21,6 +21,7 @@ const SECTION_TITLES: Record<string, string> = {
   messages: 'Concern Inbox',
   calendar: 'Event Calendar',
   faqs: 'FAQ Manager',
+  hero: 'Home Hero Moments',
   users: 'User Management',
   settings: 'Settings & Roles',
 };
@@ -149,7 +150,7 @@ export default function AdminTopbar({ sidebarCollapsed, onMobileMenuToggle, mobi
           )}
         </div>
         <div className="hidden lg:flex flex-col min-w-0">
-          <span className="text-xs font-bold text-[#222B26] truncate">{profile?.full_name || 'Admin'}</span>
+          <span className="text-xs font-bold text-admin-text truncate">{profile?.full_name || 'Admin'}</span>
           <span className="text-[10px] text-gray-400 font-mono truncate">
             {effectiveRole ? `${isRolePreviewing ? 'Preview: ' : ''}${ROLE_LABELS[effectiveRole]}` : 'Admin'}
           </span>
@@ -157,7 +158,7 @@ export default function AdminTopbar({ sidebarCollapsed, onMobileMenuToggle, mobi
         <button
           onClick={() => signOut()}
           aria-label="Log out"
-          className="p-2 rounded-lg text-gray-400 hover:text-[#C0392B] hover:bg-red-50 transition-colors"
+          className="p-2 rounded-lg text-gray-400 hover:text-admin-danger hover:bg-red-50 transition-colors"
           title="Logout"
           id="admin-logout-btn"
         >

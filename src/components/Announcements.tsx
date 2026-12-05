@@ -99,7 +99,7 @@ export default function Announcements({ previewMode = false, onViewAllClick }: A
           <div className="flex flex-col md:flex-row md:items-end justify-between mb-10">
             <div>
               <span className="font-mono text-xs uppercase tracking-[0.2em] text-[#5E6E64] font-bold">Official Bulletin</span>
-              <h2 className="font-sans font-black text-3xl text-[#1A3C2E] mt-1">Latest Announcements</h2>
+              <h2 className="font-display font-bold text-[2.125rem] sm:text-[2.75rem] leading-tight text-ink mt-1">Latest Announcements</h2>
               <div className="h-1 w-16 bg-[#F5B400] mt-3 rounded-full" />
             </div>
             {onViewAllClick && (
@@ -118,13 +118,13 @@ export default function Announcements({ previewMode = false, onViewAllClick }: A
                 type="button"
                 key={ann.id}
                 onClick={() => setSelectedAnn(ann)}
-                className={`w-full text-left cursor-pointer bg-white rounded-3xl border border-zinc-150 shadow-sm hover:shadow-lg transition-[background-color,border-color,color,box-shadow] duration-300 flex flex-col md:flex-row overflow-hidden group min-h-[220px] ${
+                className={`w-full text-left cursor-pointer bg-white rounded-3xl border border-zinc-150 shadow-sm hover:shadow-lg transition-[background-color,border-color,color,box-shadow] duration-300 flex flex-col md:flex-row overflow-hidden group min-h-55 ${
                   ann.pinned ? 'ring-2 ring-[#F5B400]/40' : ''
                 }`}
                 id={`ann-card-preview-${ann.id}`}
               >
                 {/* Left Side: Photo / Graphic */}
-                <div className="w-full md:w-2/5 min-h-[200px] md:min-h-full relative overflow-hidden flex-shrink-0 bg-stone-50 border-b md:border-b-0 md:border-r border-zinc-100">
+                <div className="w-full md:w-2/5 min-h-50 md:min-h-full relative overflow-hidden shrink-0 bg-stone-50 border-b md:border-b-0 md:border-r border-zinc-100">
                   {ann.banner_url ? (
                     <img 
                       src={ann.banner_url} 
@@ -137,11 +137,11 @@ export default function Announcements({ previewMode = false, onViewAllClick }: A
                     />
                   ) : (
                     // CCIS branded gradient placeholder graphic
-                    <div className="absolute inset-0 bg-gradient-to-br from-[#1A3C2E] to-[#255541] flex flex-col items-center justify-center p-6 text-center select-none">
-                      <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#FAF7EA_1px,transparent_1px)] [background-size:16px_16px]" />
+                    <div className="absolute inset-0 bg-linear-to-br from-[#1A3C2E] to-[#255541] flex flex-col items-center justify-center p-6 text-center select-none">
+                      <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#FAF7EA_1px,transparent_1px)] bg-size-[16px_16px]" />
                       <div className="w-14 h-14 rounded-full border border-white/20 bg-white/5 flex items-center justify-center mb-3 shadow-lg backdrop-blur-xs">
                         <img 
-                          src="/images/ccis_logo.jpg" 
+                          src="/images/home/org-ccis.9f7dcccd.webp" 
                           alt="CCIS Logo" 
                           className="w-10 h-10 rounded-full object-cover opacity-80" 
                         />
@@ -164,7 +164,7 @@ export default function Announcements({ previewMode = false, onViewAllClick }: A
                 <div className="w-full md:w-3/5 p-6 md:p-7 flex flex-col justify-between">
                   {/* Header: User & Meta */}
                   <div className="flex items-center gap-3 mb-3">
-                    <div className="w-8.5 h-8.5 rounded-full bg-gradient-to-tr from-[#1A3C2E] to-[#F5B400] p-0.5 shadow-xs">
+                    <div className="w-8.5 h-8.5 rounded-full bg-linear-to-tr from-[#1A3C2E] to-[#F5B400] p-0.5 shadow-xs">
                       <div className="w-full h-full rounded-full bg-white flex items-center justify-center text-xs font-black text-[#1A3C2E]">
                         {ann.profiles?.full_name ? ann.profiles.full_name.charAt(0).toUpperCase() : 'A'}
                       </div>
@@ -293,13 +293,13 @@ export default function Announcements({ previewMode = false, onViewAllClick }: A
                 type="button"
                 key={ann.id}
                 onClick={() => setSelectedAnn(ann)}
-                className={`w-full text-left cursor-pointer bg-white rounded-3xl border border-[#1A3C2E]/25 shadow-xs hover:shadow-lg hover:border-[#1A3C2E]/50 transition-[background-color,border-color,color,box-shadow] duration-300 flex flex-col md:flex-row overflow-hidden group min-h-[220px] ${
+                className={`w-full text-left cursor-pointer bg-white rounded-3xl border border-[#1A3C2E]/25 shadow-xs hover:shadow-lg hover:border-[#1A3C2E]/50 transition-[background-color,border-color,color,box-shadow] duration-300 flex flex-col md:flex-row overflow-hidden group min-h-55 ${
                   ann.pinned ? 'ring-2 ring-[#F5B400]/40' : ''
                 }`}
                 id={`ann-card-full-${ann.id}`}
               >
                 {/* Left Side: Photo / Graphic */}
-                <div className="w-full md:w-2/5 min-h-[200px] md:min-h-full relative overflow-hidden flex-shrink-0 bg-stone-50 border-b md:border-b-0 md:border-r border-zinc-100">
+                <div className="w-full md:w-2/5 min-h-50 md:min-h-full relative overflow-hidden shrink-0 bg-stone-50 border-b md:border-b-0 md:border-r border-zinc-100">
                   {ann.banner_url ? (
                     <img 
                       src={ann.banner_url} 
@@ -312,11 +312,11 @@ export default function Announcements({ previewMode = false, onViewAllClick }: A
                     />
                   ) : (
                     // CCIS branded gradient placeholder graphic
-                    <div className="absolute inset-0 bg-gradient-to-br from-[#1A3C2E] to-[#255541] flex flex-col items-center justify-center p-6 text-center select-none">
-                      <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#FAF7EA_1px,transparent_1px)] [background-size:16px_16px]" />
+                    <div className="absolute inset-0 bg-linear-to-br from-[#1A3C2E] to-[#255541] flex flex-col items-center justify-center p-6 text-center select-none">
+                      <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#FAF7EA_1px,transparent_1px)] bg-size-[16px_16px]" />
                       <div className="w-14 h-14 rounded-full border border-white/20 bg-white/5 flex items-center justify-center mb-3 shadow-lg backdrop-blur-xs">
                         <img 
-                          src="/images/ccis_logo.jpg" 
+                          src="/images/home/org-ccis.9f7dcccd.webp" 
                           alt="CCIS Logo" 
                           className="w-10 h-10 rounded-full object-cover opacity-80" 
                         />
@@ -339,7 +339,7 @@ export default function Announcements({ previewMode = false, onViewAllClick }: A
                 <div className="w-full md:w-3/5 p-6 md:p-8 flex flex-col justify-between">
                   {/* Header: User & Meta */}
                   <div className="flex items-center gap-3 mb-3">
-                    <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-[#1A3C2E] to-[#F5B400] p-0.5 shadow-xs">
+                    <div className="w-9 h-9 rounded-full bg-linear-to-tr from-[#1A3C2E] to-[#F5B400] p-0.5 shadow-xs">
                       <div className="w-full h-full rounded-full bg-white flex items-center justify-center text-xs font-black text-[#1A3C2E]">
                         {ann.profiles?.full_name ? ann.profiles.full_name.charAt(0).toUpperCase() : 'A'}
                       </div>
@@ -423,7 +423,7 @@ function AnnouncementModal({ announcement, onClose, getCategoryColor }: ModalPro
         </button>
 
         {/* Left Side: Photo / Graphic */}
-        <div className="w-full md:w-1/2 min-h-[250px] md:min-h-full bg-stone-900 flex-shrink-0 relative overflow-hidden flex items-center justify-center">
+        <div className="w-full md:w-1/2 min-h-62.5 md:min-h-full bg-stone-900 shrink-0 relative overflow-hidden flex items-center justify-center">
           {announcement.banner_url ? (
             <img 
               src={announcement.banner_url} 
@@ -436,11 +436,11 @@ function AnnouncementModal({ announcement, onClose, getCategoryColor }: ModalPro
             />
           ) : (
             // CCIS branded gradient placeholder graphic
-            <div className="absolute inset-0 bg-gradient-to-br from-[#1A3C2E] to-[#255541] flex flex-col items-center justify-center p-8 text-center select-none">
-              <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#FAF7EA_1px,transparent_1px)] [background-size:16px_16px]" />
+            <div className="absolute inset-0 bg-linear-to-br from-[#1A3C2E] to-[#255541] flex flex-col items-center justify-center p-8 text-center select-none">
+              <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#FAF7EA_1px,transparent_1px)] bg-size-[16px_16px]" />
               <div className="w-20 h-20 rounded-full border border-white/20 bg-white/5 flex items-center justify-center mb-4 shadow-xl backdrop-blur-xs">
                 <img 
-                  src="/images/ccis_logo.jpg" 
+                  src="/images/home/org-ccis.9f7dcccd.webp" 
                   alt="CCIS Logo" 
                   className="w-16 h-16 rounded-full object-cover" 
                 />
@@ -463,7 +463,7 @@ function AnnouncementModal({ announcement, onClose, getCategoryColor }: ModalPro
         <div className="w-full md:w-1/2 flex flex-col justify-between max-h-[90vh]">
           {/* Header Area */}
           <div className="p-6 border-b border-zinc-100 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-[#1A3C2E] to-[#F5B400] p-0.5 shadow-sm">
+            <div className="w-10 h-10 rounded-full bg-linear-to-tr from-[#1A3C2E] to-[#F5B400] p-0.5 shadow-sm">
               <div className="w-full h-full rounded-full bg-white flex items-center justify-center text-sm font-black text-[#1A3C2E]">
                 {announcement.profiles?.full_name ? announcement.profiles.full_name.charAt(0).toUpperCase() : 'A'}
               </div>

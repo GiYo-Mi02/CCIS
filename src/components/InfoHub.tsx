@@ -143,11 +143,11 @@ const getYearLevel = (position: string) => {
 const renderOfficerCard = (off: Officer) => (
   <div
     key={off.id}
-    className="relative w-[280px] max-w-[calc(100vw-3rem)] h-[395px] group overflow-visible mt-16 mb-6 flex flex-col justify-end transition-colors duration-500"
+    className="relative w-70 max-w-[calc(100vw-3rem)] h-98.75 group overflow-visible mt-16 mb-6 flex flex-col justify-end transition-colors duration-500"
     id={`officer-card-${off.id}`}
   >
     <div className="absolute inset-x-0 bottom-0 top-10 rounded-3xl border-2 border-[#F5B400]/15 translate-x-3 translate-y-3 -rotate-3 pointer-events-none group-hover:translate-x-0 group-hover:translate-y-0 group-hover:rotate-0 group-hover:border-[#F5B400]/35 transition-[background-color,border-color,color,box-shadow,transform] duration-500" />
-    <div className="absolute inset-x-0 bottom-0 top-10 bg-gradient-to-br from-[#163628] via-[#0E2219] to-[#060D0A] rounded-3xl border border-white/10 shadow-2xl group-hover:shadow-[0_30px_60px_rgba(0,0,0,0.6)] group-hover:shadow-[#123524]/30 transition-[background-color,border-color,color,box-shadow,transform] duration-500 origin-bottom transform group-hover:scale-[1.02] group-hover:-translate-y-3.5 -rotate-1 group-hover:rotate-0 overflow-hidden" />
+    <div className="absolute inset-x-0 bottom-0 top-10 bg-linear-to-br from-[#163628] via-[#0E2219] to-[#060D0A] rounded-3xl border border-white/10 shadow-2xl group-hover:shadow-[0_30px_60px_rgba(0,0,0,0.6)] group-hover:shadow-[#123524]/30 transition-[background-color,border-color,color,box-shadow,transform] duration-500 origin-bottom transform group-hover:scale-[1.02] group-hover:-translate-y-3.5 -rotate-1 group-hover:rotate-0 overflow-hidden" />
     <div className="absolute top-16 right-4 font-mono font-black text-[#F5B400]/10 group-hover:text-[#F5B400]/30 text-[9px] uppercase tracking-[0.3em] transition-[background-color,border-color,color,box-shadow,transform] duration-500 [writing-mode:vertical-lr] select-none pointer-events-none group-hover:translate-y-2">
       {off.committee === 'Executive Board' ? 'EXEBOARD' : `EXECOM - ${off.committee.replace('Committee', '').trim()}`}
     </div>
@@ -155,7 +155,7 @@ const renderOfficerCard = (off: Officer) => (
       {off.photoUrl ? (
         <div className="relative w-full h-full">
           <OptimizedImage src={off.photoUrl} alt={off.name} width={720} height={900} className="w-full h-full object-cover select-none" />
-          <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/90 via-black/40 to-transparent pointer-events-none" />
+          <div className="absolute inset-x-0 bottom-0 h-20 bg-linear-to-t from-black/90 via-black/40 to-transparent pointer-events-none" />
         </div>
       ) : (
         <div className="w-full h-full bg-[#FAF7EA] text-[#1A3C2E] flex items-center justify-center font-sans font-black text-2xl select-none">
@@ -433,7 +433,7 @@ export default function InfoHub({ onNavigate, activeSubTab, onSubTabChange }: In
                 id="pagination-btn-college"
                 title="College of Computing and Information Sciences"
               >
-                <img src="/images/CCIS-Logo.png" alt="CCIS Logo" className="w-8 h-8 sm:w-9 sm:h-9 object-contain drop-shadow" />
+                <img src="/images/home/seal-ccis.5ac4683e.webp" alt="CCIS Logo" className="w-8 h-8 sm:w-9 sm:h-9 object-contain drop-shadow" />
                 <div className="text-left leading-tight">
                   <span className="block text-xs font-bold text-[#1A3C2E]">CCIS</span>
                   <span className="block text-[9px] font-sans text-stone-500 uppercase tracking-wider">College Seal</span>
@@ -544,13 +544,13 @@ export default function InfoHub({ onNavigate, activeSubTab, onSubTabChange }: In
             <div className="space-y-6 animate-fade-in text-left">
               
               {/* UMak Campus Showcase Hero Banner */}
-              <div className="relative rounded-lg overflow-hidden border border-[#d0d5e8] shadow-xs bg-[#111c4e] min-h-[220px] sm:min-h-[260px] flex items-end p-6 sm:p-8">
+              <div className="relative rounded-lg overflow-hidden border border-[#d0d5e8] shadow-xs bg-[#111c4e] min-h-55 sm:min-h-65 flex items-end p-6 sm:p-8">
                 <img 
                   src="/images/umak_bg.jpg" 
                   alt="University of Makati Campus" 
                   className="absolute inset-0 w-full h-full object-cover object-center opacity-40 mix-blend-luminosity" 
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#111c4e] via-[#111c4e]/70 to-[#111c4e]/30" />
+                <div className="absolute inset-0 bg-linear-to-t from-[#111c4e] via-[#111c4e]/70 to-[#111c4e]/30" />
                 
                 <div className="relative z-10 space-y-2 max-w-2xl text-left">
                   <div className="inline-flex items-center gap-2 bg-[#f5ec3a] text-[#111c4e] px-3 py-1 rounded text-[11px] font-bold uppercase tracking-wider shadow-xs">
@@ -1080,7 +1080,7 @@ export default function InfoHub({ onNavigate, activeSubTab, onSubTabChange }: In
             </div>
 
             {/* Details Content Box */}
-            <div className="lg:col-span-8 bg-white p-6 md:p-8 rounded-2xl border border-[#1A3C2E]/25 shadow-xs min-h-[300px]">
+            <div className="lg:col-span-8 bg-white p-6 md:p-8 rounded-2xl border border-[#1A3C2E]/25 shadow-xs min-h-75">
               {com && (
                 <div key={com.id} className="space-y-6 animate-fade-in">
                   <div className="flex items-center gap-3">
@@ -1128,7 +1128,7 @@ export default function InfoHub({ onNavigate, activeSubTab, onSubTabChange }: In
                     <ul className="grid grid-cols-1 gap-2">
                        {com.responsibilities.map((resp, i) => (
                          <li key={resp} className="flex items-start gap-2.5 text-xs sm:text-sm my-0.5">
-                          <span className="inline-flex items-center justify-center bg-[#FAF7EA] border border-stone-200 text-[#1A3C2E] font-mono text-[11px] rounded-full w-4 h-4 flex-shrink-0 font-bold mt-0.5">
+                          <span className="inline-flex items-center justify-center bg-[#FAF7EA] border border-stone-200 text-[#1A3C2E] font-mono text-[11px] rounded-full w-4 h-4 shrink-0 font-bold mt-0.5">
                             {i + 1}
                           </span>
                           <span className="text-stone-700 leading-relaxed font-sans">{resp}</span>

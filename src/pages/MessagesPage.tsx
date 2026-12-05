@@ -197,9 +197,9 @@ export default function MessagesPage({ onNavigate }: MessagesPageProps) {
   if (!user || !profile) return null;
 
   return (
-    <div className="min-h-screen bg-[var(--color-bg-cream,#FAF7EA)] px-4 py-8 font-sans sm:px-6 sm:py-12">
+    <div className="min-h-screen bg-(--color-bg-cream,#FAF7EA) px-4 py-8 font-sans sm:px-6 sm:py-12">
       <div className="mx-auto flex h-[75vh] max-w-4xl flex-col overflow-hidden rounded-3xl border border-zinc-100 bg-white shadow-xl">
-        <div className="flex shrink-0 items-center justify-between bg-[var(--color-primary-green,#1A3C2E)] px-4 py-4 text-white sm:px-6">
+        <div className="flex shrink-0 items-center justify-between bg-(--color-primary-green,#1A3C2E) px-4 py-4 text-white sm:px-6">
           <div className="flex items-center gap-3">
             <button onClick={() => onNavigate('home')} className="rounded-full p-1.5 text-white/80 transition-colors hover:bg-white/10 hover:text-white" aria-label="Back to home">
               <ArrowLeft size={18} />
@@ -243,8 +243,8 @@ export default function MessagesPage({ onNavigate }: MessagesPageProps) {
                         <div className={`flex max-w-[85%] items-start gap-2 ${fromAdmin ? '' : 'flex-row-reverse'}`}>
                           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-zinc-200 bg-white"><User size={12} /></span>
                           <div>
-                            <div className={`rounded-2xl px-4 py-2.5 text-xs leading-relaxed shadow-xs ${fromAdmin ? 'rounded-tl-none border border-zinc-150 bg-white text-[#222B26]' : 'rounded-tr-none bg-[#1A3C2E] text-[#FAF7EA]'}`}>
-                              <p className="whitespace-pre-wrap break-words">{message.content}</p>
+                            <div className={`rounded-2xl px-4 py-2.5 text-xs leading-relaxed shadow-xs ${fromAdmin ? 'rounded-tl-none border border-zinc-150 bg-white text-admin-text' : 'rounded-tr-none bg-[#1A3C2E] text-[#FAF7EA]'}`}>
+                              <p className="whitespace-pre-wrap wrap-break-word">{message.content}</p>
                             </div>
                             <span className={`mt-1 flex items-center gap-1 font-mono text-[9px] text-zinc-400 ${fromAdmin ? '' : 'justify-end'}`}>
                               <Clock size={8} /> {new Date(message.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}

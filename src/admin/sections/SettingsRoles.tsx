@@ -269,7 +269,7 @@ export default function SettingsRoles() {
         </div>
 
         {/* Tab switcher */}
-        <div className="flex bg-[#1A3C2E]/5 p-1 rounded-xl flex-shrink-0 w-full lg:w-auto">
+        <div className="flex bg-[#1A3C2E]/5 p-1 rounded-xl shrink-0 w-full lg:w-auto">
           <button
             onClick={() => setTab('roles')}
             className={`px-4 py-2 rounded-lg text-xs font-bold transition-all flex-1 lg:flex-initial text-center ${

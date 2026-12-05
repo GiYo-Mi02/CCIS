@@ -183,6 +183,27 @@ export interface FAQ {
   updated_at: string;
 }
 
+/** One of the four fixed event photographs on the home hero (public.home_hero_moments). */
+export interface HomeHeroMoment {
+  slot: 1 | 2 | 3 | 4;
+  /** A stable id per slot, used as the media pipeline's entity id. */
+  id: string;
+  title: string;
+  /** The short label shown on the photograph's tag. */
+  event_name: string;
+  /** ISO date (YYYY-MM-DD) the photograph was taken, when known. */
+  taken_on: string | null;
+  location: string | null;
+  description: string;
+  photo_credit: string | null;
+  /** The full 16:9 photograph shown in the pop-up. */
+  image_url: string;
+  /** The smaller 16:9 photograph shown on the hero. */
+  image_thumb_url: string;
+  image_alt: string;
+  updated_at: string;
+}
+
 // ============================================================
 // UI-ONLY TYPES (not in database)
 // ============================================================
@@ -206,7 +227,7 @@ export const ROLE_COLORS: Record<UserRole, string> = {
   student: 'bg-[#78909C]/15 text-[#78909C] border-[#78909C]/30',
   officer: 'bg-[#546E7A]/15 text-[#546E7A] border-[#546E7A]/30',
   devcom_head: 'bg-[#F5B400]/15 text-[#F5B400] border-[#F5B400]/30',
-  comm_content: 'bg-[#2E7D32]/15 text-[#2E7D32] border-[#2E7D32]/30',
+  comm_content: 'bg-admin-success/15 text-admin-success border-admin-success/30',
   comm_registration: 'bg-[#1565C0]/15 text-[#1565C0] border-[#1565C0]/30',
   comm_photobooth: 'bg-[#7B1FA2]/15 text-[#7B1FA2] border-[#7B1FA2]/30',
 };

@@ -174,7 +174,7 @@ export default function Dashboard() {
         }}
       >
         <div className="absolute right-0 top-0 bottom-0 w-1/3 opacity-10">
-          <div className="absolute top-1/2 right-10 -translate-y-1/2 w-40 h-40 border-[12px] border-[#F5B400] rounded-full" />
+          <div className="absolute top-1/2 right-10 -translate-y-1/2 w-40 h-40 border-12 border-[#F5B400] rounded-full" />
         </div>
         <p className="text-[#F5B400] text-[10px] font-mono font-bold uppercase tracking-widest mb-1">Welcome back</p>
         <h2 className="font-sans font-black text-xl tracking-tight">CCIS DevCom Admin Dashboard</h2>
@@ -234,7 +234,7 @@ export default function Dashboard() {
             ) : recentAnnouncements.map(ann => (
                <div key={ann.id} className="flex items-center gap-4 px-5 py-3.5 hover:bg-gray-50 transition-colors group">
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-[#222B26] truncate group-hover:text-[#1A3C2E]">{ann.title}</p>
+                  <p className="text-sm font-semibold text-admin-text truncate group-hover:text-[#1A3C2E]">{ann.title}</p>
                   <p className="text-[11px] text-gray-400 font-mono mt-0.5">
                     {new Date(ann.published_at || ann.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · {ann.profiles?.full_name || 'Admin'}
                   </p>
@@ -276,7 +276,7 @@ export default function Dashboard() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
                         {(con.unread_count || 0) > 0 && <div className="w-2 h-2 rounded-full bg-[#F5B400] shrink-0" />}
-                        <p className={`text-sm truncate ${(con.unread_count || 0) > 0 ? 'font-bold text-[#222B26]' : 'font-medium text-gray-600'}`}>
+                        <p className={`text-sm truncate ${(con.unread_count || 0) > 0 ? 'font-bold text-admin-text' : 'font-medium text-gray-600'}`}>
                           {con.profiles?.full_name || 'Anonymous Student'}
                         </p>
                       </div>
@@ -285,7 +285,7 @@ export default function Dashboard() {
                       </p>
                     </div>
                     {(con.unread_count || 0) > 0 && (
-                      <span className="bg-[#C0392B] text-white text-[9px] font-black w-[18px] h-[18px] flex items-center justify-center rounded-full">
+                      <span className="bg-admin-danger text-white text-[9px] font-black w-4.5 h-4.5 flex items-center justify-center rounded-full">
                         {con.unread_count}
                       </span>
                     )}
@@ -322,9 +322,9 @@ export default function Dashboard() {
             <p className="text-sm text-gray-400 col-span-3 text-center py-4">No upcoming events</p>
           ) : upcomingEvents.map(evt => (
             <div key={evt.id} className="flex items-center gap-3 px-4 py-3 rounded-lg bg-gray-50 border border-gray-100">
-              <div className={`w-2 h-8 rounded-full ${evt.category === 'priority' ? 'bg-[#F5B400]' : 'bg-[#2E7D32]'}`} />
+              <div className={`w-2 h-8 rounded-full ${evt.category === 'priority' ? 'bg-[#F5B400]' : 'bg-admin-success'}`} />
               <div>
-                <p className="text-xs font-bold text-[#222B26]">{evt.title}</p>
+                <p className="text-xs font-bold text-admin-text">{evt.title}</p>
                 <p className="text-[10px] text-gray-400 font-mono">
                   {new Date(evt.event_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                 </p>

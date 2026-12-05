@@ -268,7 +268,7 @@ export default function VerificationManager() {
 
       {/* Rejection Reason Modal */}
       {rejectingUser && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs font-sans animate-fade-in">
+        <div className="fixed inset-0 z-100 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs font-sans animate-fade-in">
            <button type="button" aria-label="Close rejection dialog" className="absolute inset-0 cursor-pointer" onClick={() => setRejectingUser(null)} />
           <div className="relative w-full max-w-md bg-white border border-stone-200 rounded-2xl shadow-2xl p-6 space-y-4 animate-scale-up">
             <div className="flex items-center justify-between border-b border-stone-150 pb-3">

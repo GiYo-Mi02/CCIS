@@ -34,7 +34,7 @@ export default function SubscriptionPreferenceModal({
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs font-sans">
+    <div className="fixed inset-0 z-9999 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs font-sans">
       {/* Backdrop */}
        <button type="button" aria-label="Close email preferences" className="absolute inset-0" onClick={() => !saving && onClose()} />
 
@@ -94,8 +94,8 @@ export default function SubscriptionPreferenceModal({
                 onChange={(e) => setSubsubscribed(e.target.checked)}
                 className="peer sr-only"
               />
-              <div className="w-5 h-5 border-2 border-zinc-300 rounded-md bg-white peer-checked:bg-[var(--color-primary-green,#1A3C2E)] peer-checked:border-[var(--color-primary-green,#1A3C2E)] transition-colors flex items-center justify-center">
-                <Check size={14} className="text-white opacity-0 peer-checked:opacity-100 transition-opacity stroke-[3]" />
+              <div className="w-5 h-5 border-2 border-zinc-300 rounded-md bg-white peer-checked:bg-(--color-primary-green,#1A3C2E) peer-checked:border-(--color-primary-green,#1A3C2E) transition-colors flex items-center justify-center">
+                <Check size={14} className="text-white opacity-0 peer-checked:opacity-100 transition-opacity stroke-3" />
               </div>
             </div>
             <div className="space-y-0.5">

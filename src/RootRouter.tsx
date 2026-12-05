@@ -55,10 +55,16 @@ export default function RootRouter() {
           <div className="w-8 h-8 border-3 border-[#F5B400] border-t-transparent rounded-full animate-spin" />
         </div>
       }>
+        <LoadingScreen />
         <AdminApp onExitAdmin={switchToPublic} />
       </Suspense>
     );
   }
 
-  return <App onAdminSwitch={switchToAdmin} />;
+  return (
+    <>
+      <LoadingScreen />
+      <App onAdminSwitch={switchToAdmin} />
+    </>
+  );
 }

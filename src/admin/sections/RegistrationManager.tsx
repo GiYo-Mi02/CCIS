@@ -219,12 +219,12 @@ export default function RegistrationManager() {
         <div className="flex flex-wrap items-center gap-2">
           <label htmlFor="registration-event-filter" className="sr-only">Filter registrations by event</label>
           <select id="registration-event-filter" value={eventFilter} onChange={(e) => handleEventFilterChange(e.target.value)}
-            className="bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#F5B400] text-[#222B26] flex-1 sm:flex-initial">
+            className="bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#F5B400] text-admin-text flex-1 sm:flex-initial">
             <option value="ALL">All Events</option>
             {events.map(ev => (<option key={ev.id} value={ev.id}>{ev.title}</option>))}
           </select>
           <button onClick={exportCsv}
-            className="border border-[#2E7D32] text-[#2E7D32] hover:bg-[#2E7D32]/5 px-4 py-2 rounded-lg font-bold text-xs uppercase tracking-wider flex items-center gap-2 transition-colors cursor-pointer flex-1 sm:flex-initial justify-center">
+            className="border border-admin-success text-admin-success hover:bg-admin-success/5 px-4 py-2 rounded-lg font-bold text-xs uppercase tracking-wider flex items-center gap-2 transition-colors cursor-pointer flex-1 sm:flex-initial justify-center">
             <Download size={14} /> Export CSV
           </button>
           {totalCount > 0 && (
@@ -250,7 +250,7 @@ export default function RegistrationManager() {
         <div className="lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[
             { label: 'Total', value: stats.total, color: 'text-[#1A3C2E]' },
-            { label: 'Not Attended', value: stats.confirmed + stats.pending, color: 'text-[#E0A100]' },
+            { label: 'Not Attended', value: stats.confirmed + stats.pending, color: 'text-admin-warning' },
             { label: 'Attended', value: stats.attended, color: 'text-[#0D9488]' },
             { label: 'Cancelled', value: stats.cancelled, color: 'text-gray-400' },
           ].map(s => (
@@ -262,7 +262,7 @@ export default function RegistrationManager() {
         </div>
 
         {/* Right Column: Donut Breakdown Chart (4 columns) */}
-        <div className="lg:col-span-4 bg-white rounded-xl border border-gray-100 p-4 shadow-sm flex flex-col items-start justify-center min-h-[120px]">
+        <div className="lg:col-span-4 bg-white rounded-xl border border-gray-100 p-4 shadow-sm flex flex-col items-start justify-center min-h-30">
           <h4 className="text-[10px] font-bold uppercase tracking-wider text-gray-400 w-full mb-1 text-left">Status Breakdown</h4>
           {stats.total === 0 ? (
             <p className="text-xs text-gray-400 py-6 text-center w-full">No records found</p>
@@ -309,7 +309,7 @@ export default function RegistrationManager() {
             <button onClick={() => setSelectedIds(new Set())} className="sm:hidden text-xs text-gray-400 hover:text-gray-600 font-bold uppercase tracking-wider">Clear</button>
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <button onClick={markAttended} className="text-xs font-bold text-[#2E7D32] hover:underline flex items-center gap-1 cursor-pointer">
+            <button onClick={markAttended} className="text-xs font-bold text-admin-success hover:underline flex items-center gap-1 cursor-pointer">
               <CheckCircle size={13} /> Mark Attended
             </button>
             <button onClick={exportCsv} className="text-xs font-bold text-[#1A3C2E] hover:underline flex items-center gap-1 cursor-pointer">
@@ -348,12 +348,12 @@ export default function RegistrationManager() {
                   {registrations.map(reg => {
                     const badge = getRegistrationBadge(reg.status);
                     return (
-                      <tr key={reg.id} className="hover:bg-[#1A3C2E]/[0.02] transition-colors cursor-pointer" onClick={() => setSelectedReg(reg)}>
+                      <tr key={reg.id} className="hover:bg-[#1A3C2E]/2 transition-colors cursor-pointer" onClick={() => setSelectedReg(reg)}>
                         <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                           <input type="checkbox" aria-label={`Select ${reg.profiles?.full_name || 'student registration'}`} checked={selectedIds.has(reg.id)} onChange={() => toggleSelect(reg.id)}
                             className="w-4 h-4 rounded border-gray-300 text-[#F5B400] focus:ring-[#F5B400] cursor-pointer" />
                         </td>
-                        <td className="px-4 py-3 font-semibold text-[#222B26]">{reg.profiles?.full_name || 'Student'}</td>
+                        <td className="px-4 py-3 font-semibold text-admin-text">{reg.profiles?.full_name || 'Student'}</td>
                         <td className="px-4 py-3 text-gray-500 font-mono text-xs">{reg.profiles?.email || ''}</td>
                         <td className="px-4 py-3 text-gray-500 font-mono text-xs">{reg.profiles?.section || '—'}</td>
                         <td className="px-4 py-3 text-gray-500 text-xs">{reg.events?.title || 'Event'}</td>
@@ -409,7 +409,7 @@ export default function RegistrationManager() {
             ].map(item => (
               <div key={item.label}>
                 <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-0.5">{item.label}</p>
-                <p className="text-sm font-medium text-[#222B26]">{item.value}</p>
+                <p className="text-sm font-medium text-admin-text">{item.value}</p>
               </div>
             ))}
           </div>

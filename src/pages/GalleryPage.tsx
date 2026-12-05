@@ -278,7 +278,7 @@ export default function GalleryPage({ isAdmin = false }: GalleryPageProps) {
       
       {/* ADMIN CONTROL BAR (Gated via real isAdmin prop) */}
       {isAdmin && (
-        <div className="bg-[#123524] border-b-2 border-[#F5B400]/30 py-3 px-4 sm:px-6 sticky top-[66px] z-40 text-stone-200 flex flex-wrap items-center justify-between gap-3 shadow-md">
+        <div className="bg-[#123524] border-b-2 border-[#F5B400]/30 py-3 px-4 sm:px-6 sticky top-16.5 z-40 text-stone-200 flex flex-wrap items-center justify-between gap-3 shadow-md">
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center justify-center w-2 h-2 rounded-full bg-[#F5B400] animate-pulse" />
             <span className="font-sans font-black text-xs uppercase tracking-wider text-[#FAF7EA]">
@@ -301,7 +301,7 @@ export default function GalleryPage({ isAdmin = false }: GalleryPageProps) {
       )}
 
       {/* TOASTS PORTAL container */}
-      <div className="fixed top-28 right-4 z-[99] flex flex-col gap-2 max-w-sm w-full pointer-events-none" id="gallery-toast-container">
+      <div className="fixed top-28 right-4 z-99 flex flex-col gap-2 max-w-sm w-full pointer-events-none" id="gallery-toast-container">
         {toasts.map(t => (
           <div
             key={t.id}
@@ -432,7 +432,7 @@ export default function GalleryPage({ isAdmin = false }: GalleryPageProps) {
                 <div 
                   key={i} 
                   className={`bg-white border border-stone-200 rounded-2xl p-3 space-y-4 animate-pulse ${
-                    i % 3 === 0 ? 'h-[360px]' : i % 3 === 1 ? 'h-[280px]' : 'h-[320px]'
+                    i % 3 === 0 ? 'h-90' : i % 3 === 1 ? 'h-70' : 'h-80'
                   }`}
                 >
                   <div className="w-full h-3/4 bg-stone-100 rounded-xl" />
@@ -483,11 +483,11 @@ export default function GalleryPage({ isAdmin = false }: GalleryPageProps) {
                           type="button"
                           aria-label={`View ${item.title}`}
                           onClick={() => setDetailItem(item)}
-                          className="absolute inset-0 z-0 rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#1A3C2E]"
+                          className="absolute inset-0 z-0 cursor-pointer rounded-2xl focus:outline-none focus:ring-2 focus:ring-[#1A3C2E]"
                         />
                         
-                        {/* Image aspect box */}
-                        <div className="overflow-hidden relative bg-stone-100 w-full h-full">
+                        {/* Image aspect box: it only shows the photo, so clicks fall through to the card's button */}
+                        <div className="pointer-events-none overflow-hidden relative bg-stone-100 w-full h-full">
                           <OptimizedImage
                             src={item.thumbnails[0] || item.imageUrl}
                             alt={item.title}
@@ -519,7 +519,7 @@ export default function GalleryPage({ isAdmin = false }: GalleryPageProps) {
                               </p>
                               
                               <div className="flex items-center justify-between pt-1 border-t border-white/20 mt-1">
-                                <span className="text-[10px] font-bold opacity-80 truncate max-w-[130px]">
+                                <span className="text-[10px] font-bold opacity-80 truncate max-w-32.5">
                                   By {item.postedBy}
                                 </span>
                                 <span className="text-[10px] font-black uppercase tracking-widest text-[#F5B400] flex items-center gap-1">

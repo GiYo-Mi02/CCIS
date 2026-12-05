@@ -15,19 +15,19 @@ Constraints: green #123524 and gold #FFBC00 are fixed. Seal, logos and the tagli
 
 ## Direction contract
 
-THESIS: The whole site is the college building's wayfinding directory: every destination is a sign with a code, a name, an arrow and a live state. It refuses the template of a hero over a row of equal cards.
+Revised 2026-12-06: the owner rejected the Campus Signboard and pointed to playful ed-tech landing pages (round photo discs, line doodles, a deep programs band, a gold closing band) as the vision, scoped to the college only.
 
-OWN-WORLD: Enamel sign panels in CCIS green #123524 on deep green #0B2116, reflective gold #FFBC00 lettering and arrows, warm off-white #F4F1E6 plates for reading. Heavy condensed sign lettering (self-hosted), uppercase and tracked, with a plain sans for reading text. Round pictogram discs drawn from lucide icons, destination codes, thin full-border panel frames. Capacity is drawn as filled and open cells. State is read as illumination: lit means open or new, dimmed means full or closed; never a coloured badge. Recognizable with all content removed by the panel frames, arrows and cell rows.
+THESIS: Campus Playground. A warm, friendly college front door where real CCIS people sit on round colour discs, line doodles of computing things float on the cream ground, and every block is a soft rounded card. It is the college's own, never a kids' template: green and gold instead of violet, real officers and real hackathons, real program names.
 
-STORY: In one viewport a student understands this is the official council site, sees the next thing to do, and knows where everything lives. They tap the lead sign for the bulletin, reach events by sign, reserve a slot and later show their QR. Officers meet the same sign grammar at higher density in the dashboard.
+OWN-WORLD: Cream ground (#FAF7EA), deep council green #123524 for the bold bands, gold #FFBC00 and leaf green #2E9D5B for the discs behind photographs, mint and pale gold tints for light cards, white cards for reading. Fraunces at full softness for headings; Plus Jakarta Sans for reading and UI; JetBrains Mono for codes. One button shape: a pill with its arrow in a round disc. Hover: cards lift 2px, photographs zoom 1.03 in their frame, the arrow disc slides.
 
-FIRST VIEWPORT: At 390 by 844. A top plate holds both seals and the university wordmark. Below it the lead sign spans the width: the tagline "Code. Create. Connect." at sign scale with "Connect." in gold, the existing hero sentence beneath it, and a full-width gold primary action (the existing "EXPLORE BULLETINS") with an arrow, with the existing secondary action ("About the Council") as an outlined plate. Under the lead sign the destinations stack as signs, each with a pictogram disc, name, a short live state, and an arrow: announcements, events, gallery, Bukas Kaban, Patch. The next event's capacity cells sit on the events sign.
+STORY: In one viewport a student sees the tagline, the college, "Explore bulletins" and two council officers with two real facts (5 program offerings, est. 1972). Scrolling: the five programs on the green band, every portal destination as a card, Our Events as a split photo card, the bulletin and calendar, the officers and organizations, FAQ, the developers, and the gold Officer Helpdesk band.
 
-FORM: Campus Signboard (assigned), position 3 of my grounded list. seed:31fa704b212005ec
+FORM: Campus Playground (owner's reference, Dec 2026). Supersedes Campus Signboard.
 
-FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
+MEDIA: home photographs are cropped from the council's own officer and gallery photographs, optimized to hashed WebP under public/images/home (registry: src/components/home/media.ts), served with a one-year immutable cache.
 
 ## Unresolved decisions
-- Whether the lead sign shows the next event's data (reuses the existing upcoming-events query) or stays static on first build.
-- Placement of the existing small labels that sit above headings today (for example "Official Bulletin"): keep the words, move them to the sign's code plate, not above the heading.
-- Hero imagery: one optimized image or none, rendered only when active.
+- Whether the hero portraits and council avatars should come from the officers table each academic year instead of static files.
+- Restyling the inner pages (About, Bulletin, Events, Gallery, Bukas Kaban, Patch, Account) into the same world: next checkpoint.
+- The FAQ test still asks for a left accent bar, which this direction (and the previous one) rejects; the test needs the owner's call.

@@ -320,7 +320,7 @@ export default function AdminForm({
   };
 
   return createPortal(
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9999] flex items-center justify-center p-4 w-screen h-screen overflow-hidden">
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-9999 flex items-center justify-center p-4 w-screen h-screen overflow-hidden">
       <button
         type="button"
         aria-label="Close form modal"
@@ -541,7 +541,7 @@ export default function AdminForm({
                         </span>
                         <div className="flex flex-wrap gap-2">
                            {formState.existingThumbnails.map(thumbUrl => (
-                             <div key={thumbUrl} className="relative w-14 h-14 rounded-xl overflow-hidden border border-stone-200/50 bg-black flex-shrink-0 group">
+                             <div key={thumbUrl} className="relative w-14 h-14 rounded-xl overflow-hidden border border-stone-200/50 bg-black shrink-0 group">
                               <img src={thumbUrl} alt="" className="w-full h-full object-cover" />
                               <button
                                 type="button"
@@ -565,7 +565,7 @@ export default function AdminForm({
                         </span>
                         <div className="flex flex-wrap gap-2">
                            {formState.thumbnailPreviews.map((previewUrl, idx) => (
-                             <div key={previewUrl} className="relative w-14 h-14 rounded-xl overflow-hidden border border-stone-200/50 bg-black flex-shrink-0">
+                             <div key={previewUrl} className="relative w-14 h-14 rounded-xl overflow-hidden border border-stone-200/50 bg-black shrink-0">
                               <img src={previewUrl} alt="" className="w-full h-full object-cover" />
                               <button
                                 type="button"

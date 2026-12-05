@@ -15,7 +15,7 @@ export default function EmptyState({ icon: Icon, title, description, actionLabel
       <div className="p-4 rounded-2xl bg-gray-50 mb-4">
         <Icon size={40} className="text-gray-300" strokeWidth={1.5} />
       </div>
-      <h3 className="font-sans font-bold text-base text-[#222B26] mb-1">{title}</h3>
+      <h3 className="font-sans font-bold text-base text-admin-text mb-1">{title}</h3>
       {description && (
         <p className="text-sm text-gray-400 max-w-sm">{description}</p>
       )}
