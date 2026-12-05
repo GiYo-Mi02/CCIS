@@ -6,114 +6,116 @@ interface HeroProps {
   onAnnouncementsClick: () => void;
 }
 
+// Optimized WebP renditions of the campus photographs (1280 px wide, 41-111 KB each).
 const HERO_IMAGES = [
-  '/images/hero-section.png',
-  '/images/hero-section2.png',
-  '/images/hero-section3.jpg'
+  { src: '/images/hero-1.webp', width: 1280, height: 474 },
+  { src: '/images/hero-2.webp', width: 1280, height: 853 },
+  { src: '/images/hero-3.webp', width: 1280, height: 474 },
 ];
 
+/** The lead sign: the tagline at sign scale, the primary action, and (wide screens) a framed window onto campus. */
 export default function Hero({ onLearnMoreClick, onAnnouncementsClick }: HeroProps) {
   const [currentImage, setCurrentImage] = useState(0);
+  const [showPhoto, setShowPhoto] = useState(false);
 
+  // The photograph is for wide screens only: a phone never downloads it. Only the active image is mounted.
   useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentImage((prev) => (prev + 1) % HERO_IMAGES.length);
+    const wide = window.matchMedia('(min-width: 1024px)');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => setShowPhoto(wide.matches);
+    sync();
+    wide.addEventListener('change', sync);
+
+    const interval = window.setInterval(() => {
+      if (wide.matches && !reduced.matches) setCurrentImage(prev => (prev + 1) % HERO_IMAGES.length);
     }, 6000);
-    return () => clearInterval(interval);
+    return () => {
+      wide.removeEventListener('change', sync);
+      window.clearInterval(interval);
+    };
   }, []);
 
+  const active = HERO_IMAGES[currentImage];
+
   return (
-    <section 
-      className="relative w-full flex items-center overflow-hidden border-b-2 border-[#FFBC00]"
+    <section
+      className="relative w-full bg-enamel-deep"
       id="hero-section"
-      style={{ minHeight: 'clamp(34rem, calc(100svh - 4rem), 52rem)' }}
+      style={showPhoto ? { minHeight: 'clamp(30rem, calc(100svh - 4rem), 48rem)' } : undefined}
     >
-      {/* Background Image Carousel with Crossfade */}
-      {HERO_IMAGES.map((src, idx) => (
-        <div
-          key={src}
-          className="absolute inset-0 transition-opacity duration-[1800ms] ease-in-out"
-          style={{ opacity: currentImage === idx ? 1 : 0, zIndex: 0 }}
-        >
-          <img
-            src={src}
-            alt={`CCIS Hero ${idx + 1}`}
-            className="w-full h-full object-cover"
-            referrerPolicy="no-referrer"
-          />
-        </div>
-      ))}
-
-      {/* Dark Scrim Overlays — neutral black for text readability, replacing the green overlays */}
-      <div className="absolute inset-0 bg-gradient-to-r from-black/90 via-black/60 to-transparent z-[1]" />
-      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent z-[1]" />
-      {/* Subtle animated accent lines */}
-      <div className="absolute inset-0 z-[2] opacity-10 pointer-events-none overflow-hidden">
-        <div className="absolute top-[20%] -left-20 w-[500px] h-[1px] bg-gradient-to-r from-transparent via-[#F5B400] to-transparent animate-hero-line-1" />
-        <div className="absolute top-[60%] -right-20 w-[400px] h-[1px] bg-gradient-to-r from-transparent via-[#F5B400] to-transparent animate-hero-line-2" />
-        <div className="absolute bottom-[30%] left-[10%] w-[300px] h-[1px] bg-gradient-to-r from-transparent via-[#FAF7EA] to-transparent animate-hero-line-3" />
-      </div>
-
-      {/* Content */}
       <div
-        className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 z-10 w-full"
-        style={{ paddingBlock: 'clamp(2.5rem, 8svh, 6rem)' }}
+        className="mx-auto grid w-full max-w-7xl items-stretch gap-4 px-4 sm:px-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:px-8"
+        style={{ paddingBlock: 'clamp(1rem, 4svh, 2.5rem)' }}
       >
-        <div className="max-w-2xl space-y-[clamp(1.25rem,3svh,2rem)]">
-
-          {/* Main heading */}
+        {/* Lead sign */}
+        <div className="@container relative flex flex-col justify-between rounded-lg border-[3px] border-lettering bg-enamel p-5 shadow-[0_24px_40px_-24px_rgba(0,0,0,0.8)] before:pointer-events-none before:absolute before:inset-1.5 before:rounded-[5px] before:border before:border-lettering/30 sm:p-8 lg:p-10">
           <h1
-            className="font-marcellus leading-[0.92] tracking-tight uppercase text-white animate-hero-fade-up"
-            style={{
-              animationDelay: '0.4s',
-              fontSize: 'clamp(3rem, min(7.5vw, 11svh), 6rem)'
-            }}
+            className="animate-sign-in font-sign font-extrabold uppercase leading-[0.9] text-plate"
+            style={{ fontSize: 'clamp(3rem, min(20cqw, 12svh), 6rem)' }}
           >
             Code.<br />
             Create.<br />
-            <span className="text-[#F5B400]">Connect.</span>
+            <span className="text-lettering">Connect.</span>
           </h1>
 
-          {/* Description */}
-          <p className="max-w-lg text-[#FAF7EA]/80 font-sans text-sm md:text-base leading-relaxed animate-hero-fade-up" style={{ animationDelay: '0.6s' }}>
-            The central platform for all College of Computing and Information Sciences student initiatives, announcements, events, and dynamic representative helpdesks.
-          </p>
+          <div className="mt-6 space-y-6">
+            <p
+              className="animate-sign-in max-w-md text-base leading-relaxed text-plate/85 md:text-lg"
+              style={{ animationDelay: '0.18s' }}
+            >
+              The central platform for all College of Computing and Information Sciences student initiatives, announcements, events, and dynamic representative helpdesks.
+            </p>
 
-          {/* CTAs */}
-          <div className="flex flex-col sm:flex-row items-start gap-4 animate-hero-fade-up" style={{ animationDelay: '0.8s' }}>
-            <button
-              onClick={onAnnouncementsClick}
-              className="bg-[#F5B400] text-[#1A3C2E] hover:bg-[#ffc522] px-7 py-3 text-xs font-black uppercase tracking-widest transition-[background-color,box-shadow] duration-300 shadow-lg hover:shadow-xl cursor-pointer"
-              id="hero-cta-announcements"
-            >
-              EXPLORE BULLETINS
-            </button>
-            
-            <button
-              onClick={onLearnMoreClick}
-              className="border border-white/30 text-white/80 hover:text-white hover:border-white/60 px-6 py-3 text-xs font-semibold uppercase tracking-widest flex items-center gap-2 transition-colors duration-300 cursor-pointer backdrop-blur-sm"
-              id="hero-cta-learn-more"
-            >
-              About the Council <ArrowRight size={13} />
-            </button>
+            <div className="animate-sign-in flex flex-col gap-3" style={{ animationDelay: '0.3s' }}>
+              <button
+                onClick={onAnnouncementsClick}
+                className="flex w-full items-center justify-between gap-4 rounded-md bg-lettering px-5 py-4 font-sign text-[1.625rem] font-extrabold uppercase leading-none tracking-[0.08em] text-enamel-deep transition-[background-color,transform] duration-200 ease-out hover:bg-lettering-hover active:scale-[0.985]"
+                id="hero-cta-announcements"
+              >
+                EXPLORE BULLETINS
+                <ArrowRight aria-hidden="true" size={30} strokeWidth={2.75} />
+              </button>
+
+              <button
+                onClick={onLearnMoreClick}
+                className="flex w-full items-center justify-between gap-4 rounded-md border-2 border-plate/40 px-5 py-3 font-sign text-xl font-bold uppercase leading-none tracking-[0.08em] text-plate transition-[border-color,color] duration-200 ease-out hover:border-lettering hover:text-lettering"
+                id="hero-cta-learn-more"
+              >
+                About the Council
+                <ArrowRight aria-hidden="true" size={22} strokeWidth={2.5} />
+              </button>
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Image indicator dots */}
-      <div className="absolute bottom-5 right-4 sm:bottom-6 sm:right-6 lg:bottom-8 lg:right-8 z-10 flex items-center gap-2">
-        {HERO_IMAGES.map(src => (
-          <button
-            key={src}
-            onClick={() => setCurrentImage(HERO_IMAGES.indexOf(src))}
-            className={`w-2.5 h-2.5 rounded-full transition-colors duration-500 ${
-              currentImage === HERO_IMAGES.indexOf(src)
-                ? 'bg-[#F5B400] scale-125 shadow-lg shadow-[#F5B400]/40'
-                : 'bg-white/40 hover:bg-white/60'
-            }`}
-             aria-label={`Show hero image ${HERO_IMAGES.indexOf(src) + 1}`}
-          />
-        ))}
+        {/* Window onto campus (wide screens) */}
+        {showPhoto && (
+          <div className="relative hidden aspect-[16/10] self-center overflow-hidden rounded-lg border-[3px] border-lettering bg-enamel lg:block">
+            <img
+              key={active.src}
+              src={active.src}
+              width={active.width}
+              height={active.height}
+              alt={`CCIS Hero ${currentImage + 1}`}
+              decoding="async"
+              className="animate-fade-in absolute inset-0 h-full w-full object-cover"
+              referrerPolicy="no-referrer"
+            />
+            <div className="absolute inset-x-0 bottom-0 flex items-center justify-end gap-2 bg-linear-to-t from-enamel-deep/90 to-transparent p-4">
+              {HERO_IMAGES.map((image, idx) => (
+                <button
+                  key={image.src}
+                  onClick={() => setCurrentImage(idx)}
+                  className={`h-3 rounded-sm transition-[width,background-color] duration-300 ease-out ${
+                    currentImage === idx ? 'w-8 bg-lettering' : 'w-3 bg-plate/45 hover:bg-plate/75'
+                  }`}
+                  aria-label={`Show hero image ${idx + 1}`}
+                  aria-current={currentImage === idx}
+                />
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );

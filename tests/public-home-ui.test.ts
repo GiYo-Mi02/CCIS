@@ -26,9 +26,36 @@ test('public calendar uses solid semantic category blocks', () => {
 
 test('landing hero scales against the usable viewport height', () => {
   assert.match(hero, /calc\(100svh - 4rem\)/);
-  assert.match(hero, /paddingBlock: 'clamp\(2\.5rem, 8svh, 6rem\)'/);
-  assert.match(hero, /fontSize: 'clamp\(3rem, min\(7\.5vw, 11svh\), 6rem\)'/);
+  assert.match(hero, /paddingBlock: 'clamp\(1rem, 4svh, 2\.5rem\)'/);
+  assert.match(hero, /fontSize: 'clamp\(3rem, min\(20cqw, 12svh\), 6rem\)'/);
   assert.doesNotMatch(hero, /min-h-\[90vh\]/);
+});
+
+test('landing hero keeps its words, actions and image budget', () => {
+  assert.match(hero, /Code\.<br \/>/);
+  assert.match(hero, /Create\.<br \/>/);
+  assert.match(hero, />Connect\.</);
+  assert.match(hero, /The central platform for all College of Computing and Information Sciences student initiatives, announcements, events, and dynamic representative helpdesks\./);
+  assert.match(hero, /EXPLORE BULLETINS/);
+  assert.match(hero, /About the Council/);
+  assert.match(hero, /id="hero-cta-announcements"/);
+  assert.match(hero, /id="hero-cta-learn-more"/);
+  // Egress rules: optimized WebP only, one mounted image, and no photograph at all on a phone.
+  assert.doesNotMatch(hero, /hero-section\d?\.(png|jpg)/);
+  assert.equal((hero.match(/\.webp'/g) ?? []).length, 3);
+  assert.match(hero, /min-width: 1024px/);
+  assert.match(hero, /showPhoto && \(/);
+  assert.match(hero, /prefers-reduced-motion: reduce/);
+  assert.doesNotMatch(hero, /HERO_IMAGES\.map\(\(?(src|image)\)?\s*=>\s*\(\s*<div/);
+});
+
+test('home page shows the building directory with only existing labels', () => {
+  const directory = readFileSync(new URL('../src/components/Directory.tsx', import.meta.url), 'utf8');
+  for (const label of ['Announcements', 'Our Events', 'Gallery', 'Bukas Kaban', 'Patch']) {
+    assert.match(directory, new RegExp(`label: '${label}'`));
+  }
+  assert.match(directory, /aria-label="Site sections"/);
+  assert.match(app, /<Directory onNavigate=\{handleNavigate\} \/>/);
 });
 
 test('Info Hub exposes a branded More Orgs menu with official logos', () => {

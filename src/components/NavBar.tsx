@@ -109,137 +109,140 @@ export default function NavBar({ activeTab, setActiveTab, isUmakTheme = false }:
   const isPatch = activeTab === 'patch';
 
   return (
-    <nav 
-      className={`z-50 w-full text-[#FAF7EA] shrink-0 transition-colors duration-500 ${
+    <nav
+      className={`z-50 w-full shrink-0 text-plate transition-colors duration-500 ${
         isPatch
           ? 'absolute top-0 left-0 right-0 bg-gradient-to-b from-black/80 via-black/35 to-transparent border-b border-white/10 backdrop-blur-[2px]'
-          : isUmakTheme 
-            ? 'sticky top-0 bg-[#111c4e] border-b-2 border-[#f5ec3a]' 
-            : 'sticky top-0 bg-[#1A3C2E] border-b-2 border-[#F5B400]'
-      }`} 
+          : isUmakTheme
+            ? 'sticky top-0 bg-[#111c4e] border-b-[3px] border-[#f5ec3a]'
+            : 'sticky top-0 bg-enamel border-b-[3px] border-lettering'
+      }`}
       id="nav-bar"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
-          
-          {/* Left: Brand Logo Block */}
-          <button type="button" className="flex items-center gap-3 cursor-pointer select-none group" onClick={() => handleNavClick('home')} id="nav-brand-logo">
-            {/* Logos: UMak Seal then CCIS Seal */}
-            <div className="flex items-center gap-2 shrink-0">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="flex h-16 items-center justify-between">
+
+          {/* Brand plate: UMak seal, CCIS seal, institutional wordmark */}
+          <button type="button" className="group flex min-w-0 cursor-pointer select-none items-center gap-3" onClick={() => handleNavClick('home')} id="nav-brand-logo">
+            <div className="flex shrink-0 items-center gap-2">
               <img
                 src="/images/UMak_Logo.png"
                 alt="University of Makati Seal"
-                className="w-10 h-10 md:w-11 md:h-11 object-contain drop-shadow"
+                width={44}
+                height={44}
+                className="h-10 w-10 object-contain md:h-11 md:w-11"
               />
-              <CouncilSeal 
-                size={42} 
-                interactive={false} 
-                src="/images/CCIS-Logo.png" 
-                className="w-10 h-10 md:w-11 md:h-11 drop-shadow"
+              <CouncilSeal
+                size={42}
+                interactive={false}
+                src="/images/CCIS-Logo.png"
+                className="h-10 w-10 md:h-11 md:w-11"
               />
             </div>
 
-            {/* Institutional Brand Text Lockup */}
-            <div className="flex flex-col justify-center min-w-0">
-              <span className="font-marcellus uppercase text-base sm:text-[17px] md:text-lg lg:text-[19px] font-normal tracking-[0.04em] text-[#FAF7EA] leading-none mb-0.5 group-hover:text-[#F5B400] transition-colors truncate">
+            <div className="flex min-w-0 flex-col justify-center">
+              <span className="mb-0.5 truncate font-sign text-[1.05rem] font-bold uppercase leading-none tracking-[0.07em] text-plate transition-colors group-hover:text-lettering sm:text-[1.2rem] xl:text-[1.05rem] 2xl:text-[1.25rem] xl:overflow-visible">
                 UNIVERSITY OF MAKATI
               </span>
-              <span className="font-sans text-[7.5px] sm:text-[8.5px] md:text-[9.5px] lg:text-[10px] font-medium text-[#FAF7EA]/80 leading-tight group-hover:text-white transition-colors truncate">
+              <span className="truncate text-[0.625rem] font-medium leading-tight text-plate/80 transition-colors group-hover:text-plate sm:text-[0.6875rem] xl:overflow-visible xl:text-[0.6875rem]">
                 College of Computing and Information Sciences
               </span>
             </div>
           </button>
 
-          {/* Center/Right: Desktop Navigation Items */}
-          <div className="hidden md:flex items-center gap-6">
+          {/* Desktop navigation: the active destination is the lit one */}
+          <div className="hidden items-center gap-1 xl:flex">
             {navItems.map((item) => (
               <button
                 key={item.id}
                 onClick={() => handleNavClick(item.id)}
-                className={`relative py-1 text-xs font-bold uppercase tracking-widest transition-colors duration-300 ${
-                  activeTab === item.id 
-                    ? 'text-[#F5B400] border-b border-[#F5B400]' 
-                    : 'text-[#FAF7EA] hover:text-[#F5B400]'
+                className={`whitespace-nowrap rounded px-2.5 py-1.5 font-sign text-base font-bold uppercase leading-none tracking-[0.08em] transition-colors duration-200 ${
+                  activeTab === item.id
+                    ? 'bg-lettering text-enamel-deep'
+                    : 'text-plate hover:text-lettering'
                 }`}
                 id={`nav-item-${item.id}`}
+                aria-current={activeTab === item.id ? 'page' : undefined}
               >
                 {item.label}
               </button>
             ))}
           </div>
 
-          {/* Rightmost: Auth Action */}
-          <div className="hidden md:flex items-center">
+          {/* Account */}
+          <div className="hidden items-center xl:flex">
             {!loading && user && profile ? (
-              /* Logged-in: Avatar + dropdown */
               <div className="relative" ref={userMenuRef}>
                 <button
                   onClick={() => setUserMenuOpen(!userMenuOpen)}
                   aria-expanded={userMenuOpen}
                   aria-haspopup="menu"
                   aria-label="Open account menu"
-                  className="flex items-center gap-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-full pl-1 pr-3 py-1 transition-colors relative"
+                  className="relative flex items-center gap-2 rounded-full border border-plate/25 bg-enamel-raised py-1 pl-1 pr-3 transition-colors hover:border-lettering"
                   id="nav-user-menu-toggle"
                 >
-                  <div className="w-7 h-7 rounded-full overflow-hidden bg-white/10 border border-[#F5B400]/40 flex items-center justify-center flex-shrink-0">
+                  <div className="flex h-7 w-7 flex-shrink-0 items-center justify-center overflow-hidden rounded-full border border-lettering/50 bg-enamel-deep">
                     {profile.avatar_url ? (
-                      <img src={profile.avatar_url} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                      <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
                     ) : (
-                      <span className="text-white font-black text-xs">
+                      <span className="font-sign text-sm font-bold text-plate">
                         {(profile.full_name || 'U')[0].toUpperCase()}
                       </span>
                     )}
                   </div>
-                  <span className="text-[11px] font-bold text-white/80 max-w-[100px] truncate">
+                  <span className="max-w-[100px] truncate text-xs font-semibold text-plate">
                     {profile.full_name?.split(' ')[0] || 'Account'}
                   </span>
                   {hasUnread && (
-                    <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-rose-500 animate-pulse border border-[#1A3C2E]" />
+                    <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-enamel bg-rose-500" />
                   )}
                 </button>
 
-                {/* Dropdown */}
                 {userMenuOpen && (
-                  <div className="absolute right-0 top-full mt-2 w-52 bg-[#1A3C2E] border border-white/10 rounded-xl shadow-2xl overflow-hidden animate-fade-in z-50">
-                    <div className="px-4 py-3 border-b border-white/5">
-                      <p className="text-xs font-bold text-white truncate">{profile.full_name}</p>
-                      <p className="text-[10px] font-mono text-white/40 truncate">{profile.email}</p>
+                  <div className="animate-fade-in absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-md border-2 border-lettering/70 bg-enamel shadow-[0_18px_30px_-12px_rgba(0,0,0,0.7)]" role="menu">
+                    <div className="border-b border-plate/15 px-4 py-3">
+                      <p className="truncate text-sm font-semibold text-plate">{profile.full_name}</p>
+                      <p className="truncate font-mono text-[0.6875rem] text-plate/65">{profile.email}</p>
                     </div>
                     <div className="py-1">
                       <button
                         onClick={() => { setUserMenuOpen(false); handleNavClick('account'); }}
-                        className="w-full flex items-center gap-2 px-4 py-2.5 text-xs text-white/70 hover:text-white hover:bg-white/5 transition-colors"
+                        className="flex w-full items-center gap-2.5 px-4 py-2.5 text-sm text-plate/90 transition-colors hover:bg-enamel-raised hover:text-lettering"
+                        role="menuitem"
                       >
-                        <User size={13} /> My Account
+                        <User size={15} /> My Account
                       </button>
                       <button
                         onClick={() => {
                           setUserMenuOpen(false);
                           handleNavClick('messages');
                         }}
-                        className="w-full flex items-center justify-between px-4 py-2.5 text-xs text-white/70 hover:text-white hover:bg-white/5 transition-colors"
+                        className="flex w-full items-center justify-between px-4 py-2.5 text-sm text-plate/90 transition-colors hover:bg-enamel-raised hover:text-lettering"
+                        role="menuitem"
                       >
-                        <span className="flex items-center gap-2">
-                          <MessageSquare size={13} /> Message Support
+                        <span className="flex items-center gap-2.5">
+                          <MessageSquare size={15} /> Message Support
                         </span>
                         {hasUnread && (
-                          <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
+                          <span className="h-2 w-2 rounded-full bg-rose-500" />
                         )}
                       </button>
                       {isAdmin && (
                         <button
                           onClick={() => { setUserMenuOpen(false); handleNavClick('admin'); }}
-                          className="w-full flex items-center gap-2 px-4 py-2.5 text-xs text-[#F5B400]/70 hover:text-[#F5B400] hover:bg-white/5 transition-colors"
+                          className="flex w-full items-center gap-2.5 px-4 py-2.5 text-sm text-lettering transition-colors hover:bg-enamel-raised"
+                          role="menuitem"
                         >
-                          <Shield size={13} /> Admin Panel
+                          <Shield size={15} /> Admin Panel
                         </button>
                       )}
-                      <div className="border-t border-white/5 mt-1 pt-1">
+                      <div className="mt-1 border-t border-plate/15 pt-1">
                         <button
                           onClick={handleSignOut}
-                          className="w-full flex items-center gap-2 px-4 py-2.5 text-xs text-rose-400/70 hover:text-rose-400 hover:bg-white/5 transition-colors"
+                          className="flex w-full items-center gap-2.5 px-4 py-2.5 text-sm text-rose-300 transition-colors hover:bg-enamel-raised hover:text-rose-200"
+                          role="menuitem"
                         >
-                          <LogOut size={13} /> Sign Out
+                          <LogOut size={15} /> Sign Out
                         </button>
                       </div>
                     </div>
@@ -247,10 +250,9 @@ export default function NavBar({ activeTab, setActiveTab, isUmakTheme = false }:
                 )}
               </div>
             ) : !loading ? (
-              /* Logged-out: Sign In button */
               <button
                 onClick={() => handleNavClick('login')}
-                className="bg-[#F5B400] text-[#1A3C2E] px-5 py-2 rounded font-sans font-black text-[11px] uppercase tracking-widest shadow-sm hover:bg-[#ffc522] transition-colors"
+                className="whitespace-nowrap rounded bg-lettering px-4 py-2 font-sign text-base font-extrabold uppercase leading-none tracking-[0.1em] text-enamel-deep transition-colors hover:bg-lettering-hover"
                 id="nav-cta-signin"
               >
                 SIGN IN
@@ -258,17 +260,19 @@ export default function NavBar({ activeTab, setActiveTab, isUmakTheme = false }:
             ) : null}
           </div>
 
-          {/* Hamburger Menu Toggle (Mobile) */}
-          <div className="flex md:hidden">
+          {/* Menu toggle (mobile) */}
+          <div className="flex xl:hidden">
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-lg text-white hover:text-[#F5B400] hover:bg-white/5 transition-colors focus:outline-none relative"
+              className="relative rounded-md p-2 text-plate transition-colors hover:bg-enamel-raised hover:text-lettering"
               aria-label="Toggle Menu"
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-nav-panel"
               id="mobile-menu-toggle"
             >
-              {mobileMenuOpen ? <X size={26} /> : <Menu size={26} />}
+              {mobileMenuOpen ? <X size={28} /> : <Menu size={28} />}
               {!mobileMenuOpen && hasUnread && (
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 animate-pulse border border-[#1A3C2E]" />
+                <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-enamel bg-rose-500" />
               )}
             </button>
           </div>
@@ -276,74 +280,75 @@ export default function NavBar({ activeTab, setActiveTab, isUmakTheme = false }:
         </div>
       </div>
 
-      {/* Mobile Drawer */}
+      {/* Mobile drawer: destinations as signs, the current one lit */}
       <div
-        className={`md:hidden overflow-hidden transition-colors duration-300 ease-in-out border-t border-[#F5B400]/10 ${
-          mobileMenuOpen 
-            ? `max-h-[500px] opacity-100 py-3 ${
-                isPatch 
-                  ? 'bg-[#0a1510]/95 backdrop-blur-md border-b border-white/10' 
-                  : isUmakTheme 
-                    ? 'bg-[#060e33]' 
-                    : 'bg-[#132d22]'
-              }` 
+        className={`overflow-hidden transition-[max-height,opacity] duration-300 ease-in-out xl:hidden ${
+          mobileMenuOpen
+            ? `max-h-[560px] border-t border-lettering/25 py-3 opacity-100 ${
+                isPatch
+                  ? 'border-b border-white/10 bg-[#0a1510]/95 backdrop-blur-md'
+                  : isUmakTheme
+                    ? 'bg-[#060e33]'
+                    : 'bg-enamel-deep'
+              }`
             : 'max-h-0 opacity-0'
         }`}
         id="mobile-nav-panel"
       >
-        <div className="px-3 pb-3 space-y-1">
+        <div className="space-y-1.5 px-3 pb-3">
           {navItems.map((item) => (
             <button
               key={item.id}
               onClick={() => handleNavClick(item.id)}
-              className={`w-full text-left px-4 py-2.5 rounded-lg text-sm font-medium tracking-wide transition-colors ${
+              aria-current={activeTab === item.id ? 'page' : undefined}
+              className={`w-full rounded-md px-4 py-3 text-left font-sign text-xl font-bold uppercase leading-none tracking-[0.08em] transition-colors ${
                 activeTab === item.id
-                  ? 'bg-[#1A3C2E] text-[#F5B400] border-l-4 border-[#F5B400] font-semibold pl-3'
-                  : 'text-white/80 hover:bg-white/5 hover:text-white'
+                  ? 'bg-lettering text-enamel-deep'
+                  : 'border border-plate/20 text-plate hover:border-lettering hover:text-lettering'
               }`}
             >
               {item.label}
             </button>
           ))}
-          <div className="pt-4 px-4">
+          <div className="px-1 pt-4">
             {user && profile ? (
               <div className="space-y-2">
                 <button
                   onClick={() => handleNavClick('account')}
-                  className="w-full flex items-center justify-center gap-2 bg-white/10 text-white py-3 rounded-full font-sans font-bold text-xs uppercase tracking-wider transition-colors"
+                  className="flex w-full items-center justify-center gap-2 rounded-md border border-plate/25 py-3 font-sign text-lg font-bold uppercase tracking-[0.08em] text-plate transition-colors hover:border-lettering hover:text-lettering"
                 >
-                  <User size={14} /> My Account
+                  <User size={16} /> My Account
                 </button>
                 <button
                   onClick={() => {
                     handleNavClick('messages');
                   }}
-                  className="w-full flex items-center justify-center gap-2 bg-white/10 text-white py-3 rounded-full font-sans font-bold text-xs uppercase tracking-wider transition-colors relative"
+                  className="relative flex w-full items-center justify-center gap-2 rounded-md border border-plate/25 py-3 font-sign text-lg font-bold uppercase tracking-[0.08em] text-plate transition-colors hover:border-lettering hover:text-lettering"
                 >
-                  <MessageSquare size={14} /> Message Support
+                  <MessageSquare size={16} /> Message Support
                   {hasUnread && (
-                    <span className="absolute top-3.5 right-6 w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
+                    <span className="absolute right-6 top-3.5 h-2.5 w-2.5 rounded-full bg-rose-500" />
                   )}
                 </button>
                 {isAdmin && (
                   <button
                     onClick={() => handleNavClick('admin')}
-                    className="w-full flex items-center justify-center gap-2 bg-[#F5B400]/15 border border-[#F5B400]/30 text-[#F5B400] py-3 rounded-full font-sans font-bold text-xs uppercase tracking-wider transition-colors"
+                    className="flex w-full items-center justify-center gap-2 rounded-md border border-lettering/60 py-3 font-sign text-lg font-bold uppercase tracking-[0.08em] text-lettering transition-colors hover:bg-enamel-raised"
                   >
-                    <Shield size={14} /> Admin Panel
+                    <Shield size={16} /> Admin Panel
                   </button>
                 )}
                 <button
                   onClick={handleSignOut}
-                  className="w-full flex items-center justify-center gap-2 bg-rose-500/10 border border-rose-500/20 text-rose-300 py-2.5 rounded-full font-sans font-bold text-xs uppercase tracking-wider transition-colors"
+                  className="flex w-full items-center justify-center gap-2 rounded-md border border-rose-300/30 py-3 font-sign text-lg font-bold uppercase tracking-[0.08em] text-rose-300 transition-colors hover:bg-enamel-raised"
                 >
-                  <LogOut size={14} /> Sign Out
+                  <LogOut size={16} /> Sign Out
                 </button>
               </div>
             ) : (
               <button
                 onClick={() => handleNavClick('login')}
-                className="w-full flex items-center justify-center gap-2 bg-[#F5B400] text-[#1A3C2E] py-3 rounded-full font-sans font-bold text-xs uppercase tracking-wider shadow-md transition-colors"
+                className="flex w-full items-center justify-center gap-2 rounded-md bg-lettering py-3.5 font-sign text-xl font-extrabold uppercase tracking-[0.1em] text-enamel-deep transition-colors hover:bg-lettering-hover"
               >
                 Sign In
               </button>

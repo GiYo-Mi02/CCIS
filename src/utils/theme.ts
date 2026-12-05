@@ -4,11 +4,22 @@ export interface ThemeSettings {
   bgCream: string;
 }
 
+// Canonical brand colours from documentation/BRANDING.md.
 export const DEFAULT_THEME: ThemeSettings = {
-  primaryGreen: '#1A3C2E',
-  accentGold: '#F5B400',
+  primaryGreen: '#123524',
+  accentGold: '#FFBC00',
   bgCream: '#FAF7EA',
 };
+
+// Older databases (and the stored 'Default CCIS SC' preset) still carry the retired shades.
+// They are the same identity, so they resolve to the canonical colours instead of a second green/gold.
+const RETIRED_BRAND_SHADES: Record<string, string> = {
+  '#1a3c2e': DEFAULT_THEME.primaryGreen.toLowerCase(),
+  '#f5b400': DEFAULT_THEME.accentGold.toLowerCase(),
+};
+
+export const normalizeBrandColor = (hex: string): string =>
+  RETIRED_BRAND_SHADES[hex.trim().toLowerCase()] ?? hex;
 
 const THEME_PRESETS: { name: string; colors: ThemeSettings }[] = [
   {
@@ -78,14 +89,16 @@ export const lightenColor = (color: string, percent: number): string => {
 export const applyTheme = (theme: ThemeSettings) => {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
+  const primaryGreen = normalizeBrandColor(theme.primaryGreen);
+  const accentGold = normalizeBrandColor(theme.accentGold);
 
-  root.style.setProperty('--color-primary-green', theme.primaryGreen);
-  root.style.setProperty('--color-primary-green-rgb', hexToRgb(theme.primaryGreen));
+  root.style.setProperty('--color-primary-green', primaryGreen);
+  root.style.setProperty('--color-primary-green-rgb', hexToRgb(primaryGreen));
 
-  root.style.setProperty('--color-accent-gold', theme.accentGold);
-  root.style.setProperty('--color-accent-gold-rgb', hexToRgb(theme.accentGold));
+  root.style.setProperty('--color-accent-gold', accentGold);
+  root.style.setProperty('--color-accent-gold-rgb', hexToRgb(accentGold));
 
-  const hoverGold = lightenColor(theme.accentGold, 10);
+  const hoverGold = lightenColor(accentGold, 10);
   root.style.setProperty('--color-accent-gold-hover', hoverGold);
 
   root.style.setProperty('--color-bg-cream', theme.bgCream);
