@@ -22,3 +22,7 @@
 
 /images/moments/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Content-hashed email logos (render_branded_email in supabase/migrations)
+/images/email/*
+  Cache-Control: public, max-age=31536000, immutable

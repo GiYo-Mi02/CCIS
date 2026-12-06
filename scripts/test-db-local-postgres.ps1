@@ -78,6 +78,7 @@ try {
     'attendance_rpc.sql',
     'email_queue_recovery.sql',
     'email_worker_outcomes.sql',
+    'branded_email_templates.sql',
     'client_error_events.sql',
     'scaling_performance.sql'
   )

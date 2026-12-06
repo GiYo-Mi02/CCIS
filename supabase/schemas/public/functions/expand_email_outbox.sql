@@ -1,11 +1,9 @@
-create or replace function public.expand_email_outbox (
-  p_limit integer default 25
-)
-  returns integer
-  language plpgsql
-  security definer
-  set search_path to ''
-  AS $function$
+CREATE OR REPLACE FUNCTION public.expand_email_outbox(p_limit INTEGER DEFAULT 25)
+RETURNS INTEGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
 DECLARE
   v_item internal.email_outbox%ROWTYPE;
   v_announcement public.announcements%ROWTYPE;
@@ -35,13 +33,16 @@ BEGIN
         FROM public.announcements
         WHERE id = v_item.source_id AND status = 'published';
 
-        v_html := '<!doctype html><html><body style="font-family:Arial,sans-serif;background:#FAF7EA;color:#123524;padding:40px 20px">' ||
-          '<main style="max-width:550px;background:#fff;border:1px solid rgba(18,53,36,.22);border-radius:20px;padding:30px;margin:auto">' ||
-          '<p style="color:#FFBC00;font-size:11px;text-transform:uppercase;letter-spacing:2px;font-weight:bold">Latest Update</p>' ||
-          '<h1>CCIS Announcement</h1><p><strong>' || public.html_escape(upper(v_announcement.category)) || '</strong></p>' ||
-          '<h2>' || public.html_escape(v_announcement.title) || '</h2>' ||
-          '<p style="white-space:pre-wrap">' || public.html_escape(v_announcement.content) || '</p></main>' ||
-          '<p style="text-align:center;font-size:11px;color:#5E6E64">Manage notification preferences in your CCIS Portal account.</p></body></html>';
+        v_html := public.render_branded_email(
+          'Announcement',
+          v_announcement.category,
+          v_announcement.title,
+          v_announcement.content,
+          '[]'::JSONB,
+          'Read it on the CCIS Portal',
+          NULL,
+          NULL
+        );
 
         INSERT INTO public.email_queue (
           profile_id, recipient_email, email_type, subject, html_body, logical_key, provider_idempotency_key
@@ -65,15 +66,20 @@ BEGIN
         FROM public.events
         WHERE id = v_item.source_id;
 
-        v_html := '<!doctype html><html><body style="font-family:Arial,sans-serif;background:#FAF7EA;color:#123524;padding:40px 20px">' ||
-          '<main style="max-width:550px;background:#fff;border:1px solid rgba(18,53,36,.22);border-radius:20px;padding:30px;margin:auto">' ||
-          '<p style="color:#FFBC00;font-size:11px;text-transform:uppercase;letter-spacing:2px;font-weight:bold">New Event</p>' ||
-          '<h1>' || public.html_escape(v_event.title) || '</h1>' ||
-          '<p><strong>Date:</strong> ' || public.html_escape(v_event.event_date::TEXT) || '</p>' ||
-          '<p><strong>Time:</strong> ' || public.html_escape(COALESCE(v_event.event_time::TEXT, 'TBA')) || '</p>' ||
-          '<p><strong>Venue:</strong> ' || public.html_escape(COALESCE(v_event.location, 'TBA')) || '</p>' ||
-          '<p style="white-space:pre-wrap">' || public.html_escape(COALESCE(v_event.description, '')) || '</p></main>' ||
-          '<p style="text-align:center;font-size:11px;color:#5E6E64">Manage notification preferences in your CCIS Portal account.</p></body></html>';
+        v_html := public.render_branded_email(
+          'New event',
+          NULL,
+          v_event.title,
+          v_event.description,
+          jsonb_build_array(
+            jsonb_build_object('label', 'Date', 'value', to_char(v_event.event_date, 'FMDay, FMMonth FMDD, YYYY')),
+            jsonb_build_object('label', 'Time', 'value', COALESCE(to_char(v_event.event_time, 'FMHH12:MI AM'), 'To be announced')),
+            jsonb_build_object('label', 'Venue', 'value', COALESCE(NULLIF(btrim(v_event.location), ''), 'To be announced'))
+          ),
+          'View the event and register',
+          NULL,
+          NULL
+        );
 
         INSERT INTO public.email_queue (
           profile_id, recipient_email, email_type, subject, html_body, logical_key, provider_idempotency_key

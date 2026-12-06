@@ -115,21 +115,40 @@ serve(async (req: Request) => {
   if (!profile?.email) return json(400, { success: false, error: "RECIPIENT_EMAIL_MISSING" }, corsHeaders);
 
   const logicalKey = `ticket:${registration.id}`;
-  const html = `<!doctype html><html><body style="font-family:Arial,sans-serif;background:#FAF7EA;color:#123524;padding:32px">
-    <main style="max-width:560px;margin:auto;background:#fff;border:1px solid rgba(18,53,36,.22);border-radius:20px;padding:28px">
-      <p style="color:#FFBC00;font-weight:bold;text-transform:uppercase;letter-spacing:2px">Official participant pass</p>
-      <h1>${escapeHtml(event?.title || "CCIS Event")}</h1>
+  const eventTitle = event?.title || "CCIS Event";
+  const { data: renderedHtml, error: renderError } = await admin.rpc("render_branded_email", {
+    p_kind: "Participant pass",
+    p_tag: null,
+    p_title: eventTitle,
+    p_body: "Your registration is confirmed. Open your CCIS Portal account to display the scannable ticket at the venue.\n\nKeep this reference to yourself: anyone who has it can try to use your pass.",
+    p_details: [
+      { label: "Heron", value: profile.full_name || "Student" },
+      { label: "Program", value: `${profile.program || "CCIS"} / ${profile.section || "N/A"}` },
+      { label: "Reference", value: registration.id },
+    ],
+    p_cta_label: "Show my ticket",
+    p_preheader: `Your participant pass for ${eventTitle}.`,
+    p_footer_note: "You are receiving this because you registered for a CCIS event.",
+  });
+  if (renderError) console.error(`[ticket-email:${requestId}] render_failed code=${renderError.code || "UNKNOWN"}`);
+  // Plain fallback keeps tickets flowing if the branded renderer is unavailable.
+  const html = typeof renderedHtml === "string" && renderedHtml.length > 0
+    ? renderedHtml
+    : `<!doctype html><html><body style="font-family:Arial,sans-serif;background:#FAF7EA;color:#123524;padding:32px">
+    <div style="max-width:560px;margin:auto;background:#fff;border:1px solid #E4E5DA;border-radius:20px;padding:28px">
+      <p style="color:#123524;font-weight:bold;text-transform:uppercase;letter-spacing:2px">Official participant pass</p>
+      <h1>${escapeHtml(eventTitle)}</h1>
       <p><strong>Heron:</strong> ${escapeHtml(profile.full_name || "Student")}<br>
       <strong>Program / section:</strong> ${escapeHtml(profile.program || "CCIS")} / ${escapeHtml(profile.section || "N/A")}<br>
       <strong>Ticket reference:</strong> <code>${registration.id}</code></p>
       <p>Open your CCIS Portal account to display the scannable ticket. Do not share this reference.</p>
-    </main></body></html>`;
+    </div></body></html>`;
 
   const { error: insertError } = await admin.from("email_queue").insert({
     profile_id: registration.profile_id,
     recipient_email: profile.email,
     email_type: "ticket",
-    subject: `[CCIS SC] Participant pass — ${event?.title || "CCIS Event"}`,
+    subject: `[CCIS SC] Participant pass — ${eventTitle}`,
     html_body: html,
     logical_key: logicalKey,
     provider_idempotency_key: `ticket-${registration.id}`,
