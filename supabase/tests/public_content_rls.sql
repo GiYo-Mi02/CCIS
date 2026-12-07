@@ -1,5 +1,9 @@
 BEGIN;
 
+-- The test must also pass against a database that already holds real content:
+-- only one theme may be active, and the fixtures below claim display positions.
+UPDATE public.theme_settings SET is_active = false WHERE is_active;
+
 INSERT INTO public.faqs (question, answer, is_active, display_order)
 VALUES
   ('Public FAQ test', 'Visible answer', true, 1001),

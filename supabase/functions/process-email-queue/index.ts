@@ -1,6 +1,8 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.108.2";
 import { resolveSupabaseSecretKey } from "../_shared/supabase-keys.js";
+import nodemailer from "npm:nodemailer@9.0.5";
+import { resolveSmtpConfig, sendQueuedMail, type MailTransport } from "../_shared/smtp-mail.ts";
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
 const MAX_BODY_BYTES = 1_024;
@@ -76,10 +78,9 @@ serve(async (req: Request) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = resolveSupabaseSecretKey((name) => Deno.env.get(name));
   const workerSecret = Deno.env.get("EMAIL_WORKER_SECRET");
-  const resendApiKey = Deno.env.get("RESEND_API_KEY");
-  const fromEmail = Deno.env.get("EMAIL_FROM") || "CCIS Student Council <notifications@ccis-council.org>";
+  const smtp = resolveSmtpConfig((name) => Deno.env.get(name));
 
-  if (!supabaseUrl || !serviceRoleKey || !workerSecret || !resendApiKey) {
+  if (!supabaseUrl || !serviceRoleKey || !workerSecret || !smtp.ok) {
     console.error(`[email-worker:${requestId}] configuration_error`);
     return json(503, { success: false, error: "WORKER_NOT_CONFIGURED" });
   }
@@ -124,43 +125,44 @@ serve(async (req: Request) => {
     return json(500, { success: false, error: "DEQUEUE_FAILED" });
   }
 
-  const results: Array<{ id: string; status: string }> = [];
-  await Promise.all(((data || []) as QueueItem[]).map(async item => {
-    try {
-      const providerResponse = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
-        headers: {
-          "Authorization": `Bearer ${resendApiKey}`,
-          "Content-Type": "application/json",
-          "Idempotency-Key": item.provider_idempotency_key || `queue-${item.id}`,
-        },
-        body: JSON.stringify({
-          from: fromEmail,
-          to: [item.recipient_email],
-          subject: item.subject,
-          html: item.html_body,
-        }),
-      });
+  const smtpConfig = smtp.config;
+  const transport = nodemailer.createTransport({
+    host: smtpConfig.host,
+    port: smtpConfig.port,
+    secure: smtpConfig.secure,
+    requireTLS: !smtpConfig.secure,
+    auth: { user: smtpConfig.user, pass: smtpConfig.pass },
+    pool: true,
+    maxConnections: 3,
+    maxMessages: 20,
+    connectionTimeout: PROVIDER_TIMEOUT_MS,
+    greetingTimeout: PROVIDER_TIMEOUT_MS,
+    socketTimeout: PROVIDER_TIMEOUT_MS * 2,
+  }) as unknown as MailTransport & { close(): void };
 
-      if (!providerResponse.ok) {
-        const providerCode = `PROVIDER_HTTP_${providerResponse.status}`;
+  const results: Array<{ id: string; status: string }> = [];
+  try {
+    await Promise.all(((data || []) as QueueItem[]).map(async item => {
+      const outcome = await sendQueuedMail(transport, smtpConfig, item);
+
+      if (!outcome.ok) {
         await admin.rpc("fail_email_delivery", {
           p_email_id: item.id,
           p_worker_id: workerId,
-          p_error_code: providerCode,
-          p_delivery_unknown: false,
+          p_error_code: outcome.code,
+          p_delivery_unknown: outcome.deliveryUnknown,
         });
-        console.warn(`[email-worker:${requestId}] item=${item.id} failed code=${providerCode}`);
-        results.push({ id: item.id, status: "failed" });
+        console.warn(
+          `[email-worker:${requestId}] item=${item.id} ${outcome.deliveryUnknown ? "outcome_unknown" : "failed"} code=${outcome.code}`,
+        );
+        results.push({ id: item.id, status: outcome.deliveryUnknown ? "delivery_unknown" : "failed" });
         return;
       }
 
-      const providerBody = await providerResponse.json().catch(() => ({})) as { id?: string };
       const { data: completed, error: completeError } = await admin.rpc("complete_email_delivery", {
         p_email_id: item.id,
         p_worker_id: workerId,
-        p_provider_message_id: providerBody.id || "",
+        p_provider_message_id: outcome.providerMessageId,
       });
       if (completeError || completed !== true) {
         console.error(`[email-worker:${requestId}] item=${item.id} completion_write_failed`);
@@ -170,20 +172,10 @@ serve(async (req: Request) => {
 
       console.log(`[email-worker:${requestId}] item=${item.id} sent`);
       results.push({ id: item.id, status: "sent" });
-    } catch (error) {
-      const errorCode = error instanceof DOMException && error.name === "TimeoutError"
-        ? "PROVIDER_TIMEOUT"
-        : "PROVIDER_NETWORK_ERROR";
-      await admin.rpc("fail_email_delivery", {
-        p_email_id: item.id,
-        p_worker_id: workerId,
-        p_error_code: errorCode,
-        p_delivery_unknown: true,
-      });
-      console.warn(`[email-worker:${requestId}] item=${item.id} outcome_unknown code=${errorCode}`);
-      results.push({ id: item.id, status: "delivery_unknown" });
-    }
-  }));
+    }));
+  } finally {
+    transport.close();
+  }
 
   return json(200, { success: true, processed: results.length, results });
 });

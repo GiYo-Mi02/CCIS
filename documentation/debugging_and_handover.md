@@ -48,13 +48,13 @@ The browser uses only the publishable key. Never put `SUPABASE_SECRET_KEY` in a 
 
 ### How it Works
 When a student registers, a database trigger inserts an email task queue record. 
-1. **Hosted Route**: Supabase Cron invokes `process-email-queue` once per minute using matching `email_worker_secret` values in Vault and the Edge Function environment. The hosted worker delivers through Resend.
+1. **Hosted Route**: Supabase Cron invokes `process-email-queue` once per minute using matching `email_worker_secret` values in Vault and the Edge Function environment. The hosted worker delivers through SMTP (nodemailer, port 465 or 587; port 25 is blocked).
 2. **Local Daemon Fallback**: The script `email_worker.js` (started by `npm run dev`) polls the queue every 5 seconds and delivers through the locally configured SMTP account. It is optional for ordinary frontend development.
 
 ### Troubleshooting Email Delivery
 If students report they are not receiving boarding passes:
-1. **Verify Resend Key**: Test if the API key has expired or reached its free tier limit (3,000 emails/month).
-2. **Verify Sender Address**: Resend requires verification for custom domains. Ensure `SENDER_EMAIL` matches your verified Resend identity.
+1. **Verify SMTP credentials and limits**: Authentication failures appear as `SMTP_AUTH_FAILED` or `SMTP_535`. With Gmail use an app password, and note the provider's daily sending limit.
+2. **Verify Sender Address**: `SMTP_FROM` must be an address the SMTP account is allowed to send as; many providers rewrite or reject other senders.
 3. **Inspect Console Logs**: Check the terminal running `npm run dev`. The background worker outputs detailed logs for every poll and dispatch failure.
 
 ---

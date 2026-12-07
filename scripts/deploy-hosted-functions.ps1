@@ -18,7 +18,7 @@ if ($resolvedSecretsFile.EndsWith('.example', [System.StringComparison]::Ordinal
 }
 
 $secretFileContent = Get-Content -LiteralPath $resolvedSecretsFile -Raw
-$requiredSecrets = @('EMAIL_WORKER_SECRET', 'RESEND_API_KEY', 'EMAIL_FROM', 'APP_ORIGIN')
+$requiredSecrets = @('EMAIL_WORKER_SECRET', 'SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASS', 'SMTP_FROM', 'APP_ORIGIN')
 
 foreach ($secretName in $requiredSecrets) {
   $match = [regex]::Match(
