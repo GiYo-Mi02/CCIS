@@ -34,7 +34,7 @@ function localMediaApi(env: Record<string, string>): Plugin {
           return;
         }
         // Students Showcase photos (the handler answers 404 unless SHOWCASE_ENABLED=true, which
-        // `npm run dev:showcase` takes from DEV_SHOWCASE_ENABLED in .env.local).
+        // `npm run dev:showcase` takes from DEV_SHOWCASE_ENABLED in .env.old).
         if (pathname === '/api/showcase/media') {
           const { default: handler } = await import('./api/showcase/media.ts');
           await handler(request, response);
@@ -78,12 +78,14 @@ function showcaseMediaCsp(env: Record<string, string>): Plugin {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
-  // `npm run dev:showcase` targets the showcase DEV project. Its settings live in .env.local
-  // under DEV_ names (DEV_VITE_SUPABASE_URL, ...); here each DEV_X takes the place of X, both for
-  // this file and for the browser (Vite gives process.env VITE_ values priority over env files).
+  // `npm run dev:showcase` targets the showcase DEV project. Its settings live in .env.old under
+  // DEV_ names (DEV_VITE_SUPABASE_URL, ...); here each DEV_X takes the place of X, both for this
+  // file and for the browser (Vite gives process.env VITE_ values priority over env files).
+  // .env.local holds only the production (Vercel) settings.
   if (mode === 'showcase-dev') {
+    Object.assign(env, loadEnv('old', process.cwd(), 'DEV_'));
     if (!env.DEV_VITE_SUPABASE_URL?.includes('mzfrlsavcktkpbhzcmyg')) {
-      throw new Error('dev:showcase needs DEV_VITE_SUPABASE_URL (the showcase dev project) in .env.local; refusing to run against production.');
+      throw new Error('dev:showcase needs DEV_VITE_SUPABASE_URL (the showcase dev project) in .env.old; refusing to run against production.');
     }
     for (const [name, value] of Object.entries(env)) {
       if (!name.startsWith('DEV_') || !value) continue;
