@@ -1,10 +1,13 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { lazy, Suspense, useState, useRef, useEffect } from 'react';
 import { Menu, X, LogOut, User, Shield, MessageSquare } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
 import SeasonEffectsToggle from './seasonal/SeasonEffectsToggle';
 import { SeasonalGarland } from './seasonal/SeasonalLayer';
 import { SHOWCASE_ENABLED } from '../lib/features';
+
+// Students Showcase like notifications: without VITE_ENABLE_SHOWCASE this import is left out of the build.
+const NotificationBell = SHOWCASE_ENABLED ? lazy(() => import('./showcase/NotificationBell')) : null;
 
 interface NavBarProps {
   activeTab: string;
@@ -192,6 +195,12 @@ export default function NavBar({ activeTab, setActiveTab, isUmakTheme = false }:
 
           <div className="flex shrink-0 items-center gap-1.5">
             <SeasonEffectsToggle className={`hidden sm:flex ${tone.toggle}`} />
+
+            {NotificationBell && !loading && user && profile && (
+              <Suspense fallback={null}>
+                <NotificationBell className={tone.toggle} />
+              </Suspense>
+            )}
 
             {/* Account */}
             <div className="hidden items-center xl:flex">

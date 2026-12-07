@@ -11,6 +11,7 @@ import type {
   ShowcaseReviewCounts,
   UploadedShowcasePhoto,
 } from './types';
+import { NOTIFICATION_LIST_LIMIT, type ShowcaseNotification } from './notifications';
 
 /**
  * Students Showcase data access. Reads use explicit column lists (never select('*')); every write
@@ -188,6 +189,25 @@ export async function toggleShowcaseLike(postId: string, like: boolean): Promise
   const row = ((data ?? []) as Array<{ liked: boolean; like_count: number }>)[0];
   if (!row) throw new Error('SHOWCASE_POST_NOT_FOUND');
   return row;
+}
+
+/** Likes on the caller's posts since they last opened their notifications (0-99). */
+export async function fetchShowcaseNotificationCount(): Promise<number> {
+  const { data, error } = await supabase.rpc('get_showcase_notification_count');
+  if (error) throw error;
+  return typeof data === 'number' ? data : 0;
+}
+
+/** The latest likes on the caller's approved posts, with who liked them. */
+export async function fetchShowcaseNotifications(): Promise<ShowcaseNotification[]> {
+  const { data, error } = await supabase.rpc('get_showcase_notifications', { p_limit: NOTIFICATION_LIST_LIMIT });
+  if (error) throw error;
+  return (data ?? []) as ShowcaseNotification[];
+}
+
+export async function markShowcaseNotificationsSeen(): Promise<void> {
+  const { error } = await supabase.rpc('mark_showcase_notifications_seen');
+  if (error) throw error;
 }
 
 export async function reviewShowcasePost(

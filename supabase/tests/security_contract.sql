@@ -10,7 +10,7 @@ BEGIN
     ('events'), ('event_registrations'), ('email_queue'), ('theme_settings'),
     ('conversations'), ('messages'), ('concerns'), ('concern_replies'),
     ('gallery_items'), ('photobooth_gallery'), ('patch_videos'), ('ip_bans'),
-    ('showcase_posts'), ('showcase_media'),
+    ('showcase_posts'), ('showcase_media'), ('showcase_likes'), ('showcase_notification_reads'),
     ('account_deletion_tombstones')
   ) AS expected(table_name)
   WHERE NOT EXISTS (
@@ -71,6 +71,8 @@ BEGIN
       'ensure_user_profile',
       'get_dashboard_unread_counts',
       'get_showcase_author_details',
+      'get_showcase_notification_count',
+      'get_showcase_notifications',
       'get_user_role',
       'is_account_deletion_tombstoned',
       'issue_attendance_pass',
@@ -81,6 +83,7 @@ BEGIN
       'lookup_attendance_profile',
       'lookup_event_registration',
       'mark_media_asset_cleanup',
+      'mark_showcase_notifications_seen',
       'mark_conversation_messages_read_by_student',
       'mark_messages_read_by_admin',
       'record_privacy_consent',

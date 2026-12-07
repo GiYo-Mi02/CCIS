@@ -109,6 +109,7 @@ test('every showcase entry point is behind the development flag', () => {
     ['src/pages/AccountPage.tsx', /SHOWCASE_ENABLED \? lazy\(\(\) => import\('\.\.\/components\/showcase\/MyShowcasePosts'\)\) : null/],
     ['src/admin/AdminApp.tsx', /SHOWCASE_ENABLED \? lazy\(\(\) => import\('\.\/sections\/ShowcaseReview'\)\) : null/],
     ['src/components/NavBar.tsx', /SHOWCASE_ENABLED \? \[\{ id: 'showcase'/],
+    ['src/components/NavBar.tsx', /SHOWCASE_ENABLED \? lazy\(\(\) => import\('\.\/showcase\/NotificationBell'\)\) : null/],
     ['src/components/Directory.tsx', /SHOWCASE_ENABLED\s*\?\s*\[\{ id: 'showcase'/],
     ['src/admin/components/AdminSidebar.tsx', /SHOWCASE_ENABLED \? \[\{ id: 'showcase'/],
   ];
@@ -117,7 +118,7 @@ test('every showcase entry point is behind the development flag', () => {
   }
 
   // Nothing outside the showcase files imports its modules directly.
-  for (const file of ['src/App.tsx', 'src/pages/AccountPage.tsx', 'src/admin/AdminApp.tsx']) {
+  for (const file of ['src/App.tsx', 'src/pages/AccountPage.tsx', 'src/admin/AdminApp.tsx', 'src/components/NavBar.tsx']) {
     assert.doesNotMatch(readFileSync(file, 'utf8'), /^import .*showcase/m, `${file} imports showcase code eagerly`);
   }
 });

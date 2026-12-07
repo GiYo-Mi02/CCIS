@@ -29,7 +29,7 @@ console.log('Production JavaScript bundle budget passed.');
 // (read the way Vite reads it for `vite build`) must contain none of its code.
 const productionEnv = loadEnv('production', process.cwd(), 'VITE_');
 if (productionEnv.VITE_ENABLE_SHOWCASE !== 'true') {
-  const markers = ['Students Showcase', 'get_showcase_feed', 'submit_showcase_post', '/api/showcase/', 'Showcase Review', 'toggle_showcase_like'];
+  const markers = ['Students Showcase', 'get_showcase_feed', 'submit_showcase_post', '/api/showcase/', 'Showcase Review', 'toggle_showcase_like', 'get_showcase_notification'];
   const leaks = [];
   const builtFiles = [
     ...files.filter((name) => name.endsWith('.js')).map((name) => path.join(assetsDirectory, name)),

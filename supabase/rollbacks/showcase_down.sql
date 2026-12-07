@@ -5,9 +5,10 @@
 --   20261207051424_showcase_author_profile
 --   20261207055844_showcase_likes
 --   20261207070109_showcase_likes_anon_policy
---   the like-count trigger migration that follows them (*_showcase_like_count_trigger)
+--   20261207073516_showcase_like_count_trigger
+--   20261207084753_showcase_like_notifications
 --
--- WHAT IT DELETES: every showcase post, photo record and like. Photo FILES live on
+-- WHAT IT DELETES: every showcase post, photo record, like and notification "seen" time. Photo FILES live on
 -- Cloudflare R2 and are NOT touched; list them before running this if they must be removed.
 -- Nothing outside the showcase is changed: profiles, auth users, other tables, grants and
 -- policies of other tables stay exactly as they are.
@@ -15,8 +16,8 @@
 -- HOW TO RUN (needs explicit approval for production; take a backup first):
 --   psql "$DB_URL" -v ON_ERROR_STOP=1 -v confirm=drop-showcase --file supabase/rollbacks/showcase_down.sql
 -- Then mark the migrations as reverted, so a later `supabase db push` can apply them again:
---   npx supabase@2.115.0 migration repair --status reverted 20261207033845 20261207051424 20261207055844 20261207070109 <like-count trigger version>
---   (the fifth version is the timestamp of supabase/migrations/*_showcase_like_count_trigger.sql)
+--   npx supabase@2.115.0 migration repair --status reverted 20261207033845 20261207051424 20261207055844 20261207070109 20261207073516 20261207084753
+--   (leave out a version the database never had: see supabase_migrations.schema_migrations)
 -- And turn the feature flags off (SHOWCASE_ENABLED, VITE_ENABLE_SHOWCASE) and redeploy,
 -- before or together with this script, so no page calls the removed functions.
 --
@@ -49,6 +50,9 @@ SELECT
   (SELECT count(*) FROM public.showcase_likes) AS likes;
 
 -- Public functions (the app's entry points) first, so nothing can write mid-way.
+DROP FUNCTION IF EXISTS public.mark_showcase_notifications_seen();
+DROP FUNCTION IF EXISTS public.get_showcase_notifications(integer);
+DROP FUNCTION IF EXISTS public.get_showcase_notification_count();
 DROP FUNCTION IF EXISTS public.toggle_showcase_like(uuid, boolean);
 DROP FUNCTION IF EXISTS public.get_showcase_author_details(uuid);
 DROP FUNCTION IF EXISTS public.get_showcase_feed(timestamptz, uuid, text, integer, uuid, text);
@@ -63,6 +67,7 @@ DROP FUNCTION IF EXISTS public.discard_showcase_media(uuid);
 DROP FUNCTION IF EXISTS public.register_showcase_media(text, text, integer, integer, integer, integer);
 
 -- Tables (their indexes, policies and the touch trigger go with them).
+DROP TABLE IF EXISTS public.showcase_notification_reads;
 DROP TABLE IF EXISTS public.showcase_likes;
 DROP TABLE IF EXISTS public.showcase_media;
 DROP TABLE IF EXISTS public.showcase_posts;

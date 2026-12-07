@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { ArrowUp, FlaskConical, Lightbulb, Loader2, PenLine, Rocket, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { Doodle, PillButton } from '../components/home/Decor';
+import { Doodle } from '../components/home/Decor';
 import PostCard from '../components/showcase/PostCard';
+import ShareBar, { type ShareBarState } from '../components/showcase/ShareBar';
+import NewPostsPill from '../components/showcase/NewPostsPill';
 import PostModal from '../components/showcase/PostModal';
 import Composer from '../components/showcase/Composer';
 import AuthorCard from '../components/showcase/AuthorCard';
@@ -39,6 +41,16 @@ export default function ShowcasePage(props: ShowcasePageProps) {
       <ShowcaseFeed {...props} />
     </ShowcaseQueryProvider>
   );
+}
+
+/** How often an open, visible showcase checks for newly approved projects (one small request). */
+const NEW_POSTS_CHECK_MS = 3 * 60 * 1000;
+
+/** True when `post` sits above `top` in the feed (newest first, then by id, as the feed orders). */
+function isNewer(post: ShowcaseFeedPost, top: ShowcaseFeedPost): boolean {
+  const a = Date.parse(post.published_at);
+  const b = Date.parse(top.published_at);
+  return a > b || (a === b && post.id > top.id);
 }
 
 /** The most used tags among the posts already loaded (no extra request). */
@@ -78,6 +90,33 @@ function ShowcaseFeed({ onNavigate, initialPostId = null }: ShowcasePageProps) {
   const { fetchNextPage, hasNextPage, isFetchingNextPage } = feed;
   const posts = useMemo(() => feed.data?.pages.flat() ?? [], [feed.data]);
   const tags = useMemo(() => popularTags(posts), [posts]);
+  const queryClient = useQueryClient();
+
+  // Newly approved projects: every few minutes, while the tab is visible, fetch the first page
+  // again and offer what is above the top of the feed. No Realtime connection, no polling while hidden.
+  const [fresh, setFresh] = useState<ShowcaseFeedPost[]>([]);
+  const feedReady = feed.isSuccess;
+  useEffect(() => {
+    setFresh([]);
+    if (!feedReady) return;
+    let cancelled = false;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      fetchShowcaseFeed(type, null, filters)
+        .then(page => { if (!cancelled) setFresh(page); })
+        .catch(() => { /* a failed check simply waits for the next one */ });
+    }, NEW_POSTS_CHECK_MS);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [feedReady, type, filters]);
+  const newPosts = useMemo(() => {
+    if (fresh.length === 0) return [];
+    const loaded = new Set(posts.map(post => post.id));
+    const top = posts[0];
+    return fresh.filter(post => !loaded.has(post.id) && (!top || isNewer(post, top)));
+  }, [fresh, posts]);
 
   // Load the next page when the reader nears the end of the list.
   useEffect(() => {
@@ -158,6 +197,17 @@ function ShowcaseFeed({ onNavigate, initialPostId = null }: ShowcasePageProps) {
     }
     setComposing(true);
   };
+  const shareState: ShareBarState = !user ? 'signin' : banned ? 'banned' : canPost ? 'ok' : 'pending';
+
+  /** Put the new projects on top of the loaded feed: they are already fetched, so no request. */
+  const showNewPosts = () => {
+    queryClient.setQueryData<InfiniteData<ShowcaseFeedPost[], ShowcaseFeedCursor | null>>(
+      showcaseKeys.feed(type, filters),
+      old => old && { ...old, pages: [[...newPosts, ...(old.pages[0] ?? [])], ...old.pages.slice(1)] },
+    );
+    setFresh([]);
+    scrollToFeed();
+  };
 
   const emptyTitle = author
     ? `${author.name} has no ${type ? `${SHOWCASE_TYPE_LABELS[type]} ` : ''}projects here yet`
@@ -178,24 +228,19 @@ function ShowcaseFeed({ onNavigate, initialPostId = null }: ShowcasePageProps) {
           <p className="mx-auto mt-3 max-w-xl text-base leading-relaxed text-ink-soft">
             Theses, PBL work and capstone projects from the college, in the students' own words.
           </p>
-          <div className="mt-6 flex justify-center">
-            {canPost || !user ? (
-              <PillButton onClick={startPost} tone="forest" id="showcase-share">
-                {user ? 'Share your project' : 'Sign in to share a project'}
-              </PillButton>
-            ) : (
-              <p className="max-w-md rounded-2xl bg-sun-soft px-4 py-3 text-sm text-ink">
-                {banned
-                  ? 'Your account cannot post right now.'
-                  : 'You can share a project once your student profile is approved.'}
-              </p>
-            )}
-          </div>
         </div>
       </section>
 
       <div ref={feedTopRef} className="mx-auto grid max-w-3xl scroll-mt-28 gap-8 px-4 pb-24 sm:px-6 lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_19rem] lg:px-8">
         <div className="flex min-w-0 flex-col gap-4">
+          <ShareBar
+            state={shareState}
+            name={profile?.full_name || user?.email || 'You'}
+            avatarUrl={profile?.avatar_url ?? null}
+            onStart={startPost}
+          />
+          <NewPostsPill posts={newPosts} onShow={showNewPosts} />
+
           <div className="lg:hidden">
             <TypeFilters type={type} onType={chooseType} layout="row" />
             {tag && (
