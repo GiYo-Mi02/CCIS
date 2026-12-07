@@ -21,7 +21,7 @@ Latest local evidence on 2026-08-25: TypeScript, 22 unit/static tests, the produ
 These steps require explicit production authorization and must not be performed as part of an ordinary code review.
 
 1. Copy `supabase/functions/hosted-secrets.example` to an ignored file, replace every placeholder, and obtain explicit production approval. Run `scripts/deploy-hosted-functions.ps1 -SecretsEnvFile <ignored-file> -ConfirmProduction`; the script refuses examples/placeholders and deploys `process-email-queue`, `delete-user`, and `send-ticket-email` with the JWT settings in `supabase/config.toml`.
-2. The deployment script configures Edge Function secrets named `EMAIL_WORKER_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, and `APP_ORIGIN`. Never place their values in Git, `VITE_*`, logs, screenshots, or review comments.
+2. The deployment script configures Edge Function secrets named `EMAIL_WORKER_SECRET`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, and `APP_ORIGIN`. Never place their values in Git, `VITE_*`, logs, screenshots, or review comments.
 3. Run the operator template in `supabase/setup_vault_secret.sql` with a dedicated worker secret and the deployed worker URL. The Vault and Edge worker-secret values must match.
 4. Apply the reviewed forward migration. Do not edit or replay already-applied migration files.
 5. Run `powershell -File scripts/check-hosted-release.ps1`. It checks names and status only and does not print secret values.

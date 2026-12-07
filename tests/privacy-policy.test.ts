@@ -7,7 +7,8 @@ const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
 const footer = readFileSync(new URL('../src/components/Footer.tsx', import.meta.url), 'utf8');
 
 test('privacy policy is public, linkable, and informational only', () => {
-  assert.match(app, /window\.location\.pathname === '\/privacy'/);
+  assert.match(app, /pathname === '\/privacy'/);
+  assert.match(app, /tabFromPath\(window\.location\.pathname\)/);
   assert.match(app, /activeTab === 'privacy'/);
   assert.match(footer, /onNavClick\('privacy'\)/);
   assert.match(page, /Data Privacy Act of 2012/);

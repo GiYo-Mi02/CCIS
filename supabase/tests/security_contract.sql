@@ -10,6 +10,7 @@ BEGIN
     ('events'), ('event_registrations'), ('email_queue'), ('theme_settings'),
     ('conversations'), ('messages'), ('concerns'), ('concern_replies'),
     ('gallery_items'), ('photobooth_gallery'), ('patch_videos'), ('ip_bans'),
+    ('showcase_posts'), ('showcase_media'),
     ('account_deletion_tombstones')
   ) AS expected(table_name)
   WHERE NOT EXISTS (
@@ -64,9 +65,12 @@ BEGIN
       'check_in_audience',
       'check_in_event_registration',
       'check_in_registration',
+      'delete_own_showcase_post',
+      'discard_showcase_media',
       'ensure_conversation',
       'ensure_user_profile',
       'get_dashboard_unread_counts',
+      'get_showcase_author_details',
       'get_user_role',
       'is_account_deletion_tombstoned',
       'issue_attendance_pass',
@@ -81,13 +85,18 @@ BEGIN
       'mark_messages_read_by_admin',
       'record_privacy_consent',
       'register_for_event',
+      'register_showcase_media',
       'resolve_attendance_pass',
+      'review_showcase_post',
       'search_users',
       'resubmit_for_verification',
       'set_email_preferences',
       'swap_faq_order',
       'swap_officer_order',
       'submit_profile_for_verification',
+      'submit_showcase_post',
+      'toggle_showcase_like',
+      'update_own_showcase_post',
       'update_student_profile',
       'admin_update_profile_role'
     ]::TEXT[]);

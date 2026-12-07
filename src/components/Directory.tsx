@@ -1,6 +1,7 @@
 import React from 'react';
-import { CalendarDays, Clapperboard, Images, Megaphone, Sparkles, Code2, type LucideIcon } from 'lucide-react';
+import { CalendarDays, Clapperboard, Images, Lightbulb, Megaphone, Sparkles, Code2, type LucideIcon } from 'lucide-react';
 import { Doodle, SkidArrow } from './home/Decor';
+import { SHOWCASE_ENABLED } from '../lib/features';
 
 interface DirectoryProps {
   onNavigate: (tab: string) => void;
@@ -11,6 +12,10 @@ const DESTINATIONS: Array<{ id: string; label: string; note?: string; icon: Luci
   { id: 'announcements', label: 'Announcements', note: 'Official Bulletin', icon: Megaphone, panel: 'bg-sun', glyph: 'text-forest-deep' },
   { id: 'registration', label: 'Our Events', note: 'Secure entry slots and claim official printable seat-tickets', icon: CalendarDays, panel: 'bg-forest', glyph: 'text-sun' },
   { id: 'gallery', label: 'Gallery', note: 'Take a visual tour through recent hackathons, seminars, student achievements, and college activities.', icon: Images, panel: 'bg-leaf', glyph: 'text-white' },
+  // Students Showcase is development only (VITE_ENABLE_SHOWCASE).
+  ...(SHOWCASE_ENABLED
+    ? [{ id: 'showcase', label: 'Students Showcase', note: 'Theses, PBL work and capstone projects, posted by CCIS students.', icon: Lightbulb, panel: 'bg-forest-raised', glyph: 'text-sun' }]
+    : []),
   { id: 'patch', label: 'Patch', note: 'Patch Series', icon: Clapperboard, panel: 'bg-sun-soft', glyph: 'text-forest' },
 ];
 
@@ -31,7 +36,7 @@ export default function Directory({ onNavigate }: DirectoryProps) {
           </p>
         </div>
 
-        <ul className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
+        <ul className={`mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 ${DESTINATIONS.length > 4 ? 'lg:grid-cols-3 xl:grid-cols-5' : 'xl:grid-cols-4'}`}>
           {DESTINATIONS.map((item) => (
             <li key={item.id}>
               <button

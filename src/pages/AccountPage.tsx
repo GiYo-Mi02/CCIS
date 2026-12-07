@@ -1,4 +1,4 @@
-import React, { lazy, useState, useEffect } from 'react';
+import React, { lazy, Suspense, useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
@@ -11,7 +11,10 @@ import {
   Download, Printer, X, Lock, MapPin, AlertTriangle, QrCode, RefreshCw, Sparkles, Check
 } from 'lucide-react';
 import CouncilSeal from '../components/CouncilSeal';
+import { SHOWCASE_ENABLED } from '../lib/features';
 
+// Students Showcase is development only: without the flag this import is left out of the build.
+const MyShowcasePosts = SHOWCASE_ENABLED ? lazy(() => import('../components/showcase/MyShowcasePosts')) : null;
 const QRCodeCanvas = lazy(() => import('qrcode.react').then(({ QRCodeCanvas }) => ({ default: QRCodeCanvas })));
 
 interface AccountPageProps {
@@ -138,7 +141,7 @@ export default function AccountPage({ onNavigate }: AccountPageProps) {
   const [resendStatus, setResendStatus] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   // Navigation states
-  const [activeTab, setActiveTab] = useState<'attendance-pass' | 'registrations' | 'messages'>('attendance-pass');
+  const [activeTab, setActiveTab] = useState<'attendance-pass' | 'registrations' | 'messages' | 'projects'>('attendance-pass');
   const [conversation, setConversation] = useState<Conversation | null>(null);
   const [lastMessages, setLastMessages] = useState<Message[]>([]);
 
@@ -915,7 +918,30 @@ export default function AccountPage({ onNavigate }: AccountPageProps) {
                 <Ticket size={14} className={activeTab === 'registrations' ? 'text-[#F5B400]' : ''} />
                 <span>Participant Registrations ({registrations.length})</span>
               </button>
+
+              {MyShowcasePosts && (
+                <button
+                  onClick={() => setActiveTab('projects')}
+                  className={`flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-full text-xs uppercase tracking-wider font-bold transition-colors border shrink-0 cursor-pointer select-none ${
+                    activeTab === 'projects'
+                      ? 'bg-[#1A3C2E] text-white shadow-md border-[#1A3C2E] ring-2 ring-[#F5B400]'
+                      : 'bg-white text-[#5E6E64] border-[#1A3C2E]/25 hover:bg-zinc-50'
+                  }`}
+                  id="tab-projects"
+                >
+                  <Sparkles size={14} className={activeTab === 'projects' ? 'text-[#F5B400]' : ''} />
+                  <span>My Projects</span>
+                </button>
+              )}
             </div>
+
+            {MyShowcasePosts && activeTab === 'projects' && (
+              <div className="animate-fade-in">
+                <Suspense fallback={<div className="py-6 text-sm text-[#5E6E64]">Loading your projects…</div>}>
+                  <MyShowcasePosts />
+                </Suspense>
+              </div>
+            )}
 
             {/* Active Tab Panel Content */}
             {/* 1. ATTENDANCE QR PASS TAB */}

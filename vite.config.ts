@@ -1,21 +1,77 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import { readFile } from 'node:fs/promises';
 import path from 'path';
 import {defineConfig, loadEnv, type Plugin} from 'vite';
 
-function localMediaApi(): Plugin {
+const SHOWCASE_POST_PAGE = /^\/showcase\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i;
+
+function localMediaApi(env: Record<string, string>): Plugin {
   return {
     name: 'ccis-local-media-api',
     configureServer(server) {
       server.middlewares.use(async (request, response, next) => {
         const pathname = request.url?.split('?')[0];
-        if (pathname !== '/api/media/optimize') {
-          next();
+        // Students Showcase link previews (development only): /showcase/<id> gets the post's
+        // preview tags in the page head, as api/showcase/page.ts does on Vercel.
+        const postPage = pathname ? SHOWCASE_POST_PAGE.exec(pathname) : null;
+        if (postPage && request.method === 'GET' && env.VITE_ENABLE_SHOWCASE === 'true' && process.env.SHOWCASE_ENABLED === 'true') {
+          const { buildShowcaseSharePage, loadSharePagePost } = await import('./api/_lib/showcase-share-page.ts');
+          const source = await readFile(path.resolve(__dirname, 'index.html'), 'utf8');
+          const html = await server.transformIndexHtml(request.url ?? '/', source);
+          const post = await loadSharePagePost(postPage[1].toLowerCase(), process.env);
+          const port = server.config.server.port ?? 3000;
+          response.setHeader('Content-Type', 'text/html; charset=utf-8');
+          response.end(buildShowcaseSharePage(html, post, {
+            origin: `http://localhost:${port}`,
+            mediaBase: env.VITE_SHOWCASE_MEDIA_BASE_URL,
+          }));
           return;
         }
-        const { default: handler } = await import('./api/media/optimize.ts');
-        await handler(request, response);
+        if (pathname === '/api/media/optimize') {
+          const { default: handler } = await import('./api/media/optimize.ts');
+          await handler(request, response);
+          return;
+        }
+        // Students Showcase photos (development only; the handler answers 404 unless
+        // SHOWCASE_ENABLED=true, e.g. from .env.showcase-dev with `npm run dev:showcase`).
+        if (pathname === '/api/showcase/media') {
+          const { default: handler } = await import('./api/showcase/media.ts');
+          await handler(request, response);
+          return;
+        }
+        // Showcase photos through the dev server, for networks that cannot reach r2.dev.
+        if (pathname?.startsWith('/showcase-media/')) {
+          const { serveShowcaseDevMedia } = await import('./api/_lib/showcase-dev-media.ts');
+          await serveShowcaseDevMedia(pathname.slice('/showcase-media/'.length), response);
+          return;
+        }
+        next();
       });
+    },
+  };
+}
+
+/**
+ * Students Showcase (development only): its photos come from the R2 public origin, which the
+ * page's Content-Security-Policy does not list. With the flag on and a valid https base URL,
+ * this adds that one origin to img-src; otherwise the page is left exactly as it is.
+ * (vercel.json sends its own CSP header; it is updated only when the showcase is released.)
+ */
+function showcaseMediaCsp(env: Record<string, string>): Plugin {
+  return {
+    name: 'ccis-showcase-media-csp',
+    transformIndexHtml(html) {
+      if (env.VITE_ENABLE_SHOWCASE !== 'true' || !env.VITE_SHOWCASE_MEDIA_BASE_URL) return html;
+      let origin: string;
+      try {
+        const url = new URL(env.VITE_SHOWCASE_MEDIA_BASE_URL);
+        if (url.protocol !== 'https:') return html;
+        origin = url.origin;
+      } catch {
+        return html;
+      }
+      return html.replace(/img-src ([^;]*);/, (_match, sources: string) => `img-src ${sources} ${origin};`);
     },
   };
 }
@@ -24,13 +80,20 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   process.env.VITE_SUPABASE_URL ??= env.VITE_SUPABASE_URL;
   process.env.VITE_SUPABASE_PUBLISHABLE_KEY ??= env.VITE_SUPABASE_PUBLISHABLE_KEY;
+  // The local showcase photo endpoint reads these on the dev server only; they never reach the
+  // browser (no VITE_ prefix) and are not set for builds.
+  if (mode === 'showcase-dev') {
+    for (const name of ['SHOWCASE_ENABLED', 'R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_BUCKET']) {
+      if (env[name] !== undefined) process.env[name] ??= env[name];
+    }
+  }
   const release = process.env.VITE_APP_RELEASE || process.env.VERCEL_GIT_COMMIT_SHA || 'local';
 
   return {
     define: {
       'import.meta.env.VITE_APP_RELEASE': JSON.stringify(release),
     },
-    plugins: [localMediaApi(), react(), tailwindcss()],
+    plugins: [localMediaApi(env), showcaseMediaCsp(env), react(), tailwindcss()],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),
@@ -58,6 +121,9 @@ export default defineConfig(({ mode }) => {
             if (id.includes('html5-qrcode')) return 'vendor-scanner';
             if (id.includes('html2canvas-pro') || id.includes('qrcode.react')) return 'vendor-export';
             if (id.includes('@supabase')) return 'vendor-supabase';
+            // Before the react rule ("@tanstack/react-query" contains "react"): only showcase
+            // screens load TanStack Query, so it must not ride along in vendor-react.
+            if (id.includes('@tanstack')) return 'vendor-query';
             if (id.includes('react') || id.includes('scheduler')) return 'vendor-react';
             if (id.includes('gsap') || id.includes('motion')) return 'vendor-motion';
             return undefined;

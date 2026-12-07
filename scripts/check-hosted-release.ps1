@@ -4,7 +4,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $requiredFunctions = @('process-email-queue', 'delete-user', 'send-ticket-email')
-$requiredSecrets = @('EMAIL_WORKER_SECRET', 'RESEND_API_KEY', 'EMAIL_FROM', 'APP_ORIGIN')
+$requiredSecrets = @('EMAIL_WORKER_SECRET', 'SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASS', 'SMTP_FROM', 'APP_ORIGIN')
 $supabaseCommand = @('--yes', "supabase@$SupabaseCliVersion")
 $failures = [System.Collections.Generic.List[string]]::new()
 

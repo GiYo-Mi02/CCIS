@@ -4,6 +4,7 @@ import { useAdmin } from '../AdminContext';
 import { useAuth } from '../../context/AuthContext';
 import { useRolePreview } from '../../context/RolePreviewContext';
 import { ROLE_LABELS, type UserRole } from '../../types/database';
+import { SHOWCASE_ENABLED } from '../../lib/features';
 
 interface AdminTopbarProps {
   sidebarCollapsed: boolean;
@@ -24,6 +25,8 @@ const SECTION_TITLES: Record<string, string> = {
   hero: 'Home Hero Moments',
   users: 'User Management',
   settings: 'Settings & Roles',
+  // Students Showcase is development only (VITE_ENABLE_SHOWCASE).
+  ...(SHOWCASE_ENABLED ? { showcase: 'Showcase Review' } : {}),
 };
 
 export default function AdminTopbar({ sidebarCollapsed, onMobileMenuToggle, mobileMenuOpen }: AdminTopbarProps) {

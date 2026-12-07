@@ -1,4 +1,4 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { Buffer } from 'node:buffer';
 import { processStagedImage, type MediaAssetInsert, type MediaPipelineGateway } from '../_lib/media-pipeline.ts';
@@ -7,38 +7,13 @@ import {
   MediaRequestError,
   parseOptimizeMediaRequest,
 } from '../_lib/media-policy.ts';
+import { createUserClient, getBearerToken, requireActiveProfile, sendJson } from '../_lib/request-auth.ts';
 
 interface RequestWithBody extends IncomingMessage {
   body?: unknown;
 }
 
-interface ProfileAuthorization {
-  role: string;
-  status: string;
-  banned: boolean;
-  banned_until: string | null;
-}
-
 const MAX_JSON_BODY_BYTES = 16 * 1024;
-
-function sendJson(response: ServerResponse, status: number, body: unknown): void {
-  response.statusCode = status;
-  response.setHeader('Content-Type', 'application/json; charset=utf-8');
-  response.setHeader('Cache-Control', 'no-store');
-  response.end(JSON.stringify(body));
-}
-
-function getBearerToken(request: IncomingMessage): string {
-  const authorization = request.headers.authorization;
-  if (!authorization?.startsWith('Bearer ')) {
-    throw new MediaRequestError('Authentication is required.', 401, 'UNAUTHORIZED');
-  }
-  const token = authorization.slice('Bearer '.length);
-  if (token.length < 20 || token.length > 8192) {
-    throw new MediaRequestError('Invalid authentication token.', 401, 'UNAUTHORIZED');
-  }
-  return token;
-}
 
 async function readJsonBody(request: RequestWithBody): Promise<unknown> {
   if (request.body !== undefined) {
@@ -67,19 +42,6 @@ async function readJsonBody(request: RequestWithBody): Promise<unknown> {
   return JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown;
 }
 
-function createUserClient(token: string): SupabaseClient {
-  const url = process.env.SUPABASE_URL ?? process.env.VITE_SUPABASE_URL;
-  const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY ?? process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !publishableKey) {
-    throw new MediaRequestError('The image service is not configured.', 503, 'SERVICE_UNAVAILABLE');
-  }
-
-  return createClient(url, publishableKey, {
-    global: { headers: { Authorization: `Bearer ${token}` } },
-    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
-  });
-}
-
 function createGateway(client: SupabaseClient): MediaPipelineGateway {
   return {
     async download(bucket, path) {
@@ -105,10 +67,6 @@ function createGateway(client: SupabaseClient): MediaPipelineGateway {
   };
 }
 
-function isActivelyBanned(profile: ProfileAuthorization): boolean {
-  return profile.banned && (!profile.banned_until || new Date(profile.banned_until).getTime() > Date.now());
-}
-
 export default async function handler(request: RequestWithBody, response: ServerResponse): Promise<void> {
   if (request.method !== 'POST') {
     response.setHeader('Allow', 'POST');
@@ -125,25 +83,8 @@ export default async function handler(request: RequestWithBody, response: Server
     const token = getBearerToken(request);
     const body = parseOptimizeMediaRequest(await readJsonBody(request));
     const client = createUserClient(token);
-    const { data: authData, error: authError } = await client.auth.getUser(token);
-    if (authError || !authData.user) {
-      throw new MediaRequestError('Your session is no longer valid.', 401, 'UNAUTHORIZED');
-    }
-
-    const { data: profileData, error: profileError } = await client
-      .from('profiles')
-      .select('role,status,banned,banned_until')
-      .eq('id', authData.user.id)
-      .single();
-    if (profileError || !profileData) {
-      throw new MediaRequestError('An approved staff profile is required.', 403, 'FORBIDDEN');
-    }
-
-    const profile = profileData as ProfileAuthorization;
-    if (profile.status !== 'approved' || isActivelyBanned(profile)) {
-      throw new MediaRequestError('An active approved staff profile is required.', 403, 'FORBIDDEN');
-    }
-    assertAuthorizedMediaRequest(body, authData.user.id, profile.role);
+    const profile = await requireActiveProfile(client, token, 'staff');
+    assertAuthorizedMediaRequest(body, profile.userId, profile.role);
 
     const result = await processStagedImage(body, createGateway(client));
     sendJson(response, 200, { data: result });

@@ -34,7 +34,7 @@ graph TD
     end
 
     subgraph External ["External Pipelines"]
-        Resend["Resend API"]:::edge
+        SMTP["SMTP Mail Server"]:::edge
         QRServer["QR Code Generator API"]:::edge
     end
 
@@ -49,8 +49,8 @@ graph TD
     DB --> Trig
     DB --> Store
     
-    SEdge -->|Dispatches passes| Resend
-    Resend -->|Generates embedded matrix| QRServer
+    SEdge -->|Dispatches passes| SMTP
+    SMTP -->|Generates embedded matrix| QRServer
 ```
 
 ---
@@ -72,7 +72,7 @@ graph TD
 
 ### Transactional Email Pipeline
 To avoid storing credentials in the browser, email generation runs in serverless contexts:
-1. **Edge Function**: A Deno-based function (`send-ticket-email`) triggered via database changes or directly invoked via RPC, which integrates with **Resend** to dispatch tickets.
+1. **Edge Function**: A Deno-based function (`send-ticket-email`) triggered via database changes or directly invoked via RPC, which queues tickets that the `process-email-queue` worker delivers over **SMTP**.
 2. **Local Worker Daemon**: If Supabase serverless budgets are exceeded, a local script (`email-worker.js`) polls database registers to process queue tasks and deliver emails directly through SMTP.
 
 ---

@@ -38,7 +38,7 @@ graph TD
     end
 
     subgraph External Services ["External Services"]
-        ResendAPI["Resend Email API"]:::edge
+        SMTPServer["SMTP Mail Server"]:::edge
         QRServer["QR Code API (api.qrserver.com)"]:::edge
     end
 
@@ -57,8 +57,8 @@ graph TD
     Postgres --> Storage
 
     %% Edge to External Services
-    EdgeFunc -->|REST Dispatch| ResendAPI
-    ResendAPI -->|Get Base64 QR| QRServer
+    EdgeFunc -->|REST Dispatch| SMTPServer
+    SMTPServer -->|Get Base64 QR| QRServer
 ```
 
 1. **Client Tier (Frontend)**:
@@ -75,7 +75,7 @@ graph TD
    * **Supabase Edge Functions** (written in TypeScript/Deno) process background workflows such as generating security QR keys and dispatching automated emails.
 
 4. **Third-Party Services**:
-   * **Resend API**: Handles SMTP dispatch of dynamic HTML boarding passes.
+   * **SMTP mail server**: Delivers dynamic HTML boarding passes and notification emails. The `process-email-queue` Edge Function sends through nodemailer over port 465 or 587.
    * **QR Code Server API**: Dynamically renders ticket IDs into visual matrix codes embedded directly in the boarding pass.
 
 ### Optional: Email Worker Alerts
@@ -106,7 +106,7 @@ Use a Slack, Discord, or incident-management webhook that accepts JSON. This is 
 | **Supabase (PostgreSQL)**| Data Layer | Relational database modeling, native real-time subscriptions, and robust RBAC. |
 | **Deno / TypeScript** | Edge Computing | Lightweight, zero-cold-start serverless logic executing close to users. |
 | **Html5Qrcode** | Scanner Service | Fast canvas-based image processing for decoding QR codes. |
-| **Resend API** | Communication | Developer-centric transactional email delivery with custom HTML bodies. |
+| **SMTP (nodemailer)** | Communication | Transactional email delivered through any SMTP provider; credentials are Edge Function secrets. |
 
 ---
 
@@ -165,15 +165,15 @@ sequenceDiagram
     participant Portal as Student Portal
     participant DB as Postgres DB
     participant Edge as Deno Edge Function
-    participant Resend as Resend Email Service
+    participant SMTP as SMTP Mail Server
     actor Officer as Admin Officer
 
     Student->>Portal: Click Event Registration
     Portal->>DB: Check remaining slots & Insert Registration (status: confirmed)
     DB-->>Portal: Return Unique Registration ID (UUID)
     Portal->>Edge: Invoke Edge Function (send-ticket-email Payload)
-    Edge->>Resend: Dispatch dynamic email containing QR code link
-    Resend-->>Student: Deliver boarding pass to student inbox
+    Edge->>SMTP: Dispatch dynamic email containing QR code link
+    SMTP-->>Student: Deliver boarding pass to student inbox
     
     Note over Student, Officer: Day of Event
     Student->>Officer: Present QR code from inbox

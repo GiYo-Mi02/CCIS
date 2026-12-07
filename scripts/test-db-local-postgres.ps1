@@ -75,13 +75,15 @@ try {
     'gallery_rls.sql',
     'home_hero_moments_rls.sql',
     'site_season_settings_rls.sql',
+    'students_showcase_rls.sql',
     'messages_rls.sql',
     'attendance_rpc.sql',
     'email_queue_recovery.sql',
     'email_worker_outcomes.sql',
     'branded_email_templates.sql',
     'client_error_events.sql',
-    'scaling_performance.sql'
+    'scaling_performance.sql',
+    'live_schema_parity.sql'
   )
 
   foreach ($testName in $tests) {

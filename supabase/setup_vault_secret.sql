@@ -9,7 +9,8 @@
 -- 2. Run this script once in the Supabase SQL editor.
 -- 3. Configure the identical secret on the Edge Function:
 --      supabase secrets set EMAIL_WORKER_SECRET=<same-random-secret>
--- 4. Configure RESEND_API_KEY, EMAIL_FROM, and APP_ORIGIN as Edge secrets.
+-- 4. Configure SMTP_HOST, SMTP_PORT (465 or 587), SMTP_USER, SMTP_PASS, SMTP_FROM, and APP_ORIGIN as Edge secrets.
+--    Optional: SELECT vault.create_secret('<ALERT_RECIPIENT_EMAIL>', 'email_worker_alert_recipient', 'Worker alert recipient');
 -- 5. Configure an external webhook so worker failures alert independently:
 --      SELECT vault.create_secret('<ALERT_WEBHOOK_URL>', 'email_worker_alert_webhook_url', 'External worker-alert webhook');
 -- ============================================================
