@@ -1,6 +1,14 @@
 import React from 'react';
-import { TextLink } from './Decor';
+import { HeartHandshake, Users } from 'lucide-react';
+import { FloatingDecor, TextLink, type FloatItem } from './Decor';
 import { HOME_MEDIA } from './media';
+
+// Beside the heading (lg and up) and in the side gutters (1400px and up).
+const COMMUNITY_DECOR: readonly FloatItem[] = [
+  { kind: 'logo', tool: 'github', className: 'right-[14%] top-[7%]', delay: '0.4s', from: 'lg' },
+  { kind: 'doodle', icon: HeartHandshake, size: 34, rotate: 10, className: 'right-[30%] top-[9%]', motion: 'float', from: 'lg' },
+  { kind: 'doodle', icon: Users, size: 34, rotate: -12, className: 'left-[2.5%] bottom-[18%]', motion: 'float', from: 'wide' },
+];
 
 interface CommunityCardsProps {
   onOpenOrgs: () => void;
@@ -31,8 +39,9 @@ const floatStyle = (index: number): React.CSSProperties => ({
 /** Two light cards: the council's officers, and the student organizations of the college. */
 export default function CommunityCards({ onOpenOrgs }: CommunityCardsProps) {
   return (
-    <section className="bg-paper px-4 py-14 sm:px-6 sm:py-20 lg:px-8" id="community" aria-labelledby="community-title">
-      <div className="mx-auto max-w-7xl">
+    <section className="relative isolate overflow-hidden bg-paper px-4 py-14 sm:px-6 sm:py-20 lg:px-8" id="community" aria-labelledby="community-title">
+      <FloatingDecor items={COMMUNITY_DECOR} />
+      <div className="relative mx-auto max-w-7xl">
         <h2 id="community-title" className="max-w-2xl font-display text-[2.125rem] font-bold leading-tight text-ink sm:text-[2.75rem]">
           The people behind CCIS Student Council
         </h2>

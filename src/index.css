@@ -295,6 +295,13 @@ p, span:not(.font-marcellus):not(.font-display), label, input, button, select, t
   html[data-booting] .animate-pop,
   html[data-booting] .animate-draw { animation-play-state: paused; }
 
+  /* The floating layer (FloatingDecor in src/components/home/Decor.tsx) waits for the splash and
+     rests when the visitor turns the moving effects off (seasonStore sets data-effects-off). */
+  html[data-booting] .float-decor .animate-bob,
+  html[data-booting] .float-decor .animate-float { animation-play-state: paused; }
+  html[data-effects-off] .float-decor .animate-bob,
+  html[data-effects-off] .float-decor .animate-float { animation: none; }
+
   /* Existing fade-in */
   @keyframes fadeIn {
     0% {
@@ -409,6 +416,55 @@ p, span:not(.font-marcellus):not(.font-display), label, input, button, select, t
   .animate-modal-zoom {
     animation: modalZoom 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
+}
+
+/* ============================================================
+   ABOUT PAGE (src/components/about)
+   ============================================================ */
+
+/* The UMak sub-tab wears the University of Makati's own navy and yellow. The roles are restated
+   here because each one is computed where it is declared (:root): overriding the three brand
+   colours alone would not reach bg-forest, bg-sun and the rest. */
+[data-theme="umak"] {
+  --color-primary-green: #111c4e;
+  --color-primary-green-rgb: 17, 28, 78;
+  --color-accent-gold: #f5ec3a;
+  --color-accent-gold-rgb: 245, 236, 58;
+  --color-accent-gold-hover: #fbf47f;
+  --color-bg-cream: #f5f6fa;
+  --color-paper: var(--color-bg-cream);
+  --color-forest: var(--color-primary-green);
+  --color-forest-deep: color-mix(in srgb, var(--color-primary-green) 70%, black);
+  --color-forest-raised: color-mix(in srgb, var(--color-primary-green) 84%, white);
+  --color-sun: var(--color-accent-gold);
+  --color-sun-hover: var(--color-accent-gold-hover);
+  --color-sun-soft: color-mix(in srgb, var(--color-accent-gold) 26%, white);
+  --color-leaf: #105389;
+  --color-mint: color-mix(in srgb, #105389 12%, white);
+  --color-ink: color-mix(in srgb, var(--color-primary-green) 60%, black);
+  --color-ink-soft: #47528a;
+  --color-line: color-mix(in srgb, var(--color-primary-green) 16%, transparent);
+}
+
+/* The dealt moment (photo-chapters, public/assets/moments, copied unchanged from the design kit)
+   reads the kit's own tokens; they are mapped to the site's here. The kit sizes a live section only
+   when it is a direct child of <main>; the About page's sections sit deeper, so the same three
+   rules are restated for its host. */
+#info-hub-section [data-moment="photo-chapters"] {
+  --s-2: 0.5rem; --s-3: 0.75rem; --s-4: 1rem; --s-5: 1.5rem; --s-6: 2rem; --s-7: 3rem;
+  --r-md: 1.75rem; --r-lg: var(--radius-blob);
+  --t-lead: 1.125rem; --t-small: 0.8125rem; --t-h3: clamp(1.5rem, 2.4vw, 2rem);
+  --font-text: var(--font-sans); --display-weight: 700; --display-tracking: -0.01em;
+  --bg: var(--color-card); --ink: var(--color-ink); --muted: var(--color-ink-soft);
+  --surface: var(--color-mint); --line: var(--color-line); --accent: var(--color-sun);
+  --nav: 4.5rem;
+}
+#info-hub-section [data-moment="photo-chapters"] > .mo-ph { display: grid; gap: var(--s-7); align-content: start; }
+#info-hub-section [data-moment="photo-chapters"].is-live { height: calc((var(--mo-hold) + 1) * 100vh); height: calc((var(--mo-hold) + 1) * 100svh); min-height: 0; padding: 0; display: block; }
+#info-hub-section [data-moment="photo-chapters"].is-live > .mo-ph {
+  position: sticky; top: 0; height: 100vh; height: 100svh; box-sizing: border-box; overflow: clip;
+  padding-top: calc(var(--nav) + var(--s-6)); padding-bottom: var(--s-6);
+  grid-template-rows: auto minmax(0, 1fr); gap: var(--s-6); align-content: stretch;
 }
 
 /* ============================================================

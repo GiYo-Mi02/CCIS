@@ -3,8 +3,22 @@ import { createPortal } from 'react-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import { Announcement } from '../types/database';
-import { Search, Calendar, User, ArrowRight, Tag, X, Megaphone, Star } from 'lucide-react';
+import { Search, Calendar, User, ArrowRight, Tag, X, Megaphone, Star, Bell, Newspaper } from 'lucide-react';
 import { AnnouncementsSkeleton } from './common/Skeleton';
+import { FloatingDecor, type FloatItem } from './home/Decor';
+
+// Floating icons: beside the centred hub heading (lg and up) and in the side gutters (1400px and up).
+const HUB_DECOR: readonly FloatItem[] = [
+  { kind: 'doodle', icon: Megaphone, size: 38, rotate: -12, className: 'left-[9%] top-16', motion: 'float', from: 'lg' },
+  { kind: 'logo', tool: 'javascript', className: 'right-[10%] top-24', delay: '0.5s', from: 'lg' },
+  { kind: 'doodle', icon: Bell, size: 30, rotate: 14, className: 'right-[16%] top-52', from: 'lg' },
+  { kind: 'logo', tool: 'html', size: 'sm', className: 'left-[2.5%] top-[42rem]', delay: '1.2s', from: 'wide' },
+  { kind: 'doodle', icon: Newspaper, size: 32, rotate: 8, className: 'right-[2.5%] top-[56rem]', motion: 'float', from: 'wide' },
+];
+const PREVIEW_DECOR: readonly FloatItem[] = [
+  { kind: 'logo', tool: 'html', size: 'sm', className: 'left-[46%] top-14', delay: '0.6s', from: 'lg' },
+  { kind: 'doodle', icon: Megaphone, size: 34, rotate: -10, className: 'left-[2.5%] top-[40%]', motion: 'float', from: 'wide' },
+];
 
 interface AnnouncementsProps {
   previewMode?: boolean;
@@ -102,8 +116,9 @@ export default function Announcements({ previewMode = false, onViewAllClick }: A
     if (announcements.length === 0) return null;
 
     return (
-      <section className="py-16 bg-[#FAF7EA]/50 border-b border-[#1A3C2E]/10" id="announcements-preview">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="relative isolate overflow-hidden py-16 bg-[#FAF7EA]/50 border-b border-[#1A3C2E]/10" id="announcements-preview">
+        <FloatingDecor items={PREVIEW_DECOR} />
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           
           <div className="flex flex-col md:flex-row md:items-end justify-between mb-10">
             <div>
@@ -226,8 +241,9 @@ export default function Announcements({ previewMode = false, onViewAllClick }: A
 
   // --- FULL BULLETIN HUB LAYOUT ---
   return (
-    <section className="py-12 md:py-16 bg-[#FAF7EA]/20 min-h-screen font-sans" id="announcements-hub">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+    <section className="relative isolate overflow-hidden py-12 md:py-16 bg-[#FAF7EA]/20 min-h-screen font-sans" id="announcements-hub">
+      <FloatingDecor items={HUB_DECOR} />
+      <div className="relative max-w-6xl mx-auto px-4 sm:px-6">
         
         {/* Hub Header banner */}
         <div className="text-center mb-12">

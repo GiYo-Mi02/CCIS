@@ -6,6 +6,16 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
 import Pagination from '../admin/components/Pagination';
 import { RegistrationCardsSkeleton, RegistrationGridSkeleton } from './common/Skeleton';
+import { FloatingDecor, type FloatItem } from './home/Decor';
+
+// Floating icons: beside the centred heading (lg and up) and in the side gutters (1400px and up).
+const EVENTS_PAGE_DECOR: readonly FloatItem[] = [
+  { kind: 'doodle', icon: Ticket, size: 38, rotate: -14, className: 'left-[9%] top-14', motion: 'float', from: 'lg' },
+  { kind: 'logo', tool: 'python', className: 'right-[10%] top-20', delay: '0.4s', from: 'lg' },
+  { kind: 'doodle', icon: QrCode, size: 30, rotate: 10, className: 'right-[17%] top-44', from: 'lg' },
+  { kind: 'doodle', icon: Trophy, size: 32, rotate: -8, className: 'left-[2.5%] top-[36rem]', motion: 'float', from: 'wide' },
+  { kind: 'logo', tool: 'vscode', size: 'sm', className: 'right-[2.5%] top-[48rem]', delay: '1.1s', from: 'wide' },
+];
 
 const YEAR_LEVELS: Record<number, string> = {
   1: '1st Year',
@@ -376,8 +386,9 @@ export default function RegistrationSection({ onNavigate, preselectedEventId, on
   }
 
   return (
-    <div className="bg-[#FAF7EA] min-h-screen text-[#1A3C2E] py-12 px-4 sm:px-6 lg:px-8 font-sans" id="registration-landing">
-      <div className="max-w-7xl mx-auto">
+    <div className="relative isolate overflow-hidden bg-[#FAF7EA] min-h-screen text-[#1A3C2E] py-12 px-4 sm:px-6 lg:px-8 font-sans" id="registration-landing">
+      <FloatingDecor items={EVENTS_PAGE_DECOR} />
+      <div className="relative max-w-7xl mx-auto">
         
         {/* Upper Banner Section */}
         <div className="text-center mb-10">

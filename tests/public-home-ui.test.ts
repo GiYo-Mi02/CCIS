@@ -10,7 +10,12 @@ const calendar = readFileSync(
 const hero = readFileSync(new URL('../src/components/Hero.tsx', import.meta.url), 'utf8');
 const homeMedia = readFileSync(new URL('../src/components/home/media.ts', import.meta.url), 'utf8');
 const programsBand = readFileSync(new URL('../src/components/home/ProgramsBand.tsx', import.meta.url), 'utf8');
-const infoHub = readFileSync(new URL('../src/components/InfoHub.tsx', import.meta.url), 'utf8');
+// The About page: InfoHub is the lazy entry, the page itself lives in src/components/about.
+const aboutDir = new URL('../src/components/about/', import.meta.url);
+const infoHub = [
+  readFileSync(new URL('../src/components/InfoHub.tsx', import.meta.url), 'utf8'),
+  ...readdirSync(aboutDir).sort().map(file => readFileSync(new URL(file, aboutDir), 'utf8')),
+].join('\n');
 const developerDedication = readFileSync(
   new URL('../src/components/DeveloperDedication.tsx', import.meta.url),
   'utf8',
@@ -85,9 +90,11 @@ test('Info Hub exposes a branded More Orgs menu with official logos', () => {
   assert.match(infoHub, />More Orgs</);
   assert.match(infoHub, /aria-haspopup="menu"/);
   assert.match(infoHub, /role="menu"/);
-  assert.match(infoHub, /\/images\/ccis_logo\.jpg/);
-  assert.match(infoHub, /\/images\/Computer-Society\.png/);
-  assert.match(infoHub, /\/images\/SIC_logo\.jpg/);
+  // The official logos, as the small hashed WebP copies the home page already serves.
+  assert.match(infoHub, /const \[ORG_CCIS, ORG_CS, ORG_SIC\] = HOME_MEDIA\.orgs/);
+  assert.match(infoHub, /logo: ORG_CCIS\.src/);
+  assert.match(infoHub, /logo: ORG_CS\.src/);
+  assert.match(infoHub, /logo: ORG_SIC\.src/);
   assert.match(infoHub, /UMak Society of Innovative Computing/);
   assert.match(infoHub, /primary: '#10B982'/);
   assert.match(infoHub, /accent: '#00FFFF'/);
@@ -98,6 +105,34 @@ test('Info Hub exposes a branded More Orgs menu with official logos', () => {
 test('Info Hub does not block static About tabs on organization data', () => {
   assert.match(infoHub, /const \[loading, setLoading\] = useState\(false\)/);
   assert.match(infoHub, /if \(activeInfoTab === 'org' && loading\)/);
+  // Explicit columns only (no select('*')).
+  assert.doesNotMatch(infoHub, /select\('\*/);
+});
+
+test('About page uses the Campus Playground system and small images only', () => {
+  // Tokens, not the old hard-coded colours; no glass cards; no label-and-bar headings.
+  assert.doesNotMatch(infoHub, /#1A3C2E|#F5B400|backdrop-blur/);
+  assert.doesNotMatch(infoHub, /h-1 w-(16|20) .*rounded-full/);
+  // The UMak sub-tab keeps the university's navy through one scoped theme.
+  assert.match(infoHub, /data-theme=\{activeInfoTab === 'umak' \? 'umak' : undefined\}/);
+  const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+  assert.match(css, /\[data-theme="umak"\] \{[^}]*--color-forest: var\(--color-primary-green\)/);
+  // No multi-hundred-kilobyte originals: logos and the campus photograph are small hashed WebP files.
+  assert.doesNotMatch(infoHub, /ccis_logo\.jpg|Computer-Society\.png|SIC_logo\.jpg|UMak_Logo\.png|umak_bg\.jpg/);
+  for (const file of readdirSync(new URL('../public/images/about/', import.meta.url))) {
+    assert.match(file, /^[a-z-]+\.[0-9a-f]{8}\.webp$/, `${file} is a hashed WebP`);
+    const bytes = statSync(new URL(`../public/images/about/${file}`, import.meta.url)).size;
+    assert.ok(bytes <= 200 * 1024, `${file} stays under 200 KB`);
+  }
+});
+
+test('About page carries one dealt moment, loaded from the kit files only on that page', () => {
+  assert.equal((infoHub.match(/data-moment="/g) ?? []).length, 1);
+  assert.match(infoHub, /data-moment="photo-chapters"/);
+  assert.match(infoHub, /const MOMENTS_URL: string = '\/assets\/moments\/moments\.js'/);
+  for (const file of ['moments.js', 'lib.js', 'photo-chapters/moment.js', 'photo-chapters/moment.css']) {
+    statSync(new URL(`../public/assets/moments/${file}`, import.meta.url));
+  }
 });
 
 test('developer cards retain their modal and the modal uses a responsive photo-content split', () => {

@@ -7,11 +7,17 @@ export function Doodle({
   className = '',
   size = 34,
   rotate = 0,
+  tone = 'forest',
+  positioned = true,
 }: {
   icon: LucideIcon;
   className?: string;
   size?: number;
   rotate?: number;
+  /** forest on the cream ground, paper on a green band. */
+  tone?: 'forest' | 'paper';
+  /** False when a wrapper (FloatingDecor) places and moves it. */
+  positioned?: boolean;
 }) {
   return (
     <Icon
@@ -19,9 +25,113 @@ export function Doodle({
       focusable="false"
       size={size}
       strokeWidth={1.4}
-      className={`pointer-events-none absolute select-none text-forest/30 ${className}`}
+      className={`pointer-events-none select-none ${positioned ? 'absolute' : 'block'} ${tone === 'paper' ? 'text-paper/25' : 'text-forest/30'} ${className}`}
       style={{ transform: `rotate(${rotate}deg)` }}
     />
+  );
+}
+
+/**
+ * Real logos of tools CCIS students work with, for the floating chips. The files are the CC0
+ * "logos" set fetched once into public/icons/tools (credits in icons-credits.json there); width and
+ * height are each file's drawn box at a 40px height. Edit this list to change which tools float.
+ */
+export const TOOL_LOGOS = {
+  python: { file: 'python.svg', name: 'Python', w: 40, h: 40 },
+  java: { file: 'java.svg', name: 'Java', w: 30, h: 40 },
+  cplusplus: { file: 'c-plusplus.svg', name: 'C++', w: 36, h: 40 },
+  javascript: { file: 'javascript.svg', name: 'JavaScript', w: 40, h: 40 },
+  html: { file: 'html-5.svg', name: 'HTML5', w: 28, h: 40 },
+  mysql: { file: 'mysql.svg', name: 'MySQL', w: 40, h: 39 },
+  vscode: { file: 'visual-studio-code.svg', name: 'VS Code', w: 40, h: 40 },
+  github: { file: 'github.svg', name: 'GitHub', w: 40, h: 39 },
+  figma: { file: 'figma.svg', name: 'Figma', w: 27, h: 40 },
+  linux: { file: 'linux-tux.svg', name: 'Linux', w: 34, h: 40 },
+} as const;
+
+export type ToolId = keyof typeof TOOL_LOGOS;
+
+/** A white round chip that holds one real tool logo in its own colours. */
+export function ToolChip({ tool, size = 'md' }: { tool: ToolId; size?: 'sm' | 'md' }) {
+  const logo = TOOL_LOGOS[tool];
+  const glyph = size === 'sm' ? 20 : 24;
+  return (
+    <span className={`flex items-center justify-center rounded-full bg-card shadow-soft ring-1 ring-line ${size === 'sm' ? 'h-10 w-10' : 'h-12 w-12'}`}>
+      <img
+        src={`/icons/tools/${logo.file}`}
+        alt=""
+        width={Math.round((logo.w / logo.h) * glyph)}
+        height={glyph}
+        loading="lazy"
+        decoding="async"
+        draggable={false}
+      />
+    </span>
+  );
+}
+
+type FloatPlacement = {
+  /** Position utilities in percentages, e.g. "left-[6%] top-[12%]". */
+  className: string;
+  motion?: 'still' | 'bob' | 'float';
+  /** Animation delay, so neighbours never move in step. */
+  delay?: string;
+  /** Shown on phones too; most items wait for the sm breakpoint. At most two a section. */
+  phone?: boolean;
+  /**
+   * Wait for a wider screen. 'wide' (1400px) is for items in the side gutters: from there the
+   * margin beside the 80rem container is wide enough to hold a chip without touching content.
+   */
+  from?: 'md' | 'lg' | 'xl' | 'wide';
+};
+
+const SHOW_FROM = {
+  phone: 'block',
+  sm: 'hidden sm:block',
+  md: 'hidden md:block',
+  lg: 'hidden lg:block',
+  xl: 'hidden xl:block',
+  wide: 'hidden min-[1400px]:block',
+} as const;
+
+export type FloatItem = FloatPlacement &
+  (
+    | { kind: 'doodle'; icon: LucideIcon; size?: number; rotate?: number }
+    | { kind: 'logo'; tool: ToolId; size?: 'sm' | 'md' }
+  );
+
+/**
+ * The floating layer of a section: faint line doodles and white chips with real tool logos, in the
+ * gutters around the content. Decorative only: hidden from assistive technology and the pointer.
+ * The section must be `relative` (with `isolate` or `overflow-hidden`), and its content `relative`
+ * after this layer so it paints above it. Motion rests under reduced motion, while the splash is
+ * up, and when the visitor turns the moving effects off (index.css, .float-decor rules).
+ */
+export function FloatingDecor({ items, tone = 'forest' }: { items: readonly FloatItem[]; tone?: 'forest' | 'paper' }) {
+  return (
+    <div aria-hidden="true" className="float-decor pointer-events-none absolute inset-0 select-none overflow-hidden">
+      {items.map((item, index) => {
+        const motion = item.motion === 'still' ? '' : item.motion === 'float' ? 'animate-float' : 'animate-bob';
+        const style = {
+          animationDelay: item.motion === 'float' ? undefined : item.delay,
+          '--float-delay': item.delay ?? `${index * -1.3}s`,
+          '--float-dur': `${5.5 + (index % 3) * 0.9}s`,
+        } as React.CSSProperties;
+        return (
+          <span
+            key={index}
+            className={`absolute ${SHOW_FROM[item.from ?? (item.phone ? 'phone' : 'sm')]} ${motion} ${item.className}`}
+            style={style}
+          >
+            {item.kind === 'doodle' ? (
+              <Doodle icon={item.icon} size={item.size} rotate={item.rotate} tone={tone} positioned={false} />
+            ) : (
+              <ToolChip tool={item.tool} size={item.size} />
+            )}
+          </span>
+        );
+      })}
+    </div>
   );
 }
 
@@ -143,6 +253,37 @@ export function PillButton({
         <SkidArrow />
       </span>
     </button>
+  );
+}
+
+/** The same pill as PillButton, as a link to another site (opens in a new tab). */
+export function PillLink({
+  children,
+  href,
+  tone = 'forest',
+  className = '',
+}: {
+  children: React.ReactNode;
+  href: string;
+  tone?: PillTone;
+  className?: string;
+}) {
+  const t = PILL_TONES[tone];
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={`group inline-flex min-h-12 items-center gap-3 rounded-full py-1.5 pl-6 pr-1.5 text-[0.9375rem] font-bold shadow-soft outline-offset-4 transition-[background-color,color,transform,box-shadow] duration-300 ease-out hover:-translate-y-0.5 hover:shadow-lift active:translate-y-0 active:scale-[0.97] delay-[0ms] hover:delay-[180ms,180ms,0ms,0ms] focus-visible:delay-[180ms,180ms,0ms,0ms] motion-reduce:hover:delay-[0ms] ${t.body} ${className}`}
+    >
+      <span>{children}</span>
+      <span
+        aria-hidden="true"
+        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors duration-300 ease-out delay-[0ms] group-hover:delay-180 group-focus-visible:delay-180 motion-reduce:group-hover:delay-[0ms] ${t.disc}`}
+      >
+        <SkidArrow />
+      </span>
+    </a>
   );
 }
 

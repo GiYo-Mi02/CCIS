@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { Braces, Code2, Cpu, GraduationCap, Landmark, Orbit, Rocket, Satellite, Wifi, type LucideIcon } from 'lucide-react';
-import { CurlyArrow, Doodle, IconDisc, PillButton, Swash, TextLink } from './home/Decor';
+import { CurlyArrow, Doodle, FloatingDecor, IconDisc, PillButton, Swash, TextLink, type FloatItem } from './home/Decor';
 import { MomentFrame, MomentModal } from './home/HeroMoments';
 import { useHeroMoments } from './home/heroMomentsStore';
 import { SeasonalGreeting, SeasonalHeroDecor } from './seasonal/SeasonalLayer';
@@ -41,6 +41,13 @@ const FACTS = {
   founded: { icon: Landmark, value: 'Est. 1972', label: 'Public University of the City of Makati' },
 };
 
+const HERO_CHIPS: readonly FloatItem[] = [
+  { kind: 'logo', tool: 'python', className: 'left-[2.5%] top-[28%]', delay: '0.2s', from: 'wide' },
+  { kind: 'logo', tool: 'github', className: 'right-[2.5%] top-[40%]', delay: '1s', from: 'wide' },
+  { kind: 'logo', tool: 'javascript', size: 'sm', className: 'left-[2.5%] bottom-[14%]', delay: '1.6s', from: 'wide' },
+  { kind: 'logo', tool: 'vscode', size: 'sm', className: 'right-[9%] top-[17%]', delay: '0.7s', from: 'md' },
+];
+
 const COMPACT_TONES = ['sun', 'mint', 'leaf', 'sun'] as const;
 const COMPACT_ANGLES = [-2, 1.5, 1.5, -2];
 
@@ -70,6 +77,9 @@ export default function Hero({ onLearnMoreClick, onAnnouncementsClick }: HeroPro
       <Doodle icon={Cpu} size={34} rotate={10} className="left-[33%] top-[12%] hidden xl:block" />
       <Doodle icon={Rocket} size={36} rotate={24} className="right-[4%] bottom-[5%] hidden md:block" />
       <Doodle icon={Wifi} size={30} rotate={-20} className="left-[3%] top-[48%] hidden md:block" />
+
+      {/* Real tools of the trade, bobbing in the gutters (clear of the seasonal parol and snowman) */}
+      <FloatingDecor items={HERO_CHIPS} />
 
       <div
         className="relative mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-y-10 px-4 sm:px-6 lg:px-8 xl:grid-cols-[minmax(0,1fr)_minmax(0,36rem)_minmax(0,1fr)] xl:gap-x-8"

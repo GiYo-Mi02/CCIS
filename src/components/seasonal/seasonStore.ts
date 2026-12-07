@@ -108,13 +108,22 @@ function readEffectsOff(): boolean {
 let effectsOff: boolean | null = null;
 const effectsListeners = new Set<(off: boolean) => void>();
 
+/** Marks <html> so CSS can rest other decorative motion too (the floating icons, index.css). */
+function markEffectsOff(off: boolean) {
+  if (typeof document !== 'undefined') document.documentElement.toggleAttribute('data-effects-off', off);
+}
+
 const currentEffectsOff = (): boolean => {
-  if (effectsOff === null) effectsOff = typeof window !== 'undefined' && readEffectsOff();
+  if (effectsOff === null) {
+    effectsOff = typeof window !== 'undefined' && readEffectsOff();
+    markEffectsOff(effectsOff);
+  }
   return effectsOff;
 };
 
 function setEffectsOff(off: boolean) {
   effectsOff = off;
+  markEffectsOff(off);
   try {
     if (off) window.localStorage.setItem(EFFECTS_OFF_KEY, '1');
     else window.localStorage.removeItem(EFFECTS_OFF_KEY);
