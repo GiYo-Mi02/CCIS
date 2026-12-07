@@ -73,6 +73,7 @@ try {
     'profile_least_privilege.sql',
     'profile_role_management.sql',
     'gallery_rls.sql',
+    'consolidated_policies_rls.sql',
     'home_hero_moments_rls.sql',
     'site_season_settings_rls.sql',
     'students_showcase_rls.sql',

@@ -137,6 +137,55 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN
     RESET ROLE;
   END;
+
+  -- The view runs with the caller's rights (Supabase lint: no SECURITY DEFINER views).
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_class
+    WHERE oid = 'public.events_with_slots'::regclass AND 'security_invoker=true' = ANY (reloptions)
+  ) THEN
+    RAISE EXCEPTION 'events_with_slots must be a security_invoker view';
+  END IF;
+
+  -- The counts follow every change: un-cancelling, cancelling, moving and deleting registrations.
+  UPDATE public.event_registrations SET status = 'confirmed' WHERE event_id = v_event AND status = 'cancelled';
+  SET LOCAL ROLE anon;
+  SELECT registered_count, slots_left INTO v_registered, v_slots FROM public.events_with_slots WHERE id = v_event;
+  RESET ROLE;
+  IF v_registered IS DISTINCT FROM 3 OR v_slots IS DISTINCT FROM 2 THEN
+    RAISE EXCEPTION 'un-cancelling was not counted: registered=%, slots_left=%', v_registered, v_slots;
+  END IF;
+  UPDATE public.event_registrations SET status = 'cancelled' WHERE event_id = v_event AND status = 'pending';
+  DELETE FROM public.event_registrations WHERE id = (
+    SELECT id FROM public.event_registrations WHERE event_id = v_event AND status = 'confirmed' LIMIT 1
+  );
+  SET LOCAL ROLE authenticated;
+  SELECT registered_count, slots_left INTO v_registered, v_slots FROM public.events_with_slots WHERE id = v_event;
+  RESET ROLE;
+  IF v_registered IS DISTINCT FROM 1 OR v_slots IS DISTINCT FROM 4 THEN
+    RAISE EXCEPTION 'cancelling and deleting were not counted: registered=%, slots_left=%', v_registered, v_slots;
+  END IF;
+  IF (SELECT active_count FROM public.event_registration_counts WHERE event_id = v_event) IS DISTINCT FROM (
+    SELECT count(*)::integer FROM public.event_registrations WHERE event_id = v_event AND status <> 'cancelled'
+  ) THEN
+    RAISE EXCEPTION 'event_registration_counts drifted from the registrations';
+  END IF;
+
+  -- Visitors may read the counts but never change them.
+  SET LOCAL ROLE anon;
+  BEGIN
+    UPDATE public.event_registration_counts SET active_count = 0 WHERE event_id = v_event;
+    RESET ROLE;
+    RAISE EXCEPTION 'anon could change event_registration_counts';
+  EXCEPTION WHEN insufficient_privilege THEN
+    RESET ROLE;
+  END;
+
+  -- Deleting the event removes its count row (foreign-key cascades need normal mode).
+  SET LOCAL session_replication_role = origin;
+  DELETE FROM public.events WHERE id = v_event;
+  IF EXISTS (SELECT 1 FROM public.event_registration_counts WHERE event_id = v_event) THEN
+    RAISE EXCEPTION 'a deleted event kept its count row';
+  END IF;
 END;
 $event_capacity$;
 

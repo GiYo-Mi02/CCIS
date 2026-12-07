@@ -49,7 +49,7 @@ begin
   if not exists (
     select 1 from pg_policies
     where schemaname = 'public' and tablename = 'media_assets'
-      and policyname = 'media_assets_creator_delete'
+      and policyname = 'media_assets_creator_or_head_delete'
       and cmd = 'DELETE'
       and roles = array['authenticated']::name[]
       and qual like '%created_by = ( SELECT auth.uid()%'

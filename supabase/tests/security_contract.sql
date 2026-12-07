@@ -7,7 +7,7 @@ BEGIN
   SELECT string_agg(table_name, ', ' ORDER BY table_name) INTO v_missing
   FROM (VALUES
     ('profiles'), ('committees'), ('committee_subteams'), ('officers'), ('faqs'), ('announcements'),
-    ('events'), ('event_registrations'), ('email_queue'), ('theme_settings'),
+    ('events'), ('event_registrations'), ('event_registration_counts'), ('email_queue'), ('theme_settings'),
     ('conversations'), ('messages'), ('concerns'), ('concern_replies'),
     ('gallery_items'), ('photobooth_gallery'), ('patch_videos'), ('ip_bans'),
     ('showcase_posts'), ('showcase_media'), ('showcase_likes'), ('showcase_notification_reads'),
@@ -106,6 +106,38 @@ BEGIN
 
   IF v_unlisted IS NOT NULL THEN
     RAISE EXCEPTION 'Authenticated SECURITY DEFINER functions missing from the allowlist: %', v_unlisted;
+  END IF;
+END;
+$$;
+
+-- Supabase lint "Multiple Permissive Policies": at most one permissive policy per table, role
+-- and action (an ALL policy counts for every action). Duplicates cost time on every query.
+DO $$
+DECLARE v_duplicates TEXT;
+BEGIN
+  SELECT string_agg(entry, '; ' ORDER BY entry) INTO v_duplicates
+  FROM (
+    SELECT p.tablename || ' ' || r.role || ' ' || c.cmd || ': ' || string_agg(p.policyname, ', ' ORDER BY p.policyname) AS entry
+    FROM pg_policies AS p
+    CROSS JOIN LATERAL unnest(p.roles) AS r(role)
+    CROSS JOIN LATERAL unnest(CASE WHEN p.cmd = 'ALL' THEN ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE'] ELSE ARRAY[p.cmd] END) AS c(cmd)
+    WHERE p.schemaname = 'public' AND p.permissive = 'PERMISSIVE'
+    GROUP BY p.tablename, r.role, c.cmd
+    HAVING count(*) > 1
+  ) AS duplicates;
+  IF v_duplicates IS NOT NULL THEN
+    RAISE EXCEPTION 'Multiple permissive policies for one role and action: %', v_duplicates;
+  END IF;
+
+  -- Supabase lint "Public Can Execute SECURITY DEFINER Function": none in public for visitors.
+  SELECT string_agg(procedure.oid::regprocedure::TEXT, ', ') INTO v_duplicates
+  FROM pg_proc AS procedure
+  JOIN pg_namespace AS namespace ON namespace.oid = procedure.pronamespace
+  WHERE namespace.nspname = 'public'
+    AND procedure.prosecdef
+    AND has_function_privilege('anon', procedure.oid, 'EXECUTE');
+  IF v_duplicates IS NOT NULL THEN
+    RAISE EXCEPTION 'SECURITY DEFINER functions callable by anon: %', v_duplicates;
   END IF;
 END;
 $$;
