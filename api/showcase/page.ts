@@ -7,12 +7,8 @@ import {
 import { isShowcasePostId } from '../../src/lib/showcase/share.ts';
 
 /**
- * /showcase/<id> with link-preview tags (development only until the showcase is released).
- *
- * Wiring it up in production needs, with the owner's approval, a vercel.json rewrite
- *   { "source": "/showcase/:id", "destination": "/api/showcase/page?id=:id" }
- * plus { "source": "/showcase", "destination": "/" }, and SHOWCASE_SITE_URL set to the site's
- * public address. Off (404) unless SHOWCASE_ENABLED=true.
+ * /showcase/<id> with link-preview tags. vercel.json rewrites /showcase/:id here and /showcase to
+ * the app; SHOWCASE_SITE_URL is the site's public address. Off (404) unless SHOWCASE_ENABLED=true.
  */
 
 function siteOrigin(env: NodeJS.ProcessEnv): string | null {
