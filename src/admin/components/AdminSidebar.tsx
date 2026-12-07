@@ -1,8 +1,9 @@
 import React from 'react';
 import {
   LayoutDashboard, Megaphone, ClipboardList,
-  Users, CalendarDays, Settings, ArrowLeft, ChevronLeft, ChevronRight, MessageSquare, Scan, UserCog, HelpCircle, UserCheck, Images
+  Users, CalendarDays, Settings, ArrowLeft, ChevronLeft, ChevronRight, MessageSquare, Scan, UserCog, HelpCircle, UserCheck, Images, Lightbulb
 } from 'lucide-react';
+import { SHOWCASE_ENABLED } from '../../lib/features';
 import { useAdmin } from '../AdminContext';
 import { AdminSection, canAccessAdminSection } from '../roleAccess';
 import { useRolePreview } from '../../context/RolePreviewContext';
@@ -19,6 +20,8 @@ const NAV_ITEMS: { id: AdminSection; label: string; icon: typeof LayoutDashboard
   { id: 'calendar', label: 'Event Calendar', icon: CalendarDays },
   { id: 'faqs', label: 'FAQ Manager', icon: HelpCircle },
   { id: 'hero', label: 'Home Hero Moments', icon: Images },
+  // Students Showcase is development only (VITE_ENABLE_SHOWCASE).
+  ...(SHOWCASE_ENABLED ? [{ id: 'showcase' as const, label: 'Showcase Review', icon: Lightbulb }] : []),
   { id: 'settings', label: 'Settings & Roles', icon: Settings },
 ];
 

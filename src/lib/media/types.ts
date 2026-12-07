@@ -1,4 +1,4 @@
-export type MediaCategory = 'officer' | 'gallery' | 'banner' | 'patch' | 'document-thumbnail';
+export type MediaCategory = 'officer' | 'gallery' | 'banner' | 'patch' | 'document-thumbnail' | 'showcase';
 
 export interface MediaVariant {
   label: 'main' | 'thumbnail' | 'card' | 'mobile';

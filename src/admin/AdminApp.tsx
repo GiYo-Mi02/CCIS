@@ -7,6 +7,7 @@ import ToastContainer from './components/Toast';
 import { useAuth } from '../context/AuthContext';
 import { useRolePreview } from '../context/RolePreviewContext';
 import { canAccessAdminSection } from './roleAccess';
+import { SHOWCASE_ENABLED } from '../lib/features';
 
 const Dashboard = lazy(() => import('./sections/Dashboard'));
 const AnnouncementsManager = lazy(() => import('./sections/AnnouncementsManager'));
@@ -20,6 +21,8 @@ const UserManager = lazy(() => import('./sections/UserManager'));
 const FaqManager = lazy(() => import('./sections/FaqManager'));
 const HeroMomentsManager = lazy(() => import('./sections/HeroMomentsManager'));
 const VerificationManager = lazy(() => import('./sections/VerificationManager'));
+// Students Showcase is development only: without the flag this import is left out of the build.
+const ShowcaseReview = SHOWCASE_ENABLED ? lazy(() => import('./sections/ShowcaseReview')) : null;
 
 interface AdminAppProps {
   onExitAdmin: () => void;
@@ -89,6 +92,7 @@ function AdminAppInner({ onExitAdmin }: AdminAppProps) {
       case 'verification': return <VerificationManager />;
       case 'faqs': return <FaqManager />;
       case 'hero': return <HeroMomentsManager />;
+      case 'showcase': return ShowcaseReview ? <ShowcaseReview /> : <Dashboard />;
       default: return <Dashboard />;
     }
   };

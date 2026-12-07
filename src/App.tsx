@@ -19,6 +19,8 @@ const GalleryPage = lazy(() => import('./pages/GalleryPage'));
 const PatchPage = lazy(() => import('./pages/PatchPage'));
 const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
+// Students Showcase is development only: without VITE_ENABLE_SHOWCASE this import is left out of the build.
+const ShowcasePage = SHOWCASE_ENABLED ? lazy(() => import('./pages/ShowcasePage')) : null;
 const InfoHub = lazy(() => import('./components/InfoHub'));
 const Announcements = lazy(() => import('./components/Announcements'));
 const PublicEventCalendar = lazy(() => import('./components/PublicEventCalendar'));
@@ -34,13 +36,26 @@ import { ROLE_LABELS, type UserRole } from './types/database';
 import SubscriptionPreferenceModal from './components/SubscriptionPreferenceModal';
 import SupportWidget from './components/SupportWidget';
 import { SeasonalOverlay } from './components/seasonal/SeasonalLayer';
+import { parseShowcasePath, SHOWCASE_ENABLED } from './lib/features';
+
+/** The tab a linkable path opens. /showcase links exist only in development builds. */
+function tabFromPath(pathname: string): string {
+  if (pathname === '/privacy') return 'privacy';
+  if (SHOWCASE_ENABLED && parseShowcasePath(pathname)) return 'showcase';
+  return 'home';
+}
+
+function showcasePostFromPath(pathname: string): string | null {
+  return SHOWCASE_ENABLED ? parseShowcasePath(pathname)?.post ?? null : null;
+}
 
 interface AppProps {
   onAdminSwitch?: () => void;
 }
 
 export default function App({ onAdminSwitch }: AppProps) {
-  const [activeTab, setActiveTab] = useState<string>(() => window.location.pathname === '/privacy' ? 'privacy' : 'home');
+  const [activeTab, setActiveTab] = useState<string>(() => tabFromPath(window.location.pathname));
+  const [showcasePostId, setShowcasePostId] = useState<string | null>(() => showcasePostFromPath(window.location.pathname));
   const [infoSubTab, setInfoSubTab] = useState<'umak' | 'college' | 'org'>('umak');
   const [preselectedEventId, setPreselectedEventId] = useState<string | null>(null);
   const { user, profile, setEmailPreferences, isPending, isUnverified, isAdmin, loading } = useAuth();
@@ -48,12 +63,16 @@ export default function App({ onAdminSwitch }: AppProps) {
 
   const isUmakTheme = activeTab === 'info' && infoSubTab === 'umak';
 
-  // Privacy is a linkable public page; other legacy views remain tab-based.
+  // Privacy (and, in development, the showcase) are linkable pages; other views remain tab-based.
   useEffect(() => {
-    if (!['/', '', '/privacy'].includes(window.location.pathname)) {
+    const path = window.location.pathname;
+    if (!['/', '', '/privacy'].includes(path) && tabFromPath(path) !== 'showcase') {
       window.history.replaceState(null, '', '/');
     }
-    const handlePopState = () => setActiveTab(window.location.pathname === '/privacy' ? 'privacy' : 'home');
+    const handlePopState = () => {
+      setActiveTab(tabFromPath(window.location.pathname));
+      setShowcasePostId(showcasePostFromPath(window.location.pathname));
+    };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
@@ -98,7 +117,8 @@ export default function App({ onAdminSwitch }: AppProps) {
       return;
     }
     setActiveTab(tab);
-    const targetPath = tab === 'privacy' ? '/privacy' : '/';
+    if (SHOWCASE_ENABLED) setShowcasePostId(null);
+    const targetPath = tab === 'privacy' ? '/privacy' : SHOWCASE_ENABLED && tab === 'showcase' ? '/showcase' : '/';
     if (window.location.pathname !== targetPath) {
       window.history.pushState(null, '', targetPath);
     }
@@ -311,6 +331,12 @@ export default function App({ onAdminSwitch }: AppProps) {
           {activeTab === 'gallery' && (
             <div>
               <GalleryPage isAdmin={isAdmin && canManagePublicPage(effectiveRole, 'gallery')} />
+            </div>
+          )}
+
+          {ShowcasePage && activeTab === 'showcase' && (
+            <div>
+              <ShowcasePage onNavigate={handleNavigate} initialPostId={showcasePostId} />
             </div>
           )}
 

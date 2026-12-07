@@ -77,11 +77,33 @@ CREATE TABLE storage.objects (
 
 ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
 
-CREATE TABLE vault.decrypted_secrets (
-  name TEXT PRIMARY KEY,
-  decrypted_secret TEXT,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+-- Same shape as Supabase Vault (a secrets table, a decrypted view, create_secret),
+-- without encryption: this file only ever runs against a throwaway local cluster.
+CREATE TABLE vault.secrets (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT UNIQUE,
+  description TEXT NOT NULL DEFAULT '',
+  secret TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+CREATE VIEW vault.decrypted_secrets AS
+SELECT id, name, description, secret, secret AS decrypted_secret, created_at, updated_at
+FROM vault.secrets;
+
+CREATE FUNCTION vault.create_secret(
+  new_secret TEXT,
+  new_name TEXT DEFAULT NULL,
+  new_description TEXT DEFAULT ''
+)
+RETURNS UUID
+LANGUAGE sql
+AS $$
+  INSERT INTO vault.secrets (secret, name, description)
+  VALUES (new_secret, new_name, new_description)
+  RETURNING id;
+$$;
 
 CREATE TABLE net._http_response (
   id BIGINT PRIMARY KEY,

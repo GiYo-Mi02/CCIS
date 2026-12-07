@@ -32,6 +32,7 @@ const sectionToPathMap: Record<string, string> = {
   users: '/admin/users',
   verification: '/admin/verification',
   faqs: '/admin/faqs',
+  showcase: '/admin/showcase',
 };
 
 const pathToSectionMap: Record<string, string> = {
@@ -51,6 +52,7 @@ const pathToSectionMap: Record<string, string> = {
   '/admin/users': 'users',
   '/admin/verification': 'verification',
   '/admin/faqs': 'faqs',
+  '/admin/showcase': 'showcase',
 };
 
 function getInitialSection() {

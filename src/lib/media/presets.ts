@@ -51,4 +51,18 @@ export const MEDIA_PRESETS: Record<MediaCategory, MediaPreset> = {
     hardMaxBytes: 200 * 1024,
     initialQuality: 0.78,
   },
+  // Students Showcase photos (stored in Cloudflare R2). The small version is what the feed shows;
+  // the full one loads only when a post is opened. The hard limits match the showcase_media checks.
+  showcase: {
+    maxLongEdge: 1600,
+    targetMaxBytes: 250 * 1024,
+    hardMaxBytes: 450 * 1024,
+    initialQuality: 0.8,
+    thumbnail: {
+      maxLongEdge: 480,
+      targetMaxBytes: 35 * 1024,
+      hardMaxBytes: 120 * 1024,
+      initialQuality: 0.74,
+    },
+  },
 };

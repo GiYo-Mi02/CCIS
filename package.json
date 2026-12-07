@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "node dev.js",
+    "dev:showcase": "vite --mode showcase-dev --port=3000 --strictPort",
     "build": "vite build",
     "check:bundle": "node scripts/check-bundle-size.mjs",
     "preview": "vite preview",
@@ -20,6 +21,7 @@
     "test:gallery-rls": "psql \"$SUPABASE_DB_URL\" --set ON_ERROR_STOP=1 --file supabase/tests/gallery_rls.sql",
     "test:home-hero-moments-rls": "psql \"$SUPABASE_DB_URL\" --set ON_ERROR_STOP=1 --file supabase/tests/home_hero_moments_rls.sql",
     "test:site-season-rls": "psql \"$SUPABASE_DB_URL\" --set ON_ERROR_STOP=1 --file supabase/tests/site_season_settings_rls.sql",
+    "test:showcase-rls": "psql \"$SUPABASE_DB_URL\" --set ON_ERROR_STOP=1 --file supabase/tests/students_showcase_rls.sql",
     "test:branded-email": "psql \"$SUPABASE_DB_URL\" --set ON_ERROR_STOP=1 --file supabase/tests/branded_email_templates.sql",
     "test:messages-rls": "psql \"$SUPABASE_DB_URL\" --set ON_ERROR_STOP=1 --file supabase/tests/messages_rls.sql",
     "test:attendance-rpc": "psql \"$SUPABASE_DB_URL\" --set ON_ERROR_STOP=1 --file supabase/tests/attendance_rpc.sql",
@@ -34,7 +36,7 @@
     "test:scaling-performance": "psql \"$SUPABASE_DB_URL\" --set ON_ERROR_STOP=1 --file supabase/tests/scaling_performance.sql",
     "test:live-schema-parity": "psql \"$SUPABASE_DB_URL\" --set ON_ERROR_STOP=1 --file supabase/tests/live_schema_parity.sql",
     "test:db:local-postgres": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-db-local-postgres.ps1",
-    "test:db": "npm run test:security-contract && npm run test:public-content-rls && npm run test:profile-least-privilege && npm run test:profile-role-management && npm run test:gallery-rls && npm run test:home-hero-moments-rls && npm run test:site-season-rls && npm run test:messages-rls && npm run test:attendance-rpc && npm run test:email-queue-recovery && npm run test:registration-checkin-rpc && npm run test:email-worker-outcomes && npm run test:branded-email && npm run test:client-error-events && npm run test:scaling-performance && npm run test:live-schema-parity",
+    "test:db": "npm run test:security-contract && npm run test:public-content-rls && npm run test:profile-least-privilege && npm run test:profile-role-management && npm run test:gallery-rls && npm run test:home-hero-moments-rls && npm run test:site-season-rls && npm run test:showcase-rls && npm run test:messages-rls && npm run test:attendance-rpc && npm run test:email-queue-recovery && npm run test:registration-checkin-rpc && npm run test:email-worker-outcomes && npm run test:branded-email && npm run test:client-error-events && npm run test:scaling-performance && npm run test:live-schema-parity",
     "test:all": "npm run lint && npm run test && npm run build && npm run check:bundle",
     "validate": "npm run test:all && npm run lint:edge",
     "doctor": "npx react-doctor@latest"
@@ -42,7 +44,9 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.108.2",
     "@tailwindcss/vite": "^4.1.14",
+    "@tanstack/react-query": "5.108.6",
     "@vitejs/plugin-react": "^5.0.4",
+    "aws4fetch": "1.0.20",
     "gsap": "^3.15.0",
     "html2canvas-pro": "^2.0.4",
     "html5-qrcode": "^2.3.8",

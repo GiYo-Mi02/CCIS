@@ -7,7 +7,7 @@ import type { UserRole } from '../src/types/database';
 const allowedSections: Record<UserRole, string[]> = {
   student: [],
   devcom_head: [...ADMIN_SECTIONS],
-  officer: ['dashboard', 'messages'],
+  officer: ['dashboard', 'messages', 'showcase'],
   comm_content: ['dashboard', 'announcements', 'calendar', 'faqs', 'hero'],
   comm_registration: ['dashboard', 'registration', 'scanner', 'verification'],
   comm_photobooth: ['dashboard'],

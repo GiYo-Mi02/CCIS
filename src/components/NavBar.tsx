@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
 import SeasonEffectsToggle from './seasonal/SeasonEffectsToggle';
 import { SeasonalGarland } from './seasonal/SeasonalLayer';
+import { SHOWCASE_ENABLED } from '../lib/features';
 
 interface NavBarProps {
   activeTab: string;
@@ -17,6 +18,8 @@ const navItems = [
   { id: 'announcements', label: 'Announcements' },
   { id: 'registration', label: 'Our Events' },
   { id: 'gallery', label: 'Gallery' },
+  // Students Showcase is development only (VITE_ENABLE_SHOWCASE).
+  ...(SHOWCASE_ENABLED ? [{ id: 'showcase', label: 'Students Showcase' }] : []),
   { id: 'patch', label: 'Patch' },
 ];
 
