@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { supabase } from '../lib/supabase';
+import { useAuth } from '../context/AuthContext';
 import { Announcement } from '../types/database';
 import { Search, Calendar, User, ArrowRight, Tag, X, Megaphone, Star } from 'lucide-react';
 import { AnnouncementsSkeleton } from './common/Skeleton';
@@ -36,7 +37,13 @@ export default function Announcements({ previewMode = false, onViewAllClick }: A
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<string>('all');
 
+  const { user, loading: authLoading } = useAuth();
+  const signedIn = Boolean(user);
+  // Until the stored session is read, a returning student still looks signed out.
+  const sessionPending = authLoading && !user;
+
   useEffect(() => {
+    if (sessionPending) return;
     let cancelled = false;
 
     const fetchAnnouncements = async () => {
@@ -44,7 +51,9 @@ export default function Announcements({ previewMode = false, onViewAllClick }: A
       // Query published announcements
       let query = supabase
         .from('announcements')
-        .select('*, profiles(full_name)')
+        // Signed-out visitors may not read profiles, and asking for the author's name would
+        // reject the whole request. Their cards show "CCIS Administrator" instead.
+        .select(signedIn ? '*, profiles(full_name)' : '*')
         .eq('status', 'published')
         .order('pinned', { ascending: false })
         .order('published_at', { ascending: false });
@@ -74,7 +83,7 @@ export default function Announcements({ previewMode = false, onViewAllClick }: A
     return () => {
       cancelled = true;
     };
-  }, [previewMode]);
+  }, [previewMode, sessionPending, signedIn]);
 
   // Filter logic
   const filtered = announcements.filter(ann => {
@@ -222,7 +231,7 @@ export default function Announcements({ previewMode = false, onViewAllClick }: A
         
         {/* Hub Header banner */}
         <div className="text-center mb-12">
-          <span className="font-mono text-xs uppercase tracking-[0.2em] text-[#5E6E64] font-bold">CCIS SC Announcemet Page</span>
+          <span className="font-mono text-xs uppercase tracking-[0.2em] text-[#5E6E64] font-bold">CCIS SC Announcement Page</span>
           <h1 className="font-black text-4xl md:text-5xl text-[#1A3C2E] tracking-tight mt-2">Bulletin Board</h1>
           <p className="text-stone-600 max-w-xl mx-auto mt-4 text-sm md:text-base">
             Keep track of official news, academic deadlines, council innovation challenge updates, sportsfest volunteers, and general student advisories.

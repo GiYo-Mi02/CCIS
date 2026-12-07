@@ -74,6 +74,7 @@ try {
     'profile_role_management.sql',
     'gallery_rls.sql',
     'home_hero_moments_rls.sql',
+    'site_season_settings_rls.sql',
     'messages_rls.sql',
     'attendance_rpc.sql',
     'email_queue_recovery.sql',

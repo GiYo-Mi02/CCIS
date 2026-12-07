@@ -3,6 +3,7 @@ import { Braces, Code2, Cpu, GraduationCap, Landmark, Orbit, Rocket, Satellite, 
 import { CurlyArrow, Doodle, IconDisc, PillButton, Swash, TextLink } from './home/Decor';
 import { MomentFrame, MomentModal } from './home/HeroMoments';
 import { useHeroMoments } from './home/heroMomentsStore';
+import { SeasonalGreeting, SeasonalHeroDecor } from './seasonal/SeasonalLayer';
 
 interface HeroProps {
   onLearnMoreClick: () => void;
@@ -59,6 +60,9 @@ export default function Hero({ onLearnMoreClick, onAnnouncementsClick }: HeroPro
       id="hero-section"
       style={{ minHeight: 'clamp(36rem, calc(100svh - 4rem), 56rem)' }}
     >
+      {/* Seasonal moment (snowman, parol, Santa's sleigh at Christmas), behind everything else */}
+      <SeasonalHeroDecor />
+
       {/* Line doodles on the ground */}
       <Doodle icon={Braces} size={40} rotate={-14} className="left-[6%] top-[9%] hidden sm:block" />
       <Doodle icon={Satellite} size={40} rotate={18} className="right-[7%] top-[8%] hidden sm:block" />
@@ -73,6 +77,7 @@ export default function Hero({ onLearnMoreClick, onAnnouncementsClick }: HeroPro
       >
         {/* Words and actions */}
         <div className="flex flex-col items-center text-center xl:col-start-2 xl:row-start-1">
+          <SeasonalGreeting className="animate-rise mb-5" />
           <h1
             className="animate-rise font-display font-bold leading-[0.98] tracking-[-0.02em] text-ink"
             style={{ fontSize: 'clamp(3rem, 6.4vw, 5.75rem)' }}

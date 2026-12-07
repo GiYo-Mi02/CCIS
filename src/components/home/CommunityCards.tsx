@@ -20,6 +20,14 @@ const ORG_SPOTS = [
   'left-[66%] top-[34%] h-28 w-28 sm:h-32 sm:w-32',
 ];
 
+// Each bubble floats on its own timing so they drift out of step. The negative delay starts each
+// one part-way through its motion, so none of them sit still on first sight.
+const floatStyle = (index: number): React.CSSProperties => ({
+  ['--float-dur' as string]: `${4.2 + ((index * 0.9) % 2)}s`,
+  ['--float-delay' as string]: `${-index * 0.7}s`,
+  ['--float-y' as string]: `${-(6 + ((index * 3) % 5))}px`,
+});
+
 /** Two light cards: the council's officers, and the student organizations of the college. */
 export default function CommunityCards({ onOpenOrgs }: CommunityCardsProps) {
   return (
@@ -43,7 +51,8 @@ export default function CommunityCards({ onOpenOrgs }: CommunityCardsProps) {
               {HOME_MEDIA.council.map((src, index) => (
                 <span
                   key={src}
-                  className={`absolute overflow-hidden rounded-full border-4 border-card bg-card shadow-soft ${COUNCIL_SPOTS[index]}`}
+                  className={`animate-float absolute overflow-hidden rounded-full border-4 border-card bg-card shadow-soft ${COUNCIL_SPOTS[index]}`}
+                  style={floatStyle(index)}
                 >
                   <img src={src} alt="" width={240} height={240} loading="lazy" decoding="async" className="h-full w-full object-cover" />
                 </span>
@@ -64,7 +73,8 @@ export default function CommunityCards({ onOpenOrgs }: CommunityCardsProps) {
               {HOME_MEDIA.orgs.map((org, index) => (
                 <li
                   key={org.src}
-                  className={`absolute flex items-center justify-center rounded-full bg-card p-3 shadow-soft ${ORG_SPOTS[index]}`}
+                  className={`animate-float absolute flex items-center justify-center rounded-full bg-card p-3 shadow-soft ${ORG_SPOTS[index]}`}
+                  style={floatStyle(index + COUNCIL_SPOTS.length)}
                 >
                   <img src={org.src} alt={org.name} width={192} height={192} loading="lazy" decoding="async" className="h-full w-full rounded-full object-contain" />
                 </li>

@@ -9,7 +9,7 @@ import { Client } from 'pg';
 import sharp from 'sharp';
 
 const CACHE_CONTROL = '31536000, immutable';
-const SUPPORTED_BUCKETS = new Set(['gallery-images', 'banners', 'patch-thumbnails', 'bukas-kaban-reports']);
+const SUPPORTED_BUCKETS = new Set(['gallery-images', 'banners', 'patch-thumbnails']);
 
 type Category = 'officer' | 'gallery' | 'banner' | 'patch' | 'document-thumbnail';
 
@@ -77,7 +77,6 @@ function parseArgs(argv: string[]): CliOptions {
 function inferCategory(bucket: string, path: string): Category {
   if (bucket === 'patch-thumbnails') return 'patch';
   if (bucket === 'banners') return 'banner';
-  if (bucket === 'bukas-kaban-reports') return 'document-thumbnail';
   if (/(^|\/)officers(\/|$)/i.test(path)) return 'officer';
   return 'gallery';
 }
@@ -178,7 +177,6 @@ async function updateReferences(
     ['announcements.banner_url', 'update public.announcements set banner_url = $2 where banner_url = $1', mainUrl],
     ['events.banner_url', 'update public.events set banner_url = $2 where banner_url = $1', mainUrl],
     ['patch_videos.thumbnail_url', 'update public.patch_videos set thumbnail_url = $2 where thumbnail_url = $1', mainUrl],
-    ['transparency_reports.thumbnail_url', 'update public.transparency_reports set thumbnail_url = $2 where thumbnail_url = $1', mainUrl],
   ] as const;
   const updated: Record<string, number> = {};
   await db.query('begin');

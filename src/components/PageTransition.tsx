@@ -15,7 +15,6 @@ const PAGE_ORDER = [
   'announcements',
   'registration',
   'gallery',
-  'transparency',
   'patch',
   'messages',
   'account',

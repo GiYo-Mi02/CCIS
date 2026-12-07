@@ -2,6 +2,8 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Menu, X, LogOut, User, Shield, MessageSquare } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../lib/supabase';
+import SeasonEffectsToggle from './seasonal/SeasonEffectsToggle';
+import { SeasonalGarland } from './seasonal/SeasonalLayer';
 
 interface NavBarProps {
   activeTab: string;
@@ -15,7 +17,6 @@ const navItems = [
   { id: 'announcements', label: 'Announcements' },
   { id: 'registration', label: 'Our Events' },
   { id: 'gallery', label: 'Gallery' },
-  { id: 'transparency', label: 'Bukas Kaban' },
   { id: 'patch', label: 'Patch' },
 ];
 
@@ -186,112 +187,116 @@ export default function NavBar({ activeTab, setActiveTab, isUmakTheme = false }:
             ))}
           </div>
 
-          {/* Account */}
-          <div className="hidden items-center xl:flex">
-            {!loading && user && profile ? (
-              <div className="relative" ref={userMenuRef}>
-                <button
-                  onClick={() => setUserMenuOpen(!userMenuOpen)}
-                  aria-expanded={userMenuOpen}
-                  aria-haspopup="menu"
-                  aria-label="Open account menu"
-                  className={`relative flex items-center gap-2 rounded-full border py-1 pl-1 pr-3 transition-colors ${tone.chip}`}
-                  id="nav-user-menu-toggle"
-                >
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-sun">
-                    {profile.avatar_url ? (
-                      <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
-                    ) : (
-                      <span className="text-sm font-bold text-forest-deep">
-                        {(profile.full_name || 'U')[0].toUpperCase()}
-                      </span>
-                    )}
-                  </div>
-                  <span className={`max-w-25 truncate text-xs font-semibold ${tone.text}`}>
-                    {profile.full_name?.split(' ')[0] || 'Account'}
-                  </span>
-                  {hasUnread && (
-                    <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-paper bg-rose-500" />
-                  )}
-                </button>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <SeasonEffectsToggle className={`hidden sm:flex ${tone.toggle}`} />
 
-                {userMenuOpen && (
-                  <div className="animate-fade-in absolute right-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-3xl bg-card p-1.5 shadow-lift ring-1 ring-line" role="menu">
-                    <div className="px-3.5 py-3">
-                      <p className="truncate text-sm font-bold text-ink">{profile.full_name}</p>
-                      <p className="truncate font-mono text-[0.6875rem] text-ink-soft">{profile.email}</p>
-                    </div>
-                    <div className="border-t border-line pt-1">
-                      <button
-                        onClick={() => { setUserMenuOpen(false); handleNavClick('account'); }}
-                        className="flex w-full items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-mint hover:text-forest"
-                        role="menuitem"
-                      >
-                        <User size={15} /> My Account
-                      </button>
-                      <button
-                        onClick={() => {
-                          setUserMenuOpen(false);
-                          handleNavClick('messages');
-                        }}
-                        className="flex w-full items-center justify-between rounded-2xl px-3.5 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-mint hover:text-forest"
-                        role="menuitem"
-                      >
-                        <span className="flex items-center gap-2.5">
-                          <MessageSquare size={15} /> Message Support
+            {/* Account */}
+            <div className="hidden items-center xl:flex">
+              {!loading && user && profile ? (
+                <div className="relative" ref={userMenuRef}>
+                  <button
+                    onClick={() => setUserMenuOpen(!userMenuOpen)}
+                    aria-expanded={userMenuOpen}
+                    aria-haspopup="menu"
+                    aria-label="Open account menu"
+                    className={`relative flex items-center gap-2 rounded-full border py-1 pl-1 pr-3 transition-colors ${tone.chip}`}
+                    id="nav-user-menu-toggle"
+                  >
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-sun">
+                      {profile.avatar_url ? (
+                        <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" referrerPolicy="no-referrer" />
+                      ) : (
+                        <span className="text-sm font-bold text-forest-deep">
+                          {(profile.full_name || 'U')[0].toUpperCase()}
                         </span>
-                        {hasUnread && (
-                          <span className="h-2 w-2 rounded-full bg-rose-500" />
-                        )}
-                      </button>
-                      {isAdmin && (
-                        <button
-                          onClick={() => { setUserMenuOpen(false); handleNavClick('admin'); }}
-                          className="flex w-full items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-sm font-semibold text-forest transition-colors hover:bg-sun-soft"
-                          role="menuitem"
-                        >
-                          <Shield size={15} /> Admin Panel
-                        </button>
                       )}
-                      <div className="mt-1 border-t border-line pt-1">
+                    </div>
+                    <span className={`max-w-25 truncate text-xs font-semibold ${tone.text}`}>
+                      {profile.full_name?.split(' ')[0] || 'Account'}
+                    </span>
+                    {hasUnread && (
+                      <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-paper bg-rose-500" />
+                    )}
+                  </button>
+
+                  {userMenuOpen && (
+                    <div className="animate-fade-in absolute right-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-3xl bg-card p-1.5 shadow-lift ring-1 ring-line" role="menu">
+                      <div className="px-3.5 py-3">
+                        <p className="truncate text-sm font-bold text-ink">{profile.full_name}</p>
+                        <p className="truncate font-mono text-[0.6875rem] text-ink-soft">{profile.email}</p>
+                      </div>
+                      <div className="border-t border-line pt-1">
                         <button
-                          onClick={handleSignOut}
-                          className="flex w-full items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-sm font-medium text-rose-700 transition-colors hover:bg-rose-50"
+                          onClick={() => { setUserMenuOpen(false); handleNavClick('account'); }}
+                          className="flex w-full items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-mint hover:text-forest"
                           role="menuitem"
                         >
-                          <LogOut size={15} /> Sign Out
+                          <User size={15} /> My Account
                         </button>
+                        <button
+                          onClick={() => {
+                            setUserMenuOpen(false);
+                            handleNavClick('messages');
+                          }}
+                          className="flex w-full items-center justify-between rounded-2xl px-3.5 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-mint hover:text-forest"
+                          role="menuitem"
+                        >
+                          <span className="flex items-center gap-2.5">
+                            <MessageSquare size={15} /> Message Support
+                          </span>
+                          {hasUnread && (
+                            <span className="h-2 w-2 rounded-full bg-rose-500" />
+                          )}
+                        </button>
+                        {isAdmin && (
+                          <button
+                            onClick={() => { setUserMenuOpen(false); handleNavClick('admin'); }}
+                            className="flex w-full items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-sm font-semibold text-forest transition-colors hover:bg-sun-soft"
+                            role="menuitem"
+                          >
+                            <Shield size={15} /> Admin Panel
+                          </button>
+                        )}
+                        <div className="mt-1 border-t border-line pt-1">
+                          <button
+                            onClick={handleSignOut}
+                            className="flex w-full items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-sm font-medium text-rose-700 transition-colors hover:bg-rose-50"
+                            role="menuitem"
+                          >
+                            <LogOut size={15} /> Sign Out
+                          </button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                )}
-              </div>
-            ) : !loading ? (
-              <button
-                onClick={() => handleNavClick('login')}
-                className="whitespace-nowrap rounded-full bg-forest px-5 py-2.5 text-sm font-bold text-paper shadow-soft transition-[background-color,transform] duration-200 hover:-translate-y-0.5 hover:bg-forest-raised active:translate-y-0 active:scale-[0.97]"
-                id="nav-cta-signin"
-              >
-                Sign in
-              </button>
-            ) : null}
-          </div>
+                  )}
+                </div>
+              ) : !loading ? (
+                <button
+                  onClick={() => handleNavClick('login')}
+                  className="whitespace-nowrap rounded-full bg-forest px-5 py-2.5 text-sm font-bold text-paper shadow-soft transition-[background-color,transform] duration-200 hover:-translate-y-0.5 hover:bg-forest-raised active:translate-y-0 active:scale-[0.97]"
+                  id="nav-cta-signin"
+                >
+                  Sign in
+                </button>
+              ) : null}
+            </div>
 
-          {/* Menu toggle (mobile) */}
-          <div className="flex xl:hidden">
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className={`relative flex h-11 w-11 items-center justify-center rounded-full transition-colors ${tone.toggle}`}
-              aria-label="Toggle Menu"
-              aria-expanded={mobileMenuOpen}
-              aria-controls="mobile-nav-panel"
-              id="mobile-menu-toggle"
-            >
-              {mobileMenuOpen ? <X size={26} /> : <Menu size={26} />}
-              {!mobileMenuOpen && hasUnread && (
-                <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-paper bg-rose-500" />
-              )}
-            </button>
+            {/* Menu toggle (mobile) */}
+            <div className="flex xl:hidden">
+              <button
+                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                className={`relative flex h-11 w-11 items-center justify-center rounded-full transition-colors ${tone.toggle}`}
+                aria-label="Toggle Menu"
+                aria-expanded={mobileMenuOpen}
+                aria-controls="mobile-nav-panel"
+                id="mobile-menu-toggle"
+              >
+                {mobileMenuOpen ? <X size={26} /> : <Menu size={26} />}
+                {!mobileMenuOpen && hasUnread && (
+                  <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full border-2 border-paper bg-rose-500" />
+                )}
+              </button>
+            </div>
           </div>
 
         </div>
@@ -325,6 +330,8 @@ export default function NavBar({ activeTab, setActiveTab, isUmakTheme = false }:
               {item.label}
             </button>
           ))}
+          {/* On phones the bar has no room for the season button, so it lives here */}
+          <SeasonEffectsToggle variant="row" className={`sm:hidden ${tone.link}`} />
           <div className="px-1 pt-4">
             {user && profile ? (
               <div className="space-y-2">
@@ -371,6 +378,7 @@ export default function NavBar({ activeTab, setActiveTab, isUmakTheme = false }:
           </div>
         </div>
       </div>
+      <SeasonalGarland />
     </nav>
   );
 }

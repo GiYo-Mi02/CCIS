@@ -9,8 +9,8 @@ interface ProgramsBandProps {
 // The college's program offerings, exactly as the About page lists them.
 const PROGRAMS: Array<{ name: string; track: string; icon: LucideIcon; tone: string }> = [
   { name: 'B.S. in Information Technology', track: 'INS Track', icon: Network, tone: 'bg-sun text-forest-deep' },
-  { name: 'B.S. in Computer Science', track: 'CDS Track', icon: BrainCircuit, tone: 'bg-leaf text-white' },
-  { name: 'B.S. in Computer Science', track: 'AppDev Track', icon: Code2, tone: 'bg-paper text-forest' },
+  { name: 'B.S. in Information Systems', track: 'IS Track', icon: BrainCircuit, tone: 'bg-leaf text-white' },
+  { name: 'B.S. in Computer Science', track: 'CSAD Track', icon: Code2, tone: 'bg-paper text-forest' },
   { name: 'Diploma in Application Development', track: 'Non-Baccalaureate', icon: AppWindow, tone: 'bg-sun text-forest-deep' },
   { name: 'Diploma in Computer Network Administration', track: 'Non-Baccalaureate', icon: Router, tone: 'bg-leaf text-white' },
 ];

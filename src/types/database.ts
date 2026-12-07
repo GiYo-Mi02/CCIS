@@ -204,6 +204,14 @@ export interface HomeHeroMoment {
   updated_at: string;
 }
 
+/** The seasonal decorations on the public site (public.site_season_settings, one row). */
+export interface SiteSeasonSetting {
+  id: 1;
+  season: 'off' | 'auto' | 'winter' | 'spring' | 'summer' | 'fall';
+  updated_at: string;
+  updated_by: string | null;
+}
+
 // ============================================================
 // UI-ONLY TYPES (not in database)
 // ============================================================

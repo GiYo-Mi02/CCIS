@@ -141,10 +141,8 @@ test('media write roles are enforced in both UI and database policies', () => {
   );
 
   assert.match(app, /GalleryPage isAdmin=\{isAdmin && canManagePublicPage\(effectiveRole, 'gallery'\)\}/);
-  assert.match(app, /BukasKabanPage isAdmin=\{isAdmin && canManagePublicPage\(effectiveRole, 'transparency'\)\}/);
   assert.match(app, /PatchPage isAdmin=\{isAdmin && canManagePublicPage\(effectiveRole, 'patch'\)\}/);
   assert.match(roleAccess, /page === 'gallery' && role === 'comm_photobooth'/);
-  assert.match(roleAccess, /page === 'transparency' && role === 'officer'/);
   assert.match(roleAccess, /page === 'patch' && role === 'comm_content'/);
   assert.match(migration, /gallery_staff_insert[\s\S]*IN \('devcom_head', 'comm_photobooth'\)/);
   assert.match(migration, /gallery_staff_update[\s\S]*IN \('devcom_head', 'comm_photobooth'\)/);
@@ -169,4 +167,15 @@ test('legacy queue rows without leases are quarantined and cannot auto-retry', (
     migration,
     /lease_expires_at IS NULL[\s\S]*THEN 'delivery_unknown'/,
   );
+});
+
+test('Bukas Kaban is retired from the site and its table is dropped', () => {
+  const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+  assert.doesNotMatch(read('src/App.tsx'), /BukasKaban|'transparency'/);
+  assert.doesNotMatch(read('src/components/NavBar.tsx'), /Bukas Kaban|transparency/);
+  assert.doesNotMatch(read('src/components/Directory.tsx'), /Bukas Kaban|transparency/);
+  assert.doesNotMatch(read('api/_lib/media-policy.ts'), /bukas-kaban-reports|transparency_reports/);
+  const migration = read('supabase/migrations/20261207030741_drop_transparency_reports.sql');
+  assert.match(migration, /^DROP TABLE IF EXISTS public\.transparency_reports;$/m);
+  assert.doesNotMatch(migration, /storage\.objects\s+(WHERE|SET)|DELETE\s+FROM|storage\.buckets/i, 'storage is never touched by SQL');
 });

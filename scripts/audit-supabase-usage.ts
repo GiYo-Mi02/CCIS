@@ -188,10 +188,6 @@ async function collectAudit(client: PgClient): Promise<Audit> {
               from public.photobooth_gallery where image_url is not null
             union all select 'patch_videos', thumbnail_url
               from public.patch_videos where thumbnail_url is not null
-            union all select 'transparency_report_pdf', pdf_url
-              from public.transparency_reports where pdf_url is not null
-            union all select 'transparency_report_thumbnail', thumbnail_url
-              from public.transparency_reports where thumbnail_url is not null
           ), objects as (
             select bucket_id, name, coalesce(nullif(metadata->>'size', '')::bigint, 0) bytes
             from storage.objects where coalesce(is_delete_marker, false) = false

@@ -16,7 +16,6 @@ const AuthPage = lazy(() => import('./pages/AuthPage'));
 const AccountPage = lazy(() => import('./pages/AccountPage'));
 const MessagesPage = lazy(() => import('./pages/MessagesPage'));
 const GalleryPage = lazy(() => import('./pages/GalleryPage'));
-const BukasKabanPage = lazy(() => import('./pages/BukasKabanPage'));
 const PatchPage = lazy(() => import('./pages/PatchPage'));
 const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
@@ -34,6 +33,7 @@ import { canManagePublicPage } from './admin/roleAccess';
 import { ROLE_LABELS, type UserRole } from './types/database';
 import SubscriptionPreferenceModal from './components/SubscriptionPreferenceModal';
 import SupportWidget from './components/SupportWidget';
+import { SeasonalOverlay } from './components/seasonal/SeasonalLayer';
 
 interface AppProps {
   onAdminSwitch?: () => void;
@@ -110,7 +110,7 @@ export default function App({ onAdminSwitch }: AppProps) {
     // With the page slide on, jump to the top so the new page slides in from its start.
     window.scrollTo({ top: 0, behavior: PAGE_TRANSITIONS_ENABLED ? 'auto' : 'smooth' });
   };
-  const previewingManagedPage = isRolePreviewing && ['gallery', 'transparency', 'patch'].includes(activeTab);
+  const previewingManagedPage = isRolePreviewing && ['gallery', 'patch'].includes(activeTab);
   const blockPreviewInteraction = (event: React.SyntheticEvent) => {
     if (!previewingManagedPage) return;
     event.preventDefault();
@@ -264,16 +264,17 @@ export default function App({ onAdminSwitch }: AppProps) {
               </Suspense>
             </Reveal>
 
-            {/* Common FAQ collapsible stack, after the engineering team */}
-            <Reveal id="home-faq" from="up">
-              <Suspense fallback={null}>
-                <FaqSection />
-              </Suspense>
-            </Reveal>
-
-            {/* Closing band: the officer helpdesk */}
-            <Reveal id="home-helpdesk" from="right">
-              <HelpdeskBand onMessage={() => handleNavigate('messages')} />
+            {/* Closing band: the FAQ and the officer helpdesk side by side. With no FAQs to show,
+                the helpdesk takes the full width. */}
+            <Reveal id="home-support" from="up">
+              <div className="bg-paper px-4 py-14 sm:px-6 sm:py-20 lg:px-8" id="home-support">
+                <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none xl:gap-12">
+                  <Suspense fallback={null}>
+                    <FaqSection />
+                  </Suspense>
+                  <HelpdeskBand onMessage={() => handleNavigate('messages')} />
+                </div>
+              </div>
             </Reveal>
           </div>
         )}
@@ -310,12 +311,6 @@ export default function App({ onAdminSwitch }: AppProps) {
           {activeTab === 'gallery' && (
             <div>
               <GalleryPage isAdmin={isAdmin && canManagePublicPage(effectiveRole, 'gallery')} />
-            </div>
-          )}
-
-          {activeTab === 'transparency' && (
-            <div>
-              <BukasKabanPage isAdmin={isAdmin && canManagePublicPage(effectiveRole, 'transparency')} />
             </div>
           )}
 
@@ -379,6 +374,9 @@ export default function App({ onAdminSwitch }: AppProps) {
 
       {/* Floating Support Chat Widget */}
       {activeTab !== 'messages' && <SupportWidget onNavigate={handleNavigate} />}
+
+      {/* Seasonal snowfall / petals / glints / leaves (public pages only; admin never mounts this) */}
+      <SeasonalOverlay />
     </div>
   );
 }

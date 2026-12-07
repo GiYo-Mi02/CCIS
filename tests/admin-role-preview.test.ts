@@ -30,7 +30,6 @@ test('only DevCom Head can start a role preview', () => {
 
 test('public management matches the role access matrix', () => {
   assert.equal(canManagePublicPage('comm_photobooth', 'gallery'), true);
-  assert.equal(canManagePublicPage('officer', 'transparency'), true);
   assert.equal(canManagePublicPage('comm_content', 'patch'), true);
   assert.equal(canManagePublicPage('comm_content', 'gallery'), false);
   assert.equal(canManagePublicPage('student', 'patch'), false);

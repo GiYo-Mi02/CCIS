@@ -84,7 +84,6 @@
     "public/tables/photobooth_gallery.sql",
     "public/tables/profiles.sql",
     "public/tables/theme_settings.sql",
-    "public/tables/transparency_reports.sql",
     "public/views/events_with_slots.sql"
   ]
 }

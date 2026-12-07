@@ -205,7 +205,7 @@ export default function DeveloperDedication() {
             </h2>
             <div className="h-1 w-16 rounded-full bg-[#FFBC00]" />
             <p className="text-[#5E6E64] text-sm md:text-base leading-relaxed">
-              This portal serves as the digital gateway for the College of Computer and Information Sciences student body. Crafted with modern web technologies, it ensures responsive, secure, and intuitive accessibility to college news, transparency records, and organizational events.
+              This portal serves as the digital gateway for the College of Computer and Information Sciences student body. Crafted with modern web technologies, it ensures responsive, secure, and intuitive accessibility to college news and organizational events.
             </p>
 
             {/* Quick Stats Grid */}

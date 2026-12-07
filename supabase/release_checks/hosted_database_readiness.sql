@@ -51,7 +51,7 @@ BEGIN
     ('faqs'), ('announcements'), ('events'), ('event_registrations'),
     ('email_queue'), ('theme_settings'), ('conversations'), ('messages'),
     ('concerns'), ('concern_replies'), ('gallery_items'),
-    ('photobooth_gallery'), ('transparency_reports'), ('patch_videos'),
+    ('photobooth_gallery'), ('patch_videos'),
     ('ip_bans'), ('account_deletion_tombstones')
   ) AS expected(table_name)
   WHERE NOT EXISTS (

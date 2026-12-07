@@ -1,5 +1,5 @@
 import React from 'react';
-import { CalendarDays, Clapperboard, FileText, Images, Megaphone, Sparkles, Code2, type LucideIcon } from 'lucide-react';
+import { CalendarDays, Clapperboard, Images, Megaphone, Sparkles, Code2, type LucideIcon } from 'lucide-react';
 import { Doodle, SkidArrow } from './home/Decor';
 
 interface DirectoryProps {
@@ -11,7 +11,6 @@ const DESTINATIONS: Array<{ id: string; label: string; note?: string; icon: Luci
   { id: 'announcements', label: 'Announcements', note: 'Official Bulletin', icon: Megaphone, panel: 'bg-sun', glyph: 'text-forest-deep' },
   { id: 'registration', label: 'Our Events', note: 'Secure entry slots and claim official printable seat-tickets', icon: CalendarDays, panel: 'bg-forest', glyph: 'text-sun' },
   { id: 'gallery', label: 'Gallery', note: 'Take a visual tour through recent hackathons, seminars, student achievements, and college activities.', icon: Images, panel: 'bg-leaf', glyph: 'text-white' },
-  { id: 'transparency', label: 'Bukas Kaban', note: 'Every report the council publishes, in one place.', icon: FileText, panel: 'bg-mint', glyph: 'text-forest' },
   { id: 'patch', label: 'Patch', note: 'Patch Series', icon: Clapperboard, panel: 'bg-sun-soft', glyph: 'text-forest' },
 ];
 
@@ -28,13 +27,13 @@ export default function Directory({ onNavigate }: DirectoryProps) {
             Everything the council runs
           </h2>
           <p className="mt-3 text-[0.9375rem] leading-relaxed text-ink-soft sm:text-base">
-            Announcements, events, photographs, reports and the Patch series, under one CCIS account.
+            Announcements, events, photographs and the Patch series, under one CCIS account.
           </p>
         </div>
 
-        <ul className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-5">
+        <ul className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
           {DESTINATIONS.map((item) => (
-            <li key={item.id} className="sm:last:col-span-2 xl:last:col-span-1">
+            <li key={item.id}>
               <button
                 type="button"
                 id={`directory-card-${item.id}`}

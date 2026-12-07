@@ -114,7 +114,7 @@ export default function PrivacyPolicyPage({ onNavigate }: PrivacyPolicyPageProps
                   <li>maintain student profiles and administer role-based access;</li>
                   <li>manage event registrations, issue tickets, validate universal QR passes, and record attendance;</li>
                   <li>deliver requested announcements, event notices, verification updates, and ticket emails;</li>
-                  <li>operate support messaging, concerns, gallery, transparency, and council information features;</li>
+                  <li>operate support messaging, concerns, gallery, and council information features;</li>
                   <li>detect misuse, enforce account restrictions, investigate errors, and maintain service security; and</li>
                   <li>produce necessary operational summaries using the minimum information appropriate for council administration.</li>
                 </ul>

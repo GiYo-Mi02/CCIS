@@ -1,13 +1,14 @@
 import React, { useState, useEffect, useCallback, useReducer } from 'react';
-import { Plus, Edit3, Trash2, Shield, Paintbrush, RotateCcw, Search, UserCheck, X } from 'lucide-react';
+import { Plus, Edit3, Trash2, Shield, Paintbrush, RotateCcw, Search, UserCheck, X, Snowflake } from 'lucide-react';
 import { useAdmin } from '../AdminContext';
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { Profile, ThemeSetting, UserRole, ROLE_LABELS, ROLE_COLORS, ADMIN_ROLES } from '../../types/database';
 import EmptyState from '../components/EmptyState';
 import { applyTheme } from '../../utils/theme';
+import SeasonalThemePanel from '../components/SeasonalThemePanel';
 
-type Tab = 'roles' | 'theme';
+type Tab = 'roles' | 'theme' | 'season';
 type CustomColors = { primary: string; accent: string; canvas: string };
 type CustomColorsAction =
   | { type: 'set'; colors: CustomColors }
@@ -265,7 +266,7 @@ export default function SettingsRoles() {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 w-full">
         <div>
           <h1 className="text-2xl font-black text-[#1A3C2E]">Privileges & Theme Configurations</h1>
-          <p className="text-stone-500 text-sm">Assign coordinator roles, manage team permissions, and customize the website's branding color scheme.</p>
+          <p className="text-stone-500 text-sm">Assign coordinator roles, manage team permissions, and customize the website's branding colors and seasonal decorations.</p>
         </div>
 
         {/* Tab switcher */}
@@ -289,6 +290,16 @@ export default function SettingsRoles() {
             }`}
           >
             <Paintbrush size={14} className="inline-block mr-1.5 -mt-0.5" /> Site Theme Customizer
+          </button>
+          <button
+            onClick={() => setTab('season')}
+            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all flex-1 lg:flex-initial text-center ${
+              tab === 'season'
+                ? 'bg-[#1A3C2E] text-white shadow-sm'
+                : 'text-[#1A3C2E] hover:bg-[#1A3C2E]/5'
+            }`}
+          >
+            <Snowflake size={14} className="inline-block mr-1.5 -mt-0.5" /> Seasonal Theme
           </button>
         </div>
       </div>
@@ -394,6 +405,9 @@ export default function SettingsRoles() {
           )}
         </div>
       )}
+
+      {/* 3. SEASONAL THEME TAB */}
+      {tab === 'season' && <SeasonalThemePanel />}
 
       {/* 2. THEME CUSTOMIZER TAB */}
       {tab === 'theme' && (

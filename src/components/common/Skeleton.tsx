@@ -289,36 +289,6 @@ export function GallerySkeleton() {
   );
 }
 
-/** Skeleton for Bukas Kaban: the left-aligned ledger heading and the report timeline. */
-export function TransparencySkeleton() {
-  return (
-    <div className="min-h-screen bg-[#FAF7EA]" aria-hidden="true">
-      <section className="mx-auto max-w-6xl px-4 pt-12 pb-20 md:px-8">
-        <div className="mb-10 border-b-2 border-stone-200 pb-8">
-          <Skeleton className="mb-3 h-3 w-52 bg-stone-200" />
-          <Skeleton className="h-11 w-96 max-w-full bg-[#1A3C2E]/20 sm:h-13" />
-          <Skeleton className="mt-4 h-3.5 w-72 max-w-full bg-stone-200" />
-        </div>
-        <div className="relative space-y-12 pl-10 sm:pl-16">
-          <div className="absolute top-0 bottom-0 left-4 w-0.5 bg-stone-200 sm:left-8" />
-          {[1, 2].map((i) => (
-            <div key={i} className="relative flex flex-col gap-6 rounded-3xl border border-[#1A3C2E]/15 bg-white p-6 sm:flex-row sm:p-8">
-              <div className="absolute top-8 -left-7 h-3 w-3 rounded-full border border-white bg-stone-200 sm:-left-9" />
-              <Skeleton className="h-36 w-28 shrink-0 rounded-2xl bg-stone-100 sm:h-48 sm:w-36" />
-              <div className="flex-1 space-y-4">
-                <Skeleton className="h-4 w-1/4 bg-stone-200" />
-                <Skeleton className="h-6 w-3/4 bg-stone-200" />
-                <Skeleton className="h-4 w-5/6 bg-stone-200" />
-                <Skeleton className="h-4 w-1/2 bg-stone-200" />
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-    </div>
-  );
-}
-
 /** Patch's featured-episode banner while it loads: the same frame, on the page's dark ground. */
 export function PatchHeroSkeleton() {
   return (
@@ -494,8 +464,6 @@ export function PageSkeleton({ page }: { page: string }) {
       return <RegistrationGridSkeleton />;
     case 'gallery':
       return <GallerySkeleton />;
-    case 'transparency':
-      return <TransparencySkeleton />;
     case 'patch':
       return <PatchSkeleton />;
     case 'account':

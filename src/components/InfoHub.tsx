@@ -105,6 +105,11 @@ const STUDENT_ORGS: StudentOrgMeta[] = [
   }
 ];
 
+const fetchOrgData = () => Promise.all([
+  supabase.from('officers').select('*, committees(name, slug)').order('display_order'),
+  supabase.from('committees').select('id, name, slug, description, icon, responsibilities, display_order, head_name, created_at').order('display_order')
+]);
+
 const getCommitteeIcon = (slug: string) => {
   switch (slug) {
     case 'logistics': return <ClipboardList className="text-[#F5B400]" size={18} />;
@@ -207,18 +212,21 @@ export default function InfoHub({ onNavigate, activeSubTab, onSubTabChange }: In
   const [officers, setOfficers] = useState<Officer[]>([]);
   const [committees, setCommittees] = useState<Committee[]>([]);
   const [loading, setLoading] = useState(false);
-  const officersLoadedRef = useRef(false);
+  // The request itself is kept, not a "loaded" flag: an effect that is cleaned up and run again
+  // (React Strict Mode, or leaving the tab mid-load) then picks up the same response.
+  const orgRequestRef = useRef<ReturnType<typeof fetchOrgData> | null>(null);
 
   useEffect(() => {
-    if (activeInfoTab !== 'org' || officersLoadedRef.current) return;
-    officersLoadedRef.current = true;
-    setLoading(true);
+    if (activeInfoTab !== 'org') return;
     let cancelled = false;
-    void Promise.all([
-        supabase.from('officers').select('*, committees(name, slug)').order('display_order'),
-        supabase.from('committees').select('id, name, slug, description, icon, responsibilities, display_order, head_name, created_at').order('display_order')
-      ]).then(([offRes, commRes]) => {
+    if (!orgRequestRef.current) {
+      setLoading(true);
+      orgRequestRef.current = fetchOrgData();
+    }
+    void orgRequestRef.current.then(([offRes, commRes]) => {
       if (cancelled) return;
+      // A failed request is dropped so that reopening the tab tries again.
+      if (offRes.error || commRes.error) orgRequestRef.current = null;
 
       if (commRes.data && commRes.data.length > 0) {
         const mappedComm = commRes.data.map((c: any) => ({
@@ -250,6 +258,7 @@ export default function InfoHub({ onNavigate, activeSubTab, onSubTabChange }: In
       setLoading(false);
     }).catch(error => {
       if (!cancelled) {
+        orgRequestRef.current = null;
         console.error('Failed to load organization data:', error);
         setLoading(false);
       }

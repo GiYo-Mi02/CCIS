@@ -72,7 +72,7 @@ test('landing hero facts are the college real figures only', () => {
 
 test('home page shows the portal directory with only existing labels', () => {
   const directory = readFileSync(new URL('../src/components/Directory.tsx', import.meta.url), 'utf8');
-  for (const label of ['Announcements', 'Our Events', 'Gallery', 'Bukas Kaban', 'Patch']) {
+  for (const label of ['Announcements', 'Our Events', 'Gallery', 'Patch']) {
     assert.match(directory, new RegExp(`label: '${label}'`));
   }
   assert.match(directory, /aria-label="Site sections"/);
@@ -204,7 +204,7 @@ test('a loading page shows the skeleton of that page, not a second navigation ba
   const skeleton = readFileSync(new URL('../src/components/common/Skeleton.tsx', import.meta.url), 'utf8');
   assert.match(app, /<Suspense fallback=\{<PageSkeleton page=\{activeTab\} \/>\}>/);
   assert.doesNotMatch(app, /FullPageSkeleton/);
-  for (const page of ['info', 'announcements', 'registration', 'gallery', 'transparency', 'patch', 'account', 'messages']) {
+  for (const page of ['info', 'announcements', 'registration', 'gallery', 'patch', 'account', 'messages']) {
     assert.match(skeleton, new RegExp(`case '${page}':`));
   }
   assert.doesNotMatch(skeleton, /bg-stone-850/, 'only real colours, so a skeleton is never invisible');
@@ -273,4 +273,10 @@ test('gallery grid photos open their detail pop-up', () => {
   assert.match(gallery, /onClick=\{\(\) => setDetailItem\(item\)\}/);
   // The photo box sits above the card's button, so it must let clicks through to it.
   assert.match(gallery, /<div className="pointer-events-none overflow-hidden relative bg-stone-100 w-full h-full">/);
+});
+
+test('signed-out visitors request announcements without the author profile', () => {
+  const announcements = readFileSync(new URL('../src/components/Announcements.tsx', import.meta.url), 'utf8');
+  assert.match(announcements, /\.select\(signedIn \? '\*, profiles\(full_name\)' : '\*'\)/);
+  assert.match(announcements, /if \(sessionPending\) return;/);
 });
