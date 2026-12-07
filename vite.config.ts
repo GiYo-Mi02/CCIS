@@ -33,8 +33,8 @@ function localMediaApi(env: Record<string, string>): Plugin {
           await handler(request, response);
           return;
         }
-        // Students Showcase photos (the handler answers 404 unless SHOWCASE_ENABLED=true, which
-        // `npm run dev:showcase` takes from DEV_SHOWCASE_ENABLED in .env.old).
+        // Students Showcase photos (the handler answers 404 unless SHOWCASE_ENABLED=true: from
+        // .env.local for `npm run dev`, from DEV_SHOWCASE_ENABLED in .env.old for dev:showcase).
         if (pathname === '/api/showcase/media') {
           const { default: handler } = await import('./api/showcase/media.ts');
           await handler(request, response);
@@ -76,7 +76,7 @@ function showcaseMediaCsp(env: Record<string, string>): Plugin {
   };
 }
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, command }) => {
   const env = loadEnv(mode, process.cwd(), '');
   // `npm run dev:showcase` targets the showcase DEV project. Its settings live in .env.old under
   // DEV_ names (DEV_VITE_SUPABASE_URL, ...); here each DEV_X takes the place of X, both for this
@@ -96,9 +96,10 @@ export default defineConfig(({ mode }) => {
   }
   process.env.VITE_SUPABASE_URL ??= env.VITE_SUPABASE_URL;
   process.env.VITE_SUPABASE_PUBLISHABLE_KEY ??= env.VITE_SUPABASE_PUBLISHABLE_KEY;
-  // The local showcase photo endpoint reads these on the dev server only; they never reach the
-  // browser (no VITE_ prefix) and are not set for builds.
-  if (mode === 'showcase-dev') {
+  // The local showcase photo endpoints read these on the dev server only; they never reach the
+  // browser (no VITE_ prefix) and are not set for builds. `npm run dev` uses .env.local (the
+  // production project and bucket, like the live site); `npm run dev:showcase` the dev project.
+  if (command === 'serve') {
     for (const name of ['SHOWCASE_ENABLED', 'R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_BUCKET']) {
       if (env[name] !== undefined) process.env[name] ??= env[name];
     }

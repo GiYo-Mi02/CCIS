@@ -1,5 +1,5 @@
-import type { MediaCategory } from '../../src/lib/media/types.ts';
-import { MAX_UPLOAD_IMAGE_BYTES } from '../../src/lib/media/limits.ts';
+import type { MediaCategory } from '../../src/lib/media/types.js';
+import { MAX_UPLOAD_IMAGE_BYTES } from '../../src/lib/media/limits.js';
 
 export const IMAGE_STAGING_BUCKET = 'ccis-private-drafts';
 export const MAX_IMAGE_INPUT_BYTES = MAX_UPLOAD_IMAGE_BYTES;

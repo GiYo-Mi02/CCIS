@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { initialsOf } from '../../lib/showcase/format';
 
 const SIZES = {
+  xs: { box: 'h-6 w-6 text-[0.625rem]', px: 24 },
   sm: { box: 'h-9 w-9 text-xs', px: 36 },
   md: { box: 'h-11 w-11 text-sm', px: 44 },
   lg: { box: 'h-20 w-20 text-2xl', px: 80 },
@@ -42,7 +43,7 @@ export default function AuthorAvatar({ name, url, size = 'md', tone = 'forest', 
   }
   return (
     <span aria-hidden="true" className={`${box} flex shrink-0 items-center justify-center rounded-full font-display font-bold ${tone === 'sun' ? 'bg-sun text-forest-deep' : 'bg-forest text-sun'} ${className}`}>
-      {initialsOf(name)}
+      {size === 'xs' ? initialsOf(name).slice(0, 1) : initialsOf(name)}
     </span>
   );
 }

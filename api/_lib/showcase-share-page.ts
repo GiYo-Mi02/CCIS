@@ -1,5 +1,5 @@
-import { buildShowcaseMediaUrl, showcaseMediaBase } from '../../src/lib/showcase/mediaUrl.ts';
-import { isShowcasePostId, showcasePostUrl } from '../../src/lib/showcase/share.ts';
+import { buildShowcaseMediaUrl, showcaseMediaBase } from '../../src/lib/showcase/mediaUrl.js';
+import { isShowcasePostId, showcasePostUrl } from '../../src/lib/showcase/share.js';
 
 /**
  * Students Showcase link previews (development only until the showcase is released).

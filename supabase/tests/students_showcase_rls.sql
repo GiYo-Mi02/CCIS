@@ -676,6 +676,128 @@ $likes$;
 RESET ROLE;
 
 -- -------------------------------------------------------------------------------------------
+-- Like notifications: only the post's author learns who liked it
+-- -------------------------------------------------------------------------------------------
+DO $notifications$
+DECLARE
+  v_post uuid;
+  v_count integer;
+  v_names text;
+  v_unread text;
+BEGIN
+  SET LOCAL ROLE authenticated;
+  -- Cara (…08) posts; the officer approves it.
+  PERFORM set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'sub', '42000000-0000-0000-0000-000000000008')::text, true);
+  v_post := public.submit_showcase_post('Notified project', 'A project to check like notifications.', 'pbl');
+  PERFORM set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'sub', '42000000-0000-0000-0000-000000000002')::text, true);
+  PERFORM public.review_showcase_post(v_post, 'approved', NULL);
+
+  -- Ana and Ben like it; Cara likes her own post, which is never reported.
+  FOREACH v_names IN ARRAY ARRAY['42000000-0000-0000-0000-000000000003', '42000000-0000-0000-0000-000000000004', '42000000-0000-0000-0000-000000000008'] LOOP
+    PERFORM set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'sub', v_names)::text, true);
+    PERFORM * FROM public.toggle_showcase_like(v_post, true);
+  END LOOP;
+
+  PERFORM set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'sub', '42000000-0000-0000-0000-000000000008')::text, true);
+  IF public.get_showcase_notification_count() <> 2 THEN
+    RAISE EXCEPTION 'the author''s badge count is %, expected 2', public.get_showcase_notification_count();
+  END IF;
+  SELECT string_agg(actor_name, ',' ORDER BY actor_name), string_agg(unread::text, ',')
+  INTO v_names, v_unread
+  FROM public.get_showcase_notifications(30) WHERE post_id = v_post;
+  IF v_names IS DISTINCT FROM 'Ana Student,Ben Student' OR v_unread IS DISTINCT FROM 'true,true' THEN
+    RAISE EXCEPTION 'the author saw the wrong notifications: % / %', v_names, v_unread;
+  END IF;
+  -- Ben's profile photo points outside Google (set below) and must come back empty.
+  RESET ROLE;
+  UPDATE public.profiles SET avatar_url = 'https://tracker.example/pixel.gif' WHERE id = '42000000-0000-0000-0000-000000000004';
+  SET LOCAL ROLE authenticated;
+  PERFORM set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'sub', '42000000-0000-0000-0000-000000000008')::text, true);
+  IF EXISTS (
+    SELECT 1 FROM public.get_showcase_notifications(30)
+    WHERE post_id = v_post AND (post_title <> 'Notified project' OR actor_avatar_url IS NOT NULL)
+  ) THEN
+    RAISE EXCEPTION 'a notification carried the wrong title or a non-Google photo address';
+  END IF;
+
+  -- The likers see nothing about Cara's post; nor can anyone read the seen-times table.
+  PERFORM set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'sub', '42000000-0000-0000-0000-000000000003')::text, true);
+  IF EXISTS (SELECT 1 FROM public.get_showcase_notifications(30) WHERE post_id = v_post) THEN
+    RAISE EXCEPTION 'a liker saw notifications for someone else''s post';
+  END IF;
+  BEGIN
+    PERFORM 1 FROM public.showcase_notification_reads;
+    RAISE EXCEPTION 'showcase_notification_reads was readable';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+
+  -- Opening the bell clears the badge. (now() is fixed inside this test's transaction, so the
+  -- earlier likes are moved an hour back and the seen time a minute back.)
+  RESET ROLE;
+  UPDATE public.showcase_likes SET created_at = now() - interval '1 hour' WHERE post_id = v_post;
+  SET LOCAL ROLE authenticated;
+  PERFORM set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'sub', '42000000-0000-0000-0000-000000000008')::text, true);
+  PERFORM public.mark_showcase_notifications_seen();
+  PERFORM public.mark_showcase_notifications_seen();
+  RESET ROLE;
+  UPDATE public.showcase_notification_reads SET seen_at = now() - interval '1 minute'
+  WHERE profile_id = '42000000-0000-0000-0000-000000000008';
+  SET LOCAL ROLE authenticated;
+  PERFORM set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'sub', '42000000-0000-0000-0000-000000000008')::text, true);
+  IF public.get_showcase_notification_count() <> 0
+     OR EXISTS (SELECT 1 FROM public.get_showcase_notifications(30) WHERE unread) THEN
+    RAISE EXCEPTION 'opening the notifications did not clear them';
+  END IF;
+
+  -- An unlike removes its notification; liking again makes it new.
+  PERFORM set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'sub', '42000000-0000-0000-0000-000000000003')::text, true);
+  PERFORM * FROM public.toggle_showcase_like(v_post, false);
+  PERFORM set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'sub', '42000000-0000-0000-0000-000000000008')::text, true);
+  SELECT count(*) INTO v_count FROM public.get_showcase_notifications(30) WHERE post_id = v_post;
+  IF v_count <> 1 THEN RAISE EXCEPTION 'after an unlike the author still had % notifications', v_count; END IF;
+  PERFORM set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'sub', '42000000-0000-0000-0000-000000000003')::text, true);
+  PERFORM * FROM public.toggle_showcase_like(v_post, true);
+  PERFORM set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'sub', '42000000-0000-0000-0000-000000000008')::text, true);
+  SELECT string_agg(actor_name, ',') INTO v_names FROM public.get_showcase_notifications(30) WHERE unread;
+  IF public.get_showcase_notification_count() <> 1 OR v_names IS DISTINCT FROM 'Ana Student' THEN
+    RAISE EXCEPTION 'a new like after opening was not reported as new: %', v_names;
+  END IF;
+
+  -- A hidden post reports nothing.
+  PERFORM set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'sub', '42000000-0000-0000-0000-000000000002')::text, true);
+  PERFORM public.review_showcase_post(v_post, 'hidden', NULL);
+  PERFORM set_config('request.jwt.claims', json_build_object('role', 'authenticated', 'sub', '42000000-0000-0000-0000-000000000008')::text, true);
+  IF public.get_showcase_notification_count() <> 0 OR EXISTS (SELECT 1 FROM public.get_showcase_notifications(30)) THEN
+    RAISE EXCEPTION 'a hidden post still reported likes';
+  END IF;
+
+  -- Signed-out visitors cannot call any of it.
+  RESET ROLE;
+  SET LOCAL ROLE anon;
+  PERFORM set_config('request.jwt.claims', json_build_object('role', 'anon')::text, true);
+  BEGIN
+    PERFORM public.get_showcase_notification_count();
+    RAISE EXCEPTION 'a signed-out visitor read a notification count';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    PERFORM * FROM public.get_showcase_notifications(30);
+    RAISE EXCEPTION 'a signed-out visitor read notifications';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  BEGIN
+    PERFORM public.mark_showcase_notifications_seen();
+    RAISE EXCEPTION 'a signed-out visitor marked notifications seen';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  RESET ROLE;
+  DELETE FROM public.showcase_posts WHERE id = v_post;
+END;
+$notifications$;
+
+RESET ROLE;
+
+-- -------------------------------------------------------------------------------------------
 -- Daily clean-up (service role)
 -- -------------------------------------------------------------------------------------------
 -- Age everything so the 24-hour and 30-day windows have passed.

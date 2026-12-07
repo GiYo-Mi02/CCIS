@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { serveShowcaseDevMedia } from '../_lib/showcase-dev-media.ts';
+import { serveShowcaseDevMedia } from '../_lib/showcase-dev-media.js';
 
 /**
  * GET /showcase-media/posts/<uuid>/<main|thumb>.webp (vercel.json rewrites it to

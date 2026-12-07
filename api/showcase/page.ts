@@ -3,8 +3,8 @@ import {
   buildFallbackSharePage,
   buildShowcaseSharePage,
   loadSharePagePost,
-} from '../_lib/showcase-share-page.ts';
-import { isShowcasePostId } from '../../src/lib/showcase/share.ts';
+} from '../_lib/showcase-share-page.js';
+import { isShowcasePostId } from '../../src/lib/showcase/share.js';
 
 /**
  * /showcase/<id> with link-preview tags. vercel.json rewrites /showcase/:id here and /showcase to

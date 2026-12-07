@@ -1,14 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import { Buffer } from 'node:buffer';
-import type { MediaAsset, MediaVariant, UploadOptimizedImageResult } from '../../src/lib/media/types.ts';
-import { LONG_LIVED_CACHE_CONTROL } from '../../src/lib/media/presets.ts';
-import { optimizeImageBuffer, type ServerOptimizationResult } from './image-optimizer.ts';
+import type { MediaAsset, MediaVariant, UploadOptimizedImageResult } from '../../src/lib/media/types.js';
+import { LONG_LIVED_CACHE_CONTROL } from '../../src/lib/media/presets.js';
+import { optimizeImageBuffer, type ServerOptimizationResult } from './image-optimizer.js';
 import {
   IMAGE_STAGING_BUCKET,
   MAX_IMAGE_INPUT_BYTES,
   MediaRequestError,
   type OptimizeMediaRequest,
-} from './media-policy.ts';
+} from './media-policy.js';
 
 export interface MediaAssetInsert {
   provider: 'supabase';

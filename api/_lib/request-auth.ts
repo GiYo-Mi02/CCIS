@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { MediaRequestError } from './media-policy.ts';
+import { MediaRequestError } from './media-policy.js';
 
 /**
  * Request helpers shared by the Vercel functions: JSON responses, the caller's bearer token, a
