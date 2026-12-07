@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
-import type { ServerResponse } from 'node:http';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import test from 'node:test';
 import sharp from 'sharp';
 
+import photoHandler from '../api/showcase/photo.ts';
 import { MediaRequestError } from '../api/_lib/media-policy.ts';
 import { createR2Store, SHOWCASE_OBJECT_KEY, type ObjectStore } from '../api/_lib/r2.ts';
 import { serveShowcaseDevMedia } from '../api/_lib/showcase-dev-media.ts';
@@ -284,7 +285,45 @@ test('the local photo route serves only showcase keys, and only while the showca
     assert.equal((await ask(key, { ...env, SHOWCASE_ENABLED: 'false' })).status, 404);
     assert.equal(requested.length, 1, 'refused requests never reach storage');
     assert.ok(requested[0].endsWith(`/showcase-test/${key}`));
+    assert.equal(found.headers['Cache-Control'], 'public, max-age=31536000, immutable');
+    assert.equal(found.headers['Vercel-CDN-Cache-Control'], 'max-age=31536000');
   } finally {
     globalThis.fetch = realFetch;
+  }
+});
+
+test('the production photo route reads the key from the rewrite and refuses other methods', async () => {
+  const key = 'posts/0b7c1d2e-3f40-4a5b-8c6d-7e8f90a1b2c3/main.webp';
+  const saved = { ...process.env };
+  const requested: string[] = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: Request) => {
+    requested.push(input.url);
+    return new Response('photo', { status: 200 });
+  }) as typeof fetch;
+  const call = async (method: string, url: string) => {
+    const headers: Record<string, string> = {};
+    const response = { statusCode: 200, setHeader(name: string, value: string) { headers[name] = value; }, end() {} };
+    await photoHandler({ method, url } as IncomingMessage, response as unknown as ServerResponse);
+    return { status: response.statusCode, headers };
+  };
+  try {
+    Object.assign(process.env, {
+      SHOWCASE_ENABLED: 'true', R2_ACCOUNT_ID: 'a'.repeat(32), R2_ACCESS_KEY_ID: 'test-id',
+      R2_SECRET_ACCESS_KEY: 'test-secret', R2_BUCKET: 'showcase-test',
+    });
+    const ok = await call('GET', `/api/showcase/photo?key=${encodeURIComponent(key)}`);
+    assert.equal(ok.status, 200);
+    assert.equal(ok.headers['Content-Type'], 'image/webp');
+    assert.equal((await call('POST', `/api/showcase/photo?key=${encodeURIComponent(key)}`)).status, 405);
+    assert.equal((await call('GET', '/api/showcase/photo?key=..%2F.env')).status, 404);
+    assert.equal((await call('GET', '/api/showcase/photo')).status, 404);
+    process.env.SHOWCASE_ENABLED = 'false';
+    assert.equal((await call('GET', `/api/showcase/photo?key=${encodeURIComponent(key)}`)).status, 404);
+    assert.equal(requested.length, 1, 'only the valid request reached storage');
+  } finally {
+    globalThis.fetch = realFetch;
+    for (const name of Object.keys(process.env)) if (!(name in saved)) delete process.env[name];
+    Object.assign(process.env, saved);
   }
 });

@@ -3,6 +3,24 @@
     {
       "source": "/admin/:path*",
       "destination": "/"
+    },
+    {
+      "source": "/showcase-media/posts/:folder/:file",
+      "destination": "/api/showcase/photo?key=posts/:folder/:file"
+    },
+    {
+      "source": "/showcase/:id",
+      "destination": "/api/showcase/page?id=:id"
+    },
+    {
+      "source": "/showcase",
+      "destination": "/"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/showcase/sweep",
+      "schedule": "0 19 * * *"
     }
   ],
   "headers": [

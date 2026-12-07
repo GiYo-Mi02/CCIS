@@ -4,11 +4,13 @@ import { readR2Object, SHOWCASE_OBJECT_KEY } from './r2.ts';
 import { SHOWCASE_CACHE_CONTROL } from './showcase-upload.ts';
 
 /**
- * LOCAL DEVELOPMENT ONLY (wired in vite.config.ts, never deployed): serves showcase photos through
- * the dev server for networks that cannot reach the bucket's r2.dev link. Use it by setting
- *   VITE_SHOWCASE_MEDIA_BASE_URL=http://localhost:3000/showcase-media
- * in .env.showcase-dev. It reads with the server-side R2 credentials, only keys of the showcase
- * shape, and answers 404 unless SHOWCASE_ENABLED=true.
+ * Serves showcase photos through the site itself, at /showcase-media/<key>, for networks that
+ * cannot reach the bucket's r2.dev link and because the site has no domain on Cloudflare.
+ * Used by the dev server (vite.config.ts) and in production by api/showcase/photo.ts, with
+ *   VITE_SHOWCASE_MEDIA_BASE_URL=<site origin>/showcase-media
+ * It reads with the server-side R2 credentials, only keys of the showcase shape, and answers 404
+ * unless SHOWCASE_ENABLED=true. Keys are unique per upload, so a year-long cache is safe; the CDN
+ * headers let Vercel's CDN keep each photo, so R2 is read about once per photo per deployment.
  */
 export async function serveShowcaseDevMedia(
   key: string,
@@ -31,6 +33,8 @@ export async function serveShowcaseDevMedia(
     }
     response.setHeader('Content-Type', 'image/webp');
     response.setHeader('Cache-Control', SHOWCASE_CACHE_CONTROL);
+    response.setHeader('CDN-Cache-Control', 'max-age=31536000');
+    response.setHeader('Vercel-CDN-Cache-Control', 'max-age=31536000');
     response.end(Buffer.from(await object.arrayBuffer()));
   } catch {
     fail(502);
