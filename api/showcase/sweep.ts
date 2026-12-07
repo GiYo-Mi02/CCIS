@@ -2,10 +2,10 @@ import { createClient } from '@supabase/supabase-js';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { Buffer } from 'node:buffer';
 import { timingSafeEqual } from 'node:crypto';
-import { MediaRequestError } from '../_lib/media-policy.ts';
-import { createR2Store } from '../_lib/r2.ts';
-import { sendError, sendJson } from '../_lib/request-auth.ts';
-import { sweepShowcasePhotos, type ShowcaseSweepSource } from '../_lib/showcase-upload.ts';
+import { MediaRequestError } from '../_lib/media-policy.js';
+import { createR2Store } from '../_lib/r2.js';
+import { sendError, sendJson } from '../_lib/request-auth.js';
+import { sweepShowcasePhotos, type ShowcaseSweepSource } from '../_lib/showcase-upload.js';
 
 /**
  * Daily clean-up for Students Showcase photos (development only until the showcase is released).

@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { Buffer } from 'node:buffer';
-import { optimizeImageBuffer } from './image-optimizer.ts';
-import { MediaRequestError } from './media-policy.ts';
-import type { ObjectStore } from './r2.ts';
+import { optimizeImageBuffer } from './image-optimizer.js';
+import { MediaRequestError } from './media-policy.js';
+import type { ObjectStore } from './r2.js';
 
 /**
  * Students Showcase photos: the browser has already shrunk the photo; this re-encodes it with

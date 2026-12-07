@@ -1,13 +1,13 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { Buffer } from 'node:buffer';
-import { processStagedImage, type MediaAssetInsert, type MediaPipelineGateway } from '../_lib/media-pipeline.ts';
+import { processStagedImage, type MediaAssetInsert, type MediaPipelineGateway } from '../_lib/media-pipeline.js';
 import {
   assertAuthorizedMediaRequest,
   MediaRequestError,
   parseOptimizeMediaRequest,
-} from '../_lib/media-policy.ts';
-import { createUserClient, getBearerToken, requireActiveProfile, sendJson } from '../_lib/request-auth.ts';
+} from '../_lib/media-policy.js';
+import { createUserClient, getBearerToken, requireActiveProfile, sendJson } from '../_lib/request-auth.js';
 
 interface RequestWithBody extends IncomingMessage {
   body?: unknown;

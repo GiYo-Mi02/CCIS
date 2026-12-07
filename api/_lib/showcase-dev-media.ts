@@ -1,7 +1,7 @@
 import { Buffer } from 'node:buffer';
 import type { ServerResponse } from 'node:http';
-import { readR2Object, SHOWCASE_OBJECT_KEY } from './r2.ts';
-import { SHOWCASE_CACHE_CONTROL } from './showcase-upload.ts';
+import { readR2Object, SHOWCASE_OBJECT_KEY } from './r2.js';
+import { SHOWCASE_CACHE_CONTROL } from './showcase-upload.js';
 
 /**
  * Serves showcase photos through the site itself, at /showcase-media/<key>, for networks that

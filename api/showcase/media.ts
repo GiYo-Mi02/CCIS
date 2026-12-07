@@ -1,15 +1,15 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { Buffer } from 'node:buffer';
-import { MediaRequestError } from '../_lib/media-policy.ts';
-import { createR2Store } from '../_lib/r2.ts';
-import { createUserClient, getBearerToken, requireActiveProfile, sendError, sendJson } from '../_lib/request-auth.ts';
+import { MediaRequestError } from '../_lib/media-policy.js';
+import { createR2Store } from '../_lib/r2.js';
+import { createUserClient, getBearerToken, requireActiveProfile, sendError, sendJson } from '../_lib/request-auth.js';
 import {
   discardShowcasePhoto,
   MAX_SHOWCASE_UPLOAD_BYTES,
   storeShowcasePhoto,
   type ShowcaseMediaRegistry,
-} from '../_lib/showcase-upload.ts';
+} from '../_lib/showcase-upload.js';
 
 /**
  * Students Showcase photos (development only until the showcase is released).

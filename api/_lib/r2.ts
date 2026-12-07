@@ -1,5 +1,5 @@
 import { AwsClient } from 'aws4fetch';
-import { MediaRequestError } from './media-policy.ts';
+import { MediaRequestError } from './media-policy.js';
 
 /**
  * Cloudflare R2 storage for Students Showcase photos (S3-compatible API, signed with aws4fetch).
