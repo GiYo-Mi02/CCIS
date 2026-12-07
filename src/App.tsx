@@ -7,10 +7,22 @@ import EventsFeature from './components/home/EventsFeature';
 import CommunityCards from './components/home/CommunityCards';
 import HelpdeskBand from './components/home/HelpdeskBand';
 import Reveal from './components/home/Reveal';
+import { FloatingDecor, type FloatItem } from './components/home/Decor';
 import PageTransition, { PAGE_TRANSITIONS_ENABLED } from './components/PageTransition';
 import Footer from './components/Footer';
 import { AuthSkeleton, PageSkeleton } from './components/common/Skeleton';
-import { CalendarDays, TriangleAlert, Zap } from 'lucide-react';
+import { CalendarDays, Clock, LifeBuoy, MessageCircleQuestion, TriangleAlert, Zap } from 'lucide-react';
+
+// The home page's floating icons for the two sections written here; both sit in the side gutters.
+const CALENDAR_DECOR: readonly FloatItem[] = [
+  { kind: 'doodle', icon: Clock, size: 34, rotate: -10, className: 'left-[2.5%] top-[22%]', motion: 'float', from: 'wide' },
+  { kind: 'logo', tool: 'mysql', className: 'right-[2.5%] bottom-[20%]', delay: '0.8s', from: 'wide' },
+];
+const SUPPORT_DECOR: readonly FloatItem[] = [
+  { kind: 'doodle', icon: MessageCircleQuestion, size: 36, rotate: 12, className: 'left-[2.5%] top-[30%]', motion: 'float', from: 'wide' },
+  { kind: 'doodle', icon: LifeBuoy, size: 30, rotate: -8, className: 'right-[2.5%] top-[18%]', from: 'wide' },
+  { kind: 'logo', tool: 'linux', size: 'sm', className: 'right-[2.5%] bottom-[18%]', delay: '1.3s', from: 'wide' },
+];
 
 const AuthPage = lazy(() => import('./pages/AuthPage'));
 const AccountPage = lazy(() => import('./pages/AccountPage'));
@@ -226,8 +238,9 @@ export default function App({ onAdminSwitch }: AppProps) {
             </Reveal>
             
             {/* Academic & Council Calendar (Timetable) */}
-            <section className="bg-paper px-4 py-14 sm:px-6 sm:py-20 lg:px-8" id="event-calendar">
-              <div className="mx-auto grid max-w-7xl grid-cols-1 items-start gap-10 lg:grid-cols-12 xl:gap-12">
+            <section className="relative isolate overflow-hidden bg-paper px-4 py-14 sm:px-6 sm:py-20 lg:px-8" id="event-calendar">
+              <FloatingDecor items={CALENDAR_DECOR} />
+              <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-start gap-10 lg:grid-cols-12 xl:gap-12">
                 
                 <Reveal id="home-calendar-key" from="left" className="space-y-6 lg:col-span-5">
                   <h2 className="font-display text-[2.125rem] font-bold leading-tight text-ink sm:text-[2.75rem]">
@@ -287,8 +300,9 @@ export default function App({ onAdminSwitch }: AppProps) {
             {/* Closing band: the FAQ and the officer helpdesk side by side. With no FAQs to show,
                 the helpdesk takes the full width. */}
             <Reveal id="home-support" from="up">
-              <div className="bg-paper px-4 py-14 sm:px-6 sm:py-20 lg:px-8" id="home-support">
-                <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none xl:gap-12">
+              <div className="relative isolate overflow-hidden bg-paper px-4 py-14 sm:px-6 sm:py-20 lg:px-8" id="home-support">
+                <FloatingDecor items={SUPPORT_DECOR} />
+                <div className="relative mx-auto grid max-w-7xl grid-cols-1 gap-10 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none xl:gap-12">
                   <Suspense fallback={null}>
                     <FaqSection />
                   </Suspense>
@@ -304,8 +318,7 @@ export default function App({ onAdminSwitch }: AppProps) {
         <Suspense fallback={<PageSkeleton page={activeTab} />}>
           {activeTab === 'info' && (
             <div className="border-b border-[#1A3C2E]/10">
-              <InfoHub 
-                onNavigate={handleNavigate} 
+              <InfoHub
                 activeSubTab={infoSubTab}
                 onSubTabChange={setInfoSubTab}
               />

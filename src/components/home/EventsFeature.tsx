@@ -1,7 +1,13 @@
 import React from 'react';
 import { GraduationCap, QrCode, Ticket, Trophy } from 'lucide-react';
-import { IconDisc, PillButton } from './Decor';
+import { FloatingDecor, IconDisc, PillButton, type FloatItem } from './Decor';
 import { HOME_MEDIA } from './media';
+
+// In the side gutters, beside the split card.
+const EVENTS_DECOR: readonly FloatItem[] = [
+  { kind: 'doodle', icon: Trophy, size: 36, rotate: -12, className: 'left-[2.5%] top-[18%]', motion: 'float', from: 'wide' },
+  { kind: 'logo', tool: 'figma', className: 'right-[2.5%] top-[46%]', delay: '0.9s', from: 'wide' },
+];
 
 interface EventsFeatureProps {
   onOpenEvents: () => void;
@@ -10,7 +16,8 @@ interface EventsFeatureProps {
 /** Our Events as one split card: the AI-TECH 2.0 audience on the gold side, how entry works on the green side. */
 export default function EventsFeature({ onOpenEvents }: EventsFeatureProps) {
   return (
-    <section className="bg-paper px-4 pb-14 sm:px-6 sm:pb-20 lg:px-8" id="events-feature" aria-labelledby="events-feature-title">
+    <section className="relative isolate overflow-hidden bg-paper px-4 pb-14 sm:px-6 sm:pb-20 lg:px-8" id="events-feature" aria-labelledby="events-feature-title">
+      <FloatingDecor items={EVENTS_DECOR} />
       <div className="relative mx-auto grid max-w-7xl grid-cols-1 overflow-hidden rounded-blob shadow-lift lg:grid-cols-2">
         {/* Photograph on a gold ground */}
         <div className="group relative min-h-64 overflow-hidden bg-sun sm:min-h-80 lg:min-h-104">

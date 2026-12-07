@@ -1,6 +1,12 @@
 import React from 'react';
-import { AppWindow, ArrowUpRight, BrainCircuit, Code2, Network, Router, type LucideIcon } from 'lucide-react';
-import { TextLink } from './Decor';
+import { AppWindow, ArrowUpRight, Binary, BrainCircuit, Code2, Network, Router, Terminal, type LucideIcon } from 'lucide-react';
+import { FloatingDecor, TextLink, type FloatItem } from './Decor';
+
+// Faint cream doodles in the band's padding, clear of the program cards.
+const BAND_DECOR: readonly FloatItem[] = [
+  { kind: 'doodle', icon: Binary, size: 26, rotate: 12, className: 'left-[42%] top-[2.5%]', motion: 'float', from: 'xl' },
+  { kind: 'doodle', icon: Terminal, size: 26, rotate: -10, className: 'left-[72%] bottom-[2.5%]', motion: 'float', from: 'xl' },
+];
 
 interface ProgramsBandProps {
   onOpenCollege: () => void;
@@ -22,6 +28,7 @@ export default function ProgramsBand({ onOpenCollege }: ProgramsBandProps) {
       <div className="relative mx-auto grid max-w-7xl grid-cols-1 gap-8 overflow-hidden rounded-blob bg-forest p-6 shadow-lift sm:p-9 lg:p-11 xl:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] xl:items-center xl:gap-10">
         {/* A raised disc in the corner, echoing the hero discs */}
         <span aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-forest-raised/60" />
+        <FloatingDecor items={BAND_DECOR} tone="paper" />
 
         <div className="relative">
           <h2 id="program-offerings-title" className="font-display text-[2rem] font-bold leading-tight text-paper sm:text-[2.375rem]">

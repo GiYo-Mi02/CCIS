@@ -11,6 +11,15 @@ import HeroCarousel from '../components/gallery/HeroCarousel';
 import DetailModal from '../components/gallery/DetailModal';
 import AdminForm from '../components/gallery/AdminForm';
 import OptimizedImage from '../components/OptimizedImage';
+import { FloatingDecor, type FloatItem } from '../components/home/Decor';
+
+// Floating icons beside the centred heading (lg and up), above the carousel.
+const GALLERY_DECOR: readonly FloatItem[] = [
+  { kind: 'doodle', icon: Camera, size: 38, rotate: -12, className: 'left-[8%] top-10', motion: 'float', from: 'lg' },
+  { kind: 'logo', tool: 'figma', className: 'right-[9%] top-12', delay: '0.5s', from: 'lg' },
+  { kind: 'logo', tool: 'github', size: 'sm', className: 'left-[17%] top-36', delay: '1.3s', from: 'xl' },
+  { kind: 'doodle', icon: Maximize2, size: 28, rotate: 10, className: 'right-[18%] top-36', from: 'xl' },
+];
 
 interface GalleryPageProps {
   isAdmin?: boolean;
@@ -355,9 +364,10 @@ export default function GalleryPage({ isAdmin = false }: GalleryPageProps) {
       )}
 
       {/* HERO CAROUSEL */}
-      <section className="pt-8 pb-16 px-4 md:px-8 max-w-7xl mx-auto overflow-hidden">
-        
-        <div className="text-center mb-10 space-y-2">
+      <section className="relative isolate pt-8 pb-16 px-4 md:px-8 max-w-7xl mx-auto overflow-hidden">
+        <FloatingDecor items={GALLERY_DECOR} />
+
+        <div className="relative text-center mb-10 space-y-2">
           <span className="font-sans font-bold text-xs uppercase tracking-widest text-[#1A3C2E] bg-white border border-[#1A3C2E]/10 px-3.5 py-1 rounded-full shadow-sm inline-block">
             2026 Edition ↗
           </span>
@@ -369,18 +379,20 @@ export default function GalleryPage({ isAdmin = false }: GalleryPageProps) {
           </p>
         </div>
 
-        <HeroCarousel 
-          key={items.filter(item => item.featured).length}
-          items={items.filter(item => item.featured)}
-          onEditClick={(item) => {
-            setEditTargetItem(item);
-            setShowAdminForm(true);
-          }}
-          onConfirmDelete={handleConfirmDelete}
-          isAdmin={isAdmin}
-          prefersReducedMotion={prefersReducedMotion}
-          onOpenDetail={setDetailItem}
-        />
+        <div className="relative">
+          <HeroCarousel
+            key={items.filter(item => item.featured).length}
+            items={items.filter(item => item.featured)}
+            onEditClick={(item) => {
+              setEditTargetItem(item);
+              setShowAdminForm(true);
+            }}
+            onConfirmDelete={handleConfirmDelete}
+            isAdmin={isAdmin}
+            prefersReducedMotion={prefersReducedMotion}
+            onOpenDetail={setDetailItem}
+          />
+        </div>
       </section>
 
       {/* MASONRY GRID GALLERY */}

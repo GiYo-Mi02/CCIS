@@ -149,8 +149,9 @@ export default function Footer({ onNavClick, onAdminSwitch, isUmakTheme = false 
         <div className="mb-6 h-px w-full bg-paper/15" />
 
         <div className="flex flex-col items-center justify-between gap-4 text-xs text-paper/65 sm:flex-row">
-          <span>
+          <span className="text-center sm:text-left">
             © 2026 CCIS Student Council. All Rights Reserved.
+            <span className="block mt-1">Product names and logos are trademarks of their owners.</span>
           </span>
           <div className="flex flex-wrap items-center justify-center gap-4">
             <button

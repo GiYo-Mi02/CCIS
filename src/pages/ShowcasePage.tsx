@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { ArrowUp, FlaskConical, Lightbulb, Loader2, PenLine, Rocket, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { Doodle } from '../components/home/Decor';
+import { Doodle, FloatingDecor, type FloatItem } from '../components/home/Decor';
 import PostCard from '../components/showcase/PostCard';
 import ShareBar, { type ShareBarState } from '../components/showcase/ShareBar';
 import NewPostsPill from '../components/showcase/NewPostsPill';
@@ -22,6 +22,13 @@ import {
   type ShowcaseFeedPost,
   type ShowcaseProjectType,
 } from '../lib/showcase/types';
+
+// Real tool chips beside the centred heading, next to the two line doodles (xl and up).
+const SHOWCASE_DECOR: readonly FloatItem[] = [
+  { kind: 'logo', tool: 'python', className: 'left-[14%] top-48', delay: '0.3s', from: 'xl' },
+  { kind: 'logo', tool: 'figma', size: 'sm', className: 'right-[15%] top-52', delay: '1s', from: 'xl' },
+  { kind: 'logo', tool: 'github', size: 'sm', className: 'left-[3%] top-60', delay: '1.6s', from: 'wide' },
+];
 
 interface ShowcasePageProps {
   onNavigate: (tab: string) => void;
@@ -222,7 +229,8 @@ function ShowcaseFeed({ onNavigate, initialPostId = null }: ShowcasePageProps) {
       <section className="relative px-4 pb-8 pt-28 sm:px-6 sm:pt-32 lg:px-8">
         <Doodle icon={Lightbulb} size={34} rotate={-10} className="left-[6%] top-32 hidden md:block" />
         <Doodle icon={Rocket} size={36} rotate={12} className="right-[7%] top-36 hidden md:block" />
-        <div className="mx-auto max-w-2xl text-center">
+        <FloatingDecor items={SHOWCASE_DECOR} />
+        <div className="relative mx-auto max-w-2xl text-center">
           <p className="text-sm font-bold uppercase tracking-[0.18em] text-leaf">Made by CCIS students</p>
           <h1 className="mt-2 font-display text-[2.5rem] font-bold leading-[1.05] text-ink sm:text-[3.25rem]">Students Showcase</h1>
           <p className="mx-auto mt-3 max-w-xl text-base leading-relaxed text-ink-soft">
