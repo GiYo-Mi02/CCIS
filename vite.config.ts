@@ -33,8 +33,8 @@ function localMediaApi(env: Record<string, string>): Plugin {
           await handler(request, response);
           return;
         }
-        // Students Showcase photos (development only; the handler answers 404 unless
-        // SHOWCASE_ENABLED=true, e.g. from .env.showcase-dev with `npm run dev:showcase`).
+        // Students Showcase photos (the handler answers 404 unless SHOWCASE_ENABLED=true, which
+        // `npm run dev:showcase` takes from DEV_SHOWCASE_ENABLED in .env.local).
         if (pathname === '/api/showcase/media') {
           const { default: handler } = await import('./api/showcase/media.ts');
           await handler(request, response);
@@ -78,6 +78,20 @@ function showcaseMediaCsp(env: Record<string, string>): Plugin {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
+  // `npm run dev:showcase` targets the showcase DEV project. Its settings live in .env.local
+  // under DEV_ names (DEV_VITE_SUPABASE_URL, ...); here each DEV_X takes the place of X, both for
+  // this file and for the browser (Vite gives process.env VITE_ values priority over env files).
+  if (mode === 'showcase-dev') {
+    if (!env.DEV_VITE_SUPABASE_URL?.includes('mzfrlsavcktkpbhzcmyg')) {
+      throw new Error('dev:showcase needs DEV_VITE_SUPABASE_URL (the showcase dev project) in .env.local; refusing to run against production.');
+    }
+    for (const [name, value] of Object.entries(env)) {
+      if (!name.startsWith('DEV_') || !value) continue;
+      const target = name.slice('DEV_'.length);
+      env[target] = value;
+      process.env[target] = value;
+    }
+  }
   process.env.VITE_SUPABASE_URL ??= env.VITE_SUPABASE_URL;
   process.env.VITE_SUPABASE_PUBLISHABLE_KEY ??= env.VITE_SUPABASE_PUBLISHABLE_KEY;
   // The local showcase photo endpoint reads these on the dev server only; they never reach the
