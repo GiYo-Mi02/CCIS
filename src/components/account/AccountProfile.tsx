@@ -167,7 +167,7 @@ export default function AccountProfile({ profile, user, onNavigate }: AccountPro
   }
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+    <div className="grid min-w-0 items-start gap-4">
       <section aria-labelledby="profile-details-title" className={panelClass}>
         <div className="mb-4 flex items-center gap-3">
           <IconDisc icon={UserRound} tone="mint" />

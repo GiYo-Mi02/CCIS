@@ -33,6 +33,7 @@ const PROGRAM_NAMES: Record<string, string> = {
 const getEventSlotsLeft = (ev: EventItem) => ev.slotsLeft === null ? null : ev.slotsLeft ?? ev.slots - ev.registeredCount;
 
 type EventFilter = 'all' | 'general' | 'priority';
+type EventDialog = 'details' | 'registration' | 'attendance';
 const filterLabels: Record<EventFilter, string> = { all: 'All', general: 'General', priority: 'Priority' };
 const monthLabel = new Intl.DateTimeFormat('en-PH', { month: 'short', timeZone: 'UTC' });
 const fullDateLabel = new Intl.DateTimeFormat('en-PH', { dateStyle: 'long', timeZone: 'UTC' });
@@ -147,7 +148,7 @@ export default function RegistrationSection({ onNavigate, onViewParticipantTicke
   const [filter, setFilter] = useState<EventFilter>('all');
 
   // Registration Modal state
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [eventDialog, setEventDialog] = useState<EventDialog | null>(null);
   const [localSelectedEventId, setLocalSelectedEventId] = useState<string>('');
   const [preselectedResult, setPreselectedResult] = useState<PreselectedEventResult | null>(null);
   const [fullName, setFullName] = useState('');
@@ -169,19 +170,30 @@ export default function RegistrationSection({ onNavigate, onViewParticipantTicke
   }, [profile]);
 
   const selectedEventId = preselectedEventId ?? localSelectedEventId;
+  const activeEventDialog = eventDialog ?? (preselectedEventId ? 'registration' : null);
   const listedEvent = events.find(event => event.id === selectedEventId);
   const matchingResult = preselectedResult?.id === preselectedEventId ? preselectedResult : null;
   const selectedEvent = listedEvent ?? matchingResult?.event;
   const selectedSlots = selectedEvent ? getEventSlotsLeft(selectedEvent) : null;
   const alreadyRegistered = myRegistrations.some(reg => reg.eventId === selectedEventId && reg.status !== 'cancelled');
+  const openEvent = (id: string, dialog: EventDialog) => {
+    setLocalSelectedEventId(id);
+    setRegistrationError(null);
+    setEventDialog(dialog);
+  };
   const closeModal = () => {
-    setIsModalOpen(false);
+    setEventDialog(null);
     setLocalSelectedEventId('');
     setPreselectedResult(null);
     onClearPreselected?.();
   };
   const closeSuccess = () => {
     setShowSuccessModal(false);
+    onNavigate?.('account');
+  };
+  const openAttendanceProfile = () => {
+    if (!user) localStorage.setItem('ccis_auth_redirect_tab', 'account');
+    closeModal();
     onNavigate?.('account');
   };
 
@@ -536,12 +548,9 @@ export default function RegistrationSection({ onNavigate, onViewParticipantTicke
                   key={event.id}
                   event={event}
                   isRegistered={myRegistrations.some(reg => reg.eventId === event.id && reg.status !== 'cancelled')}
-                  onRegister={() => {
-                    setLocalSelectedEventId(event.id);
-                    setRegistrationError(null);
-                    setIsModalOpen(true);
-                  }}
-                  onGetQr={() => onNavigate?.('account')}
+                  onDetails={() => openEvent(event.id, 'details')}
+                  onRegister={() => openEvent(event.id, 'registration')}
+                  onGetQr={() => openEvent(event.id, 'attendance')}
                 />
               ))}
             </div>
@@ -550,19 +559,28 @@ export default function RegistrationSection({ onNavigate, onViewParticipantTicke
 
         <Pagination currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />
 
-        {(isModalOpen || Boolean(preselectedEventId)) && (
-          <PublicDialog titleId="event-registration-title" onClose={closeModal} className="max-w-5xl">
+        {activeEventDialog && (
+          <PublicDialog titleId="event-registration-title" onClose={closeModal} className={activeEventDialog === 'attendance' ? 'max-w-md' : 'max-w-5xl'}>
             <div className="sticky top-0 z-10 h-0">
               <button
                 type="button"
                 data-dialog-close
-                aria-label="Close registration"
+                aria-label={activeEventDialog === 'registration' ? 'Close registration' : activeEventDialog === 'attendance' ? 'Close attendance information' : 'Close event details'}
                 onClick={closeModal}
                 className="absolute right-3 top-3 grid h-11 w-11 place-items-center rounded-full border border-forest/25 bg-card text-forest shadow-soft hover:bg-sun-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun"
               >
                 <X size={20} aria-hidden="true" />
               </button>
             </div>
+            {activeEventDialog === 'attendance' ? (
+              <div className="space-y-4 p-5 sm:p-6">
+                <IconDisc icon={QrCode} tone="mint" />
+                <h2 id="event-registration-title" className="pr-8 text-2xl font-bold">How general event attendance works</h2>
+                <p className="text-sm leading-relaxed text-ink-soft">Eligible students can attend general events without signing up in advance. Open My Account and go to Profile to get or view your Universal Attendance QR.</p>
+                <p className="text-sm leading-relaxed text-ink-soft">Show the QR to staff when you arrive. Staff record your attendance when they scan it.</p>
+                <PillButton onClick={openAttendanceProfile} tone="sun">Go to My Account</PillButton>
+              </div>
+            ) : (
             <div className="grid md:grid-cols-2">
               <div className="min-w-0 space-y-5 bg-paper p-5 pr-15 sm:p-8 sm:pr-15">
                 {selectedEvent && <EventBanner key={selectedEvent.banner_url} event={selectedEvent} />}
@@ -616,10 +634,15 @@ export default function RegistrationSection({ onNavigate, onViewParticipantTicke
                   <>
                     <h3 className="text-2xl font-bold">Open entry</h3>
                     <p className="text-sm text-paper/90">Present your Universal Attendance QR when you arrive.</p>
-                    <PillButton onClick={() => onNavigate?.('account')} tone="sun">Get Universal Attendance QR</PillButton>
+                    <PillButton onClick={() => setEventDialog('attendance')} tone="sun">Get Universal Attendance QR</PillButton>
                   </>
                 ) : alreadyRegistered || (selectedSlots !== null && selectedSlots <= 0) ? (
                   <p className="text-lg font-bold" role="status">{alreadyRegistered ? 'Participant registered' : 'Competitor slots full'}</p>
+                ) : activeEventDialog === 'details' ? (
+                  <>
+                    <h3 className="text-2xl font-bold">Participant registration</h3>
+                    <PillButton onClick={() => setEventDialog('registration')} tone="sun">Register as Participant</PillButton>
+                  </>
                 ) : (
                   <>
                     <h3 className="text-2xl font-bold">Participant registration</h3>
@@ -805,6 +828,7 @@ export default function RegistrationSection({ onNavigate, onViewParticipantTicke
                 )}
               </div>
             </div>
+            )}
           </PublicDialog>
         )}
 
@@ -871,9 +895,10 @@ function EventBanner({ event }: { event: EventItem }) {
   );
 }
 
-function EventCard({ event, isRegistered, onRegister, onGetQr }: {
+function EventCard({ event, isRegistered, onDetails, onRegister, onGetQr }: {
   event: EventItem;
   isRegistered: boolean;
+  onDetails: () => void;
   onRegister: () => void;
   onGetQr: () => void;
 }) {
@@ -892,28 +917,31 @@ function EventCard({ event, isRegistered, onRegister, onGetQr }: {
           <span aria-hidden="true" className="font-display text-[1.65rem] font-bold leading-none">{date.getUTCDate()}</span>
           <span aria-hidden="true" className="mt-1 text-xs font-bold">{monthLabel.format(date)}</span>
         </time>
-        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-          <EventTypeBadge event={event} />
-          {event.category === 'priority' && (
-            <span className="rounded-full border border-forest/25 bg-card px-2.5 py-1 text-xs font-semibold text-forest">Priority</span>
-          )}
-        </div>
-      </div>
-
-      <div className="flex flex-1 flex-col p-4 sm:p-5">
-        <h3 className="break-words text-[1.4rem] font-bold leading-tight">{event.title}</h3>
-        {event.description && <p className="mt-2 line-clamp-2 break-words text-sm leading-relaxed text-ink-soft">{event.description}</p>}
-        <div className="space-y-1.5 pt-4 text-sm font-semibold text-ink-soft">
+        <div className="min-w-0 space-y-1 text-sm font-semibold text-ink">
           <div className="flex items-start gap-2">
             <Clock size={16} className="mt-0.5 shrink-0 text-forest" aria-hidden="true" />
-            <span className="break-words">{event.time}</span>
+            <span className="min-w-0 break-words">{event.time}</span>
           </div>
           <div className="flex items-start gap-2">
             <MapPin size={16} className="mt-0.5 shrink-0 text-forest" aria-hidden="true" />
             <span className="min-w-0 break-words">{event.location}</span>
           </div>
         </div>
+      </div>
+
+      <div className="flex flex-1 flex-col p-4 sm:p-5">
+        <h3 className="break-words text-[1.4rem] font-bold leading-tight">{event.title}</h3>
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <EventTypeBadge event={event} />
+          {event.category === 'priority' && <span className="rounded-full border border-forest/25 bg-card px-2.5 py-1 text-xs font-semibold text-forest">Priority</span>}
+        </div>
+        {event.description && <p className="mt-2 line-clamp-2 break-words text-sm leading-relaxed text-ink-soft">{event.description}</p>}
         {event.banner_url && <div className="mt-4"><EventBanner key={event.banner_url} event={event} /></div>}
+        <div className="mt-auto pt-2">
+          <button type="button" onClick={onDetails} className="min-h-11 rounded-md text-sm font-bold text-forest underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest">
+            View details<span className="sr-only"> for {event.title}</span>
+          </button>
+        </div>
       </div>
 
       <div className="relative space-y-2 border-t border-dashed border-forest/35 px-4 pb-4 pt-3.5 sm:px-5">

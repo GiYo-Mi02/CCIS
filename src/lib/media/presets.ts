@@ -1,6 +1,7 @@
 import type { MediaCategory, MediaPreset } from './types';
 
 export const LONG_LIVED_CACHE_CONTROL = '31536000, immutable';
+export const SHOWCASE_PHOTO_SIZE = { width: 1080, height: 1350 } as const;
 
 export const MEDIA_PRESETS: Record<MediaCategory, MediaPreset> = {
   officer: {

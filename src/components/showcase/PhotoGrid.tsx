@@ -1,5 +1,6 @@
 import React from 'react';
 import { ImageOff } from 'lucide-react';
+import { SHOWCASE_PHOTO_SIZE } from '../../lib/media/presets';
 import { showcaseMediaUrl } from '../../lib/showcase/media';
 
 export interface GridPhoto {
@@ -21,7 +22,8 @@ interface PhotoGridProps {
  */
 export default function PhotoGrid({ photos, title, onOpen }: PhotoGridProps) {
   if (photos.length === 0) return null;
-  const shown = photos.slice(0, 4);
+  const portrait = photos[0].width === SHOWCASE_PHOTO_SIZE.width && photos[0].height === SHOWCASE_PHOTO_SIZE.height;
+  const shown = photos.slice(0, portrait && onOpen ? 1 : 4);
   const single = shown.length === 1;
 
   const layout = single
@@ -45,7 +47,7 @@ export default function PhotoGrid({ photos, title, onOpen }: PhotoGridProps) {
             height={photo.height}
             loading="lazy"
             decoding="async"
-            className={`h-full w-full bg-mint object-cover ${single ? 'max-h-[28rem]' : ''}`}
+            className={`h-full w-full bg-mint object-cover ${single && !portrait ? 'max-h-[28rem]' : ''}`}
             style={single ? { aspectRatio: `${photo.width} / ${photo.height}` } : undefined}
           />
         ) : (
@@ -60,10 +62,15 @@ export default function PhotoGrid({ photos, title, onOpen }: PhotoGridProps) {
             key={photo.key}
             type="button"
             onClick={() => onOpen(index)}
-            aria-label={`Open ${alt}`}
+            aria-label={`Open ${alt}${single && photos.length > 1 ? ` and ${photos.length - 1} more photos` : ''}`}
             className={`group relative block h-full w-full overflow-hidden outline-offset-[-3px] ${tileClass}`}
           >
             {content}
+            {single && photos.length > 1 && (
+              <span aria-hidden="true" className="absolute right-3 top-3 rounded-full bg-forest-deep/85 px-3 py-1 text-xs font-bold text-paper">
+                1 / {photos.length}
+              </span>
+            )}
             <span aria-hidden="true" className="absolute inset-0 bg-forest-deep/0 transition-colors duration-200 group-hover:bg-forest-deep/10" />
           </button>
         ) : (

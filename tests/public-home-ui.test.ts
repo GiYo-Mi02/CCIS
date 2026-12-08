@@ -135,18 +135,17 @@ test('About page carries one dealt moment, loaded from the kit files only on tha
   }
 });
 
-test('developer cards retain their modal and the modal uses a responsive photo-content split', () => {
+test('developer cards keep a non-scrolling dialog with compact sections and a wide layout', () => {
+  const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
   assert.match(developerDedication, /\[LEAD_DEVELOPER, QA_DEVELOPER, CHARLES_TOGLE\]/);
   assert.match(developerDedication, /https:\/\/6digits\.dev/);
   assert.match(developerDedication, /https:\/\/github\.com\/CharlesTogle/);
   assert.match(developerDedication, /Click to view details/);
   assert.match(developerDedication, /createPortal/);
-  assert.match(
-    developerDedication,
-    /grid-cols-1[^\n]*md:grid-cols-\[minmax\(17rem,0\.8fr\)_minmax\(0,1\.7fr\)\]/,
-  );
-  assert.match(developerDedication, /selectedDev\.photoUrl[\s\S]*selectedDev\.bio[\s\S]*Key Contributions/);
-  assert.match(developerDedication, /min-h-68[^\n]*sm:min-h-88 md:min-h-full/);
+  assert.match(developerDedication, /DEVELOPER_PANELS = \['About', 'Contributions', 'Links'\]/);
+  assert.match(developerDedication, /<dialog[\s\S]*?overflow-hidden[\s\S]*?selectedDev\.photoUrl[\s\S]*?selectedDev\.bio[\s\S]*?Key contributions/);
+  assert.doesNotMatch(developerDedication.slice(developerDedication.indexOf('<dialog')), /overflow-[xy]-auto/);
+  assert.match(css, /\.developer-dialog-card\s*\{\s*display: grid;\s*grid-template-columns:/);
 });
 
 test('organization navigation wraps without category labels or left accent borders', () => {
@@ -338,13 +337,15 @@ test('event priority is separate from entry type and registration returns can lo
   assert.match(registration, /if \(!matchedEvent \|\| matchedEvent\.event_type !== 'competition'\) return;/);
 });
 
-test('My Account opens the attendance pass by default and the registration action opens My Tickets', () => {
+test('My Account opens the combined Profile by default and the registration action opens My Tickets', () => {
   const account = readFileSync(new URL('../src/pages/AccountPage.tsx', import.meta.url), 'utf8');
   const registration = readFileSync(new URL('../src/components/Registration.tsx', import.meta.url), 'utf8');
-  assert.match(account, /initialSection = 'attendance-pass'/);
+  assert.match(account, /initialSection = 'profile'/);
+  assert.match(account, /visited\.has\('profile'\)[\s\S]*?<AttendancePass[\s\S]*?<AccountProfile/);
   assert.match(account, /visited\.has\('registrations'\) &&/);
   assert.match(app, /onViewParticipantTickets=\{\(\) => \{\s*handleNavigate\('account'\);\s*setAccountSection\('registrations'\)/);
-  assert.match(registration, /onGetQr=\{\(\) => onNavigate\?\.\('account'\)\}/);
+  assert.match(registration, /onGetQr=\{\(\) => openEvent\(event\.id, 'attendance'\)\}/);
+  assert.match(registration, /openAttendanceProfile[\s\S]*?onNavigate\?\.\('account'\)/);
 });
 
 test('account passes use the server-issued credential and retrieve only the signed-in student’s tickets', () => {

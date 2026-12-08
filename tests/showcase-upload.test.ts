@@ -69,7 +69,7 @@ async function photo(width: number, height: number): Promise<Buffer> {
 test('a showcase photo is stored as a full and a small WebP with a one-year cache, then registered', async () => {
   const store = new FakeStore();
   const reg = registry();
-  const result = await storeShowcasePhoto(await photo(2400, 1600), store, reg, () => FOLDER);
+  const result = await storeShowcasePhoto(await photo(1350, 1080), store, reg, () => FOLDER);
 
   assert.equal(result.id, MEDIA_ID);
   assert.equal(result.objectKey, `posts/${FOLDER}/main.webp`);
@@ -87,10 +87,9 @@ test('a showcase photo is stored as a full and a small WebP with a one-year cach
   const mainMeta = await sharp(main.body).metadata();
   const thumbMeta = await sharp(thumb.body).metadata();
   assert.equal(mainMeta.format, 'webp');
-  // EXIF orientation 6 is applied: the landscape source becomes portrait, at most 1600 px.
-  assert.equal(Math.max(mainMeta.width ?? 0, mainMeta.height ?? 0), 1600);
-  assert.ok((mainMeta.height ?? 0) > (mainMeta.width ?? 0));
-  assert.equal(Math.max(thumbMeta.width ?? 0, thumbMeta.height ?? 0), 480);
+  // EXIF orientation 6 is applied before the server accepts the portrait frame.
+  assert.deepEqual([mainMeta.width, mainMeta.height], [1080, 1350]);
+  assert.deepEqual([thumbMeta.width, thumbMeta.height], [384, 480]);
   assert.equal(mainMeta.exif, undefined, 'metadata is stripped');
   assert.ok(result.bytes <= 450 * 1024 && result.thumbBytes <= 120 * 1024);
   assert.deepEqual(reg.registered, [{
@@ -99,11 +98,12 @@ test('a showcase photo is stored as a full and a small WebP with a one-year cach
   }]);
 });
 
-test('a photo smaller than the small version is stored once under both keys', async () => {
+test('an upload outside the prepared 1080 by 1350 frame is rejected before storage', async () => {
   const store = new FakeStore();
-  const result = await storeShowcasePhoto(await photo(320, 200), store, registry(), () => FOLDER);
-  assert.deepEqual(store.objects.get(result.objectKey)?.body, store.objects.get(result.thumbKey)?.body);
-  assert.equal(result.bytes, result.thumbBytes);
+  const reg = registry();
+  await assert.rejects(storeShowcasePhoto(await photo(320, 200), store, reg, () => FOLDER), { code: 'INVALID_SHOWCASE_FRAME' });
+  assert.equal(store.objects.size, 0);
+  assert.equal(reg.registered.length, 0);
 });
 
 test('stored files are removed again when registering the photo fails', async () => {
@@ -113,7 +113,7 @@ test('stored files are removed again when registering the photo fails', async ()
       throw new MediaRequestError('You have reached today\'s photo upload limit.', 429, 'RATE_LIMITED');
     },
   });
-  await assert.rejects(storeShowcasePhoto(await photo(1200, 800), store, failing, () => FOLDER), { code: 'RATE_LIMITED' });
+  await assert.rejects(storeShowcasePhoto(await photo(1350, 1080), store, failing, () => FOLDER), { code: 'RATE_LIMITED' });
   assert.equal(store.objects.size, 0);
   assert.deepEqual(store.deleted.sort(), [`posts/${FOLDER}/main.webp`, `posts/${FOLDER}/thumb.webp`]);
 });
@@ -121,7 +121,7 @@ test('stored files are removed again when registering the photo fails', async ()
 test('the full version is removed again when the small version cannot be stored', async () => {
   const store = new FakeStore();
   store.failPutOn = `posts/${FOLDER}/thumb.webp`;
-  await assert.rejects(storeShowcasePhoto(await photo(1200, 800), store, registry(), () => FOLDER), { code: 'STORAGE_UPLOAD_FAILED' });
+  await assert.rejects(storeShowcasePhoto(await photo(1350, 1080), store, registry(), () => FOLDER), { code: 'STORAGE_UPLOAD_FAILED' });
   assert.equal(store.objects.size, 0);
   assert.deepEqual(store.deleted, [`posts/${FOLDER}/main.webp`]);
 });

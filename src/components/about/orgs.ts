@@ -59,7 +59,7 @@ export const STUDENT_ORGS: StudentOrgMeta[] = [
     name: 'Computer Society',
     shortName: 'ComSoc',
     logo: ORG_CS.src,
-    description: 'The official academic organization focused on software engineering, competitive programming, and modern development workflows.',
+    description: 'DEBUG. DEVELOP. DEPLOY.',
     missionQuote: '"Empowering future developers, engineers, and researchers to innovate, build, and lead in the digital era."',
     overview: 'The Computer Society is the official local academic organization dedicated to fostering coding competency and software engineering skills. We serve as a sandbox for aspiring developers, system architects, and technology enthusiasts who want to build cool things, participate in hackathons, and learn cutting-edge workflows.',
     functionsHeading: 'What ComSoc does',
