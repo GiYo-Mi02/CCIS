@@ -121,11 +121,12 @@ function loadEventsPage(filter: EventFilter, page: number): Promise<EventsPage> 
 
 interface RegistrationSectionProps {
   onNavigate?: (tab: string, eventId?: string) => void;
+  onViewParticipantTickets?: () => void;
   preselectedEventId?: string | null;
   onClearPreselected?: () => void;
 }
 
-export default function RegistrationSection({ onNavigate, preselectedEventId, onClearPreselected }: RegistrationSectionProps) {
+export default function RegistrationSection({ onNavigate, onViewParticipantTickets, preselectedEventId, onClearPreselected }: RegistrationSectionProps) {
   const { user, profile, signInWithGoogle } = useAuth();
   
   const firstPage = eventsCache.get(eventsCacheKey('all', 1));
@@ -822,7 +823,14 @@ export default function RegistrationSection({ onNavigate, preselectedEventId, on
               <IconDisc icon={CheckCircle2} tone="mint" size="lg" />
               <h2 id="registration-success-title" className="text-2xl font-bold">Registration successful</h2>
               <p className="text-sm leading-relaxed text-ink-soft">Your place is confirmed. You can find your event ticket in your account.</p>
-              <PillButton onClick={closeSuccess} tone="sun">View my pass ticket</PillButton>
+              <PillButton onClick={() => {
+                if (!onViewParticipantTickets) {
+                  closeSuccess();
+                  return;
+                }
+                setShowSuccessModal(false);
+                onViewParticipantTickets();
+              }} tone="sun">View my pass ticket</PillButton>
             </div>
           </PublicDialog>
         )}

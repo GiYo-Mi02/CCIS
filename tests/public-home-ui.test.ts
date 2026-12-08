@@ -337,3 +337,24 @@ test('event priority is separate from entry type and registration returns can lo
   assert.match(registration, /\.from\('events_with_slots'\)\s*\.select\('\*'\)\s*\.eq\('id', id\)/);
   assert.match(registration, /if \(!matchedEvent \|\| matchedEvent\.event_type !== 'competition'\) return;/);
 });
+
+test('My Account opens the attendance pass by default and the registration action opens My Tickets', () => {
+  const account = readFileSync(new URL('../src/pages/AccountPage.tsx', import.meta.url), 'utf8');
+  const registration = readFileSync(new URL('../src/components/Registration.tsx', import.meta.url), 'utf8');
+  assert.match(account, /initialSection = 'attendance-pass'/);
+  assert.match(account, /visited\.has\('registrations'\) &&/);
+  assert.match(app, /onViewParticipantTickets=\{\(\) => \{\s*handleNavigate\('account'\);\s*setAccountSection\('registrations'\)/);
+  assert.match(registration, /onGetQr=\{\(\) => onNavigate\?\.\('account'\)\}/);
+});
+
+test('account passes use the server-issued credential and retrieve only the signed-in student’s tickets', () => {
+  const account = readFileSync(new URL('../src/pages/AccountPage.tsx', import.meta.url), 'utf8');
+  const passes = readFileSync(new URL('../src/components/account/AccountPasses.tsx', import.meta.url), 'utf8');
+  assert.match(account, /profile\.id !== user\.id/);
+  assert.match(passes, /if \(!approved \|\| passToken\) return/);
+  assert.match(passes, /issueAttendancePass\(false\)/);
+  assert.match(passes, /<QRBlock value=\{passToken\}/);
+  assert.doesNotMatch(passes, /CCIS-AUDIENCE:/);
+  assert.match(passes, /<QRBlock value=\{ticket\.id\}/);
+  assert.match(passes, /\.eq\('profile_id', profileId\)\s*\.order\('registered_at', \{ ascending: false \}\)\s*\.limit\(20\)/);
+});

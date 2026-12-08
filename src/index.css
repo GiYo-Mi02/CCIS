@@ -608,3 +608,43 @@ p, span:not(.font-marcellus):not(.font-display), label, input, button, select, t
   border-color: rgba(26, 60, 46, 0.22) !important;
 }
 
+/* Print just the pass or participant ticket selected by the account's Print action. */
+@media print {
+  body:has([data-account-print-source]) {
+    overflow: visible !important;
+    background: white !important;
+  }
+
+  body:has([data-account-print-source]) *:not(:has([data-account-print-source])):not([data-account-print-source], [data-account-print-source] *) {
+    display: none !important;
+  }
+
+  body :has([data-account-print-source]) {
+    position: static !important;
+    display: block !important;
+    width: auto !important;
+    min-height: 0 !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    transform: none !important;
+    animation: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+
+  dialog:has([data-account-print-source])::backdrop {
+    display: none;
+  }
+
+  [data-account-print-source] {
+    break-inside: avoid;
+    box-shadow: none !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
+

@@ -17,10 +17,12 @@ test('all administrative image uploads use the shared optimizer', async () => {
 });
 
 test('chat is lazy, scoped, paginated, and lifecycle tracked', async () => {
-  const [widget, studentPage, account, sidebar] = await Promise.all([
+  const [widget, studentPage, account, accountPasses, accountProfile, sidebar] = await Promise.all([
     read('../src/components/SupportWidget.tsx'),
     read('../src/pages/MessagesPage.tsx'),
     read('../src/pages/AccountPage.tsx'),
+    read('../src/components/account/AccountPasses.tsx'),
+    read('../src/components/account/AccountProfile.tsx'),
     read('../src/admin/components/AdminSidebar.tsx'),
   ]);
   assert.match(widget, /!isOpen/);
@@ -28,7 +30,7 @@ test('chat is lazy, scoped, paginated, and lifecycle tracked', async () => {
   assert.match(studentPage, /MESSAGE_PAGE_SIZE = 30/);
   assert.match(studentPage, /registerRealtimeChannel/);
   assert.match(studentPage, /removeChannel/);
-  assert.match(account, /activeTab !== 'messages'/);
+  assert.doesNotMatch([account, accountPasses, accountProfile].join('\n'), /\.from\(['"](?:conversations|messages)['"]\)|\.channel\(/);
   assert.doesNotMatch(sidebar, /list_pending_verifications|postgres_changes|setInterval/);
 });
 

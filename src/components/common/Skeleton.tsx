@@ -339,44 +339,44 @@ export function PatchSkeleton() {
   );
 }
 
-/** Skeleton for My Account: the page heading, then the profile and pass cards. */
+/** Skeleton for My Account and its default attendance pass. */
 export function AccountSkeleton() {
   return (
-    <div className="min-h-screen bg-[#FAF7EA] px-4 py-12 sm:px-6 lg:px-8" aria-hidden="true">
-      <div className="mx-auto max-w-6xl space-y-8">
-        <div className="space-y-3">
-          <Skeleton className="h-3 w-28 bg-stone-200" />
-          <Skeleton className="h-10 w-72 max-w-full bg-[#1A3C2E]/20 sm:h-12" />
-        </div>
-        <div className="flex flex-col items-center gap-6 rounded-3xl border border-[#1A3C2E]/15 bg-white p-8 shadow-sm md:flex-row">
-          <Skeleton variant="circular" className="h-24 w-24 shrink-0 bg-stone-200" />
-          <div className="w-full flex-1 space-y-2 text-center md:text-left">
-            <Skeleton className="mx-auto h-7 w-56 bg-stone-300 md:mx-0" />
-            <Skeleton className="mx-auto h-4 w-40 bg-stone-200 md:mx-0" />
-            <div className="flex flex-wrap justify-center gap-2 pt-2 md:justify-start">
-              <Skeleton className="h-6 w-20 rounded-full bg-stone-200" />
-              <Skeleton className="h-6 w-24 rounded-full bg-stone-200" />
-            </div>
+    <div className="min-h-screen bg-paper px-4 pb-16 pt-7 sm:px-6 sm:pt-12 lg:px-8" aria-hidden="true">
+      <div className="mx-auto max-w-6xl">
+        <div className="flex items-center gap-3 rounded-[1.5rem] border border-forest/25 bg-card px-3.5 py-3 shadow-soft sm:gap-5 sm:rounded-blob sm:px-6 sm:py-5">
+          <Skeleton variant="circular" className="h-12 w-12 shrink-0 bg-sun-soft sm:h-16 sm:w-16" />
+          <div className="min-w-0 space-y-2">
+            <Skeleton className="h-6 w-36 bg-forest/15 sm:h-9" />
+            <Skeleton className="h-4 w-44 max-w-full bg-forest/10" />
           </div>
         </div>
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-          <div className="space-y-4 rounded-3xl border border-[#1A3C2E]/15 bg-white p-6 shadow-sm lg:col-span-2">
-            <Skeleton className="h-6 w-44 bg-stone-300" />
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              {[1, 2, 3, 4].map((i) => (
-                <Skeleton key={i} className="h-12 rounded-xl bg-stone-100" />
-              ))}
-            </div>
+        <div className="my-3 flex flex-wrap gap-1.5 sm:my-5 sm:gap-2">
+          <Skeleton className="h-11 w-30 rounded-full bg-forest/15" />
+          <Skeleton className="h-11 w-23 rounded-full bg-forest/10" />
+          <Skeleton className="h-11 w-19 rounded-full bg-forest/10" />
+        </div>
+        <div className="grid overflow-hidden rounded-[1.5rem] border border-forest/25 bg-forest shadow-lift sm:rounded-blob md:grid-cols-[minmax(0,1fr)_17rem]">
+          <div className="space-y-2 px-4 pb-3 pt-4 sm:px-7 sm:pt-6 md:col-start-1 md:row-start-1">
+            <Skeleton className="h-7 w-43 bg-paper/20 sm:h-10" />
+            <Skeleton className="h-4 w-61 max-w-full bg-paper/15" />
           </div>
-          <div className="flex flex-col items-center justify-center space-y-4 rounded-3xl border border-[#1A3C2E]/15 bg-white p-6 shadow-sm">
-            <Skeleton className="h-48 w-48 rounded-2xl bg-stone-200" />
-            <Skeleton className="h-4 w-32 bg-stone-200" />
+          <div className="grid place-items-center bg-sun-soft p-3 md:col-start-2 md:row-span-2 md:row-start-1 md:p-5">
+            <Skeleton className="h-[12.625rem] w-[12.625rem] rounded-2xl bg-card" />
+          </div>
+          <div className="flex items-center gap-3 px-4 py-3 sm:px-7 sm:py-5 md:col-start-1 md:row-start-2">
+            <Skeleton variant="circular" className="h-9 w-9 bg-paper/20" />
+            <div className="space-y-2">
+              <Skeleton className="h-4 w-32 bg-paper/20" />
+              <Skeleton className="h-3 w-26 bg-paper/15" />
+            </div>
           </div>
         </div>
       </div>
     </div>
   );
 }
+
 
 /** Skeleton for Messages: the chat panel with its header, bubbles and composer. */
 export function MessagesSkeleton() {
