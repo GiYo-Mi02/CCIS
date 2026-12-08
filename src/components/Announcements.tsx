@@ -1,19 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
-import { Announcement } from '../types/database';
-import { Search, Calendar, User, ArrowRight, Tag, X, Megaphone, Star, Bell, Newspaper } from 'lucide-react';
+import type { Announcement } from '../types/database';
+import { ArrowRight, Bell, CalendarDays, Clock3, Megaphone, Newspaper, Pin, Search, Sparkles, Star, Trophy, X } from 'lucide-react';
+import PublicDialog from './common/PublicDialog';
 import { AnnouncementsSkeleton } from './common/Skeleton';
-import { FloatingDecor, type FloatItem } from './home/Decor';
+import { FloatingDecor, IconDisc, PillButton, type FloatItem } from './home/Decor';
 
-// Floating icons: beside the centred hub heading (lg and up) and in the side gutters (1400px and up).
 const HUB_DECOR: readonly FloatItem[] = [
-  { kind: 'doodle', icon: Megaphone, size: 38, rotate: -12, className: 'left-[9%] top-16', motion: 'float', from: 'lg' },
-  { kind: 'logo', tool: 'javascript', className: 'right-[10%] top-24', delay: '0.5s', from: 'lg' },
-  { kind: 'doodle', icon: Bell, size: 30, rotate: 14, className: 'right-[16%] top-52', from: 'lg' },
-  { kind: 'logo', tool: 'html', size: 'sm', className: 'left-[2.5%] top-[42rem]', delay: '1.2s', from: 'wide' },
-  { kind: 'doodle', icon: Newspaper, size: 32, rotate: 8, className: 'right-[2.5%] top-[56rem]', motion: 'float', from: 'wide' },
+  { kind: 'doodle', icon: Newspaper, size: 36, rotate: -12, className: 'left-[2%] top-[27%]', from: 'wide' },
+  { kind: 'logo', tool: 'javascript', size: 'sm', className: 'right-[2.5%] top-[59%]', delay: '0.5s', from: 'wide' },
 ];
 const PREVIEW_DECOR: readonly FloatItem[] = [
   { kind: 'logo', tool: 'html', size: 'sm', className: 'left-[46%] top-14', delay: '0.6s', from: 'lg' },
@@ -31,7 +27,25 @@ const categories = [
   { id: 'deadline', label: 'Deadlines' },
   { id: 'result', label: 'Results' },
   { id: 'general', label: 'General' },
-];
+] as const;
+
+const categoryDetails = {
+  event: { label: 'Event', icon: CalendarDays },
+  deadline: { label: 'Deadline', icon: Clock3 },
+  result: { label: 'Result', icon: Trophy },
+  general: { label: 'General', icon: Newspaper },
+};
+
+type AnnouncementRow = Omit<Announcement, 'profiles'> & {
+  profiles?: Announcement['profiles'] | NonNullable<Announcement['profiles']>[];
+};
+
+type AnnouncementFeed =
+  | { status: 'loading' | 'error' }
+  | { status: 'ready'; announcements: Announcement[] };
+
+const shortDate = new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeZone: 'Asia/Manila' });
+const longDate = new Intl.DateTimeFormat('en-PH', { dateStyle: 'long', timeZone: 'Asia/Manila' });
 
 function getCategoryColor(cat: string) {
   switch (cat) {
@@ -43,13 +57,13 @@ function getCategoryColor(cat: string) {
 }
 
 export default function Announcements({ previewMode = false, onViewAllClick }: AnnouncementsProps) {
-  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [feed, setFeed] = useState<AnnouncementFeed>({ status: 'loading' });
+  const [reloadToken, setReloadToken] = useState(0);
   const [selectedAnn, setSelectedAnn] = useState<Announcement | null>(null);
   
   // Search & Filter state
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeCategory, setActiveCategory] = useState<string>('all');
+  const [activeCategory, setActiveCategory] = useState<(typeof categories)[number]['id']>('all');
 
   const { user, loading: authLoading } = useAuth();
   const signedIn = Boolean(user);
@@ -61,7 +75,7 @@ export default function Announcements({ previewMode = false, onViewAllClick }: A
     let cancelled = false;
 
     const fetchAnnouncements = async () => {
-      setLoading(true);
+      setFeed({ status: 'loading' });
       // Query published announcements
       let query = supabase
         .from('announcements')
@@ -77,19 +91,19 @@ export default function Announcements({ previewMode = false, onViewAllClick }: A
       }
 
       try {
-        const { data, error } = await query;
+        const { data, error } = await query.returns<AnnouncementRow[]>();
         if (cancelled) return;
+        if (error) throw error;
 
-        if (!error && data) {
-          // Map data to ensure profiles field is correctly parsed
-          const mapped = data.map((ann: any) => ({
+        setFeed({
+          status: 'ready',
+          announcements: (data ?? []).map(ann => ({
             ...ann,
-            profiles: Array.isArray(ann.profiles) ? ann.profiles[0] : ann.profiles
-          }));
-          setAnnouncements(mapped);
-        }
-      } finally {
-        setLoading((current) => cancelled ? current : false);
+            profiles: Array.isArray(ann.profiles) ? ann.profiles[0] : ann.profiles,
+          })),
+        });
+      } catch {
+        if (!cancelled) setFeed({ status: 'error' });
       }
     };
 
@@ -97,19 +111,21 @@ export default function Announcements({ previewMode = false, onViewAllClick }: A
     return () => {
       cancelled = true;
     };
-  }, [previewMode, sessionPending, signedIn]);
+  }, [previewMode, sessionPending, signedIn, reloadToken]);
 
-  // Filter logic
+  const announcements = feed.status === 'ready' ? feed.announcements : [];
+  const query = searchQuery.trim().toLowerCase();
   const filtered = announcements.filter(ann => {
-    const matchesSearch = ann.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                          ann.content.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesSearch = ann.title.toLowerCase().includes(query) || ann.content.toLowerCase().includes(query);
     const matchesCategory = activeCategory === 'all' || ann.category === activeCategory;
     return matchesSearch && matchesCategory;
   });
+  const pinned = filtered.filter(ann => ann.pinned);
+  const latest = filtered.filter(ann => !ann.pinned);
+  const filtering = Boolean(query) || activeCategory !== 'all';
+  const reader = selectedAnn && <AnnouncementModal announcement={selectedAnn} onClose={() => setSelectedAnn(null)} />;
 
-  if (loading) {
-    return <AnnouncementsSkeleton previewMode={previewMode} />;
-  }
+  if (feed.status === 'loading' || sessionPending) return <AnnouncementsSkeleton previewMode={previewMode} />;
 
   // --- PREVIEW MODE LAYOUT ---
   if (previewMode) {
@@ -232,303 +248,244 @@ export default function Announcements({ previewMode = false, onViewAllClick }: A
         </div>
 
         {/* Modal display portal */}
-        {selectedAnn && (
-          <AnnouncementModal announcement={selectedAnn} onClose={() => setSelectedAnn(null)} getCategoryColor={getCategoryColor} />
-        )}
+        {reader}
       </section>
     );
   }
 
-  // --- FULL BULLETIN HUB LAYOUT ---
   return (
-    <section className="relative isolate overflow-hidden py-12 md:py-16 bg-[#FAF7EA]/20 min-h-screen font-sans" id="announcements-hub">
+    <section className="relative isolate min-h-screen overflow-hidden bg-paper px-4 pb-16 pt-8 sm:px-6 sm:pt-12 lg:px-8" id="announcements-hub" aria-labelledby="bulletin-title">
       <FloatingDecor items={HUB_DECOR} />
-      <div className="relative max-w-6xl mx-auto px-4 sm:px-6">
-        
-        {/* Hub Header banner */}
-        <div className="text-center mb-12">
-          <span className="font-mono text-xs uppercase tracking-[0.2em] text-[#5E6E64] font-bold">CCIS SC Announcement Page</span>
-          <h1 className="font-black text-4xl md:text-5xl text-[#1A3C2E] tracking-tight mt-2">Bulletin Board</h1>
-          <p className="text-stone-600 max-w-xl mx-auto mt-4 text-sm md:text-base">
-            Keep track of official news, academic deadlines, council innovation challenge updates, sportsfest volunteers, and general student advisories.
-          </p>
-          <div className="h-1.5 w-24 bg-[#F5B400] mx-auto mt-5 rounded-full" />
-        </div>
-
-        {/* Search & Category Filter Sector */}
-        <div className="bg-white rounded-2xl border border-[#1A3C2E]/25 p-5 md:p-6 shadow-xs mb-8 space-y-4">
-          <div className="flex flex-col md:flex-row md:items-center gap-4">
-            
-            {/* Search inputs */}
-            <div className="relative flex-1">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400" size={18} />
-              <input
-                type="text"
-                aria-label="Search announcements"
-                placeholder="Search announcements by keyword..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                 className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#1A3C2E]/30 focus:outline-none focus:ring-2 focus:ring-[#1A3C2E]/20 focus:border-[#1A3C2E] text-stone-800 text-sm transition-colors"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  aria-label="Clear announcement search"
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 focus:outline-none cursor-pointer"
-                >
-                  <X size={16} />
-                </button>
-              )}
-            </div>
-
-            {/* Filter tags list */}
-            <div className="flex flex-wrap items-center gap-2">
-              {categories.map((cat) => (
-                <button
-                  key={cat.id}
-                  onClick={() => setActiveCategory(cat.id)}
-                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors focus:outline-none cursor-pointer border ${
-                    activeCategory === cat.id
-                      ? 'bg-[#1A3C2E] text-[#FAF7EA] border-[#1A3C2E] shadow-sm'
-                      : 'bg-zinc-50 border-[#1A3C2E]/20 text-stone-600 hover:bg-zinc-100 hover:text-[#1A3C2E]'
-                  }`}
-                >
-                  {cat.label}
-                </button>
-              ))}
-            </div>
-
-          </div>
-        </div>
-
-        {/* Announcements list grid */}
-        {filtered.length === 0 ? (
-          <div className="bg-white rounded-3xl border border-[#1A3C2E]/25 p-16 text-center shadow-xs">
-            <Megaphone size={48} className="mx-auto text-stone-300 animate-pulse mb-4" />
-            <h3 className="font-bold text-lg text-[#1A3C2E]">No announcements found</h3>
-            <p className="text-stone-500 text-sm mt-1 max-w-xs mx-auto">
-              We couldn't find any bulletin updates matching your search terms or filters. Try adjusting them.
+      <div className="relative mx-auto max-w-6xl">
+        <div className="grid items-center gap-6 overflow-hidden rounded-blob border border-forest/25 bg-card px-6 py-7 shadow-soft sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-8 sm:px-10 lg:px-12">
+          <div>
+            <span className="mb-3 inline-flex -rotate-8 sm:hidden"><IconDisc icon={Megaphone} tone="sun" size="sm" /></span>
+            <h1 id="bulletin-title" className="font-display text-[clamp(2.5rem,6vw,4.75rem)] font-bold leading-[1.02] text-ink">Bulletin Board</h1>
+            <p className="mt-3 max-w-md text-sm leading-relaxed text-ink-soft sm:text-base">
+              Council news, deadlines, and updates for CCIS students.
             </p>
           </div>
-        ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 max-w-7xl mx-auto font-sans">
-            {filtered.map((ann) => (
+          <div aria-hidden="true" className="relative hidden h-40 w-54 items-center justify-center sm:flex lg:w-67">
+            <div className="absolute h-34 w-39 rotate-8 rounded-[1.6rem] border border-forest/25 bg-mint" />
+            <div className="absolute h-34 w-39 -rotate-8 rounded-[1.6rem] border border-forest/25 bg-sun shadow-soft" />
+            <Megaphone size={68} strokeWidth={1.5} className="relative -rotate-12 text-forest" />
+            <span className="absolute left-1 top-3 -rotate-12"><IconDisc icon={Pin} tone="forest" size="sm" /></span>
+            <span className="absolute bottom-0 right-1 rotate-12"><IconDisc icon={Sparkles} tone="card" size="md" /></span>
+          </div>
+        </div>
+
+        <div className="my-7 flex flex-col gap-3 rounded-[1.75rem] border border-forest/25 bg-card p-3 shadow-soft lg:flex-row lg:items-center lg:justify-between">
+          <div className="relative w-full lg:max-w-sm">
+            <Search aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-soft" size={18} />
+            <input
+              type="text"
+              aria-label="Search announcements"
+              placeholder="Search announcements"
+              value={searchQuery}
+              onChange={event => setSearchQuery(event.target.value)}
+              className="min-h-12 w-full rounded-full border border-forest/25 bg-paper pl-11 pr-12 text-sm text-ink placeholder:text-ink-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
+            />
+            {searchQuery && (
               <button
                 type="button"
-                key={ann.id}
-                onClick={() => setSelectedAnn(ann)}
-                className={`w-full text-left cursor-pointer bg-white rounded-3xl border border-[#1A3C2E]/25 shadow-xs hover:shadow-lg hover:border-[#1A3C2E]/50 transition-[background-color,border-color,color,box-shadow] duration-300 flex flex-col md:flex-row overflow-hidden group min-h-55 ${
-                  ann.pinned ? 'ring-2 ring-[#F5B400]/40' : ''
-                }`}
-                id={`ann-card-full-${ann.id}`}
+                aria-label="Clear announcement search"
+                onClick={event => {
+                  event.currentTarget.parentElement?.querySelector('input')?.focus();
+                  setSearchQuery('');
+                }}
+                className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-full text-forest hover:bg-sun-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
               >
-                {/* Left Side: Photo / Graphic */}
-                <div className="w-full md:w-2/5 min-h-50 md:min-h-full relative overflow-hidden shrink-0 bg-stone-50 border-b md:border-b-0 md:border-r border-zinc-100">
-                  {ann.banner_url ? (
-                    <img 
-                      src={ann.banner_url} 
-                      alt={ann.title} 
-                      width={960}
-                      height={540}
-                      loading="lazy"
-                      decoding="async"
-                      className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" 
-                    />
-                  ) : (
-                    // CCIS branded gradient placeholder graphic
-                    <div className="absolute inset-0 bg-linear-to-br from-[#1A3C2E] to-[#255541] flex flex-col items-center justify-center p-6 text-center select-none">
-                      <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#FAF7EA_1px,transparent_1px)] bg-size-[16px_16px]" />
-                      <div className="w-14 h-14 rounded-full border border-white/20 bg-white/5 flex items-center justify-center mb-3 shadow-lg backdrop-blur-xs">
-                        <img 
-                          src="/images/home/org-ccis.9f7dcccd.webp" 
-                          alt="CCIS Logo" 
-                          className="w-10 h-10 rounded-full object-cover opacity-80" 
-                        />
-                      </div>
-                      <span className="text-[9px] font-mono font-bold uppercase tracking-[0.2em] text-[#F5B400]">
-                        CCIS Student Council
-                      </span>
-                      <Megaphone size={14} className="text-[#FAF7EA]/20 mt-2" />
-                    </div>
-                  )}
-                  {ann.pinned && (
-                    <span className="absolute top-4 left-4 bg-[#F5B400] text-[#1A3C2E] px-2.5 py-1 rounded-full text-[9px] font-bold uppercase tracking-wider flex items-center gap-1 shadow-md z-10">
-                      <Star size={10} fill="currentColor" />
-                      Pinned
-                    </span>
-                  )}
-                </div>
+                <X size={17} aria-hidden="true" />
+              </button>
+            )}
+          </div>
 
-                {/* Right Side: Details & Content */}
-                <div className="w-full md:w-3/5 p-6 md:p-8 flex flex-col justify-between">
-                  {/* Header: User & Meta */}
-                  <div className="flex items-center gap-3 mb-3">
-                    <div className="w-9 h-9 rounded-full bg-linear-to-tr from-[#1A3C2E] to-[#F5B400] p-0.5 shadow-xs">
-                      <div className="w-full h-full rounded-full bg-white flex items-center justify-center text-xs font-black text-[#1A3C2E]">
-                        {ann.profiles?.full_name ? ann.profiles.full_name.charAt(0).toUpperCase() : 'A'}
-                      </div>
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-xs text-[#1A3C2E] leading-tight">
-                        {ann.profiles?.full_name || 'CCIS Administrator'}
-                      </h4>
-                      <p className="text-[10px] text-stone-400 font-mono mt-0.5">
-                        {new Date(ann.published_at || ann.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                      </p>
-                    </div>
-                    
-                    <span className={`ml-auto text-[9px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded border ${getCategoryColor(ann.category)}`}>
-                      {ann.category}
-                    </span>
-                  </div>
-
-                  {/* Body: Title & Content */}
-                  <div className="flex-1 flex flex-col justify-start">
-                    <h3 className="font-sans font-black text-lg text-[#1A3C2E] group-hover:text-[#F5B400] transition-colors line-clamp-2 leading-snug">
-                      {ann.title}
-                    </h3>
-                    <p className="text-stone-600 text-xs mt-2 line-clamp-3 md:line-clamp-4 leading-relaxed whitespace-pre-wrap font-normal">
-                      {ann.content}
-                    </p>
-                  </div>
-
-                  {/* Footer Action */}
-                  <div className="border-t border-zinc-100 pt-3 mt-4 flex items-center justify-between text-xs text-[#5E6E64] font-semibold">
-                    <span className="text-[#1A3C2E] group-hover:text-[#F5B400] transition-colors flex items-center gap-1 text-[11px] font-bold">
-                      Read full announcement
-                    </span>
-                    <ArrowRight size={14} className="transform group-hover:translate-x-1 transition-transform text-[#1A3C2E] group-hover:text-[#F5B400]" />
-                  </div>
-                </div>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter announcements">
+            {categories.map(cat => (
+              <button
+                key={cat.id}
+                type="button"
+                aria-pressed={activeCategory === cat.id}
+                onClick={() => setActiveCategory(cat.id)}
+                className={`min-h-11 rounded-full border border-forest/25 px-3.5 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest sm:px-4 ${
+                  activeCategory === cat.id ? 'bg-forest text-paper' : 'bg-card text-forest hover:bg-mint'
+                }`}
+              >
+                {cat.label}
               </button>
             ))}
           </div>
+        </div>
+
+        {feed.status === 'error' ? (
+          <div className="rounded-blob border border-forest/25 bg-card px-5 py-10 text-center shadow-soft" role="status">
+            <IconDisc icon={Bell} tone="sun" size="lg" />
+            <h2 className="mt-3 text-2xl font-bold">We couldn’t load announcements</h2>
+            <p className="mb-5 mt-2 text-sm text-ink-soft">Check your connection and try again.</p>
+            <PillButton onClick={() => setReloadToken(token => token + 1)}>Try again</PillButton>
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="rounded-blob border border-forest/25 bg-card px-5 py-10 text-center shadow-soft" role="status">
+            <IconDisc icon={Megaphone} tone="mint" size="lg" />
+            <h2 className="mt-3 text-2xl font-bold">{filtering ? 'No matching announcements' : 'No announcements yet'}</h2>
+            <p className="mt-2 text-sm text-ink-soft">
+              {filtering ? 'Try a different search or category.' : 'New council updates will appear here.'}
+            </p>
+            {filtering && (
+              <PillButton className="mt-5" onClick={() => {
+                setSearchQuery('');
+                setActiveCategory('all');
+              }}>
+                Clear filters
+              </PillButton>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-9">
+            {pinned.length > 0 && (
+              <section className="rounded-blob border border-forest/25 bg-sun-soft p-4 sm:p-6" aria-labelledby="pinned-announcements">
+                <h2 id="pinned-announcements" className="mb-4 flex items-center gap-3 text-2xl font-bold sm:text-3xl">
+                  <IconDisc icon={Pin} tone="forest" size="sm" />
+                  Pinned notices
+                </h2>
+                <div className="grid gap-4 md:grid-cols-2">
+                  {pinned.map(announcement => (
+                    <NoticeCard key={announcement.id} announcement={announcement} onOpen={() => setSelectedAnn(announcement)} />
+                  ))}
+                </div>
+              </section>
+            )}
+            {latest.length > 0 && (
+              <section aria-labelledby="latest-announcements">
+                <h2 id="latest-announcements" className="mb-4 flex items-center gap-3 text-2xl font-bold sm:text-3xl">
+                  <IconDisc icon={Newspaper} tone="mint" size="sm" />
+                  Latest updates
+                </h2>
+                <div className="grid gap-4 md:grid-cols-2">
+                  {latest.map(announcement => (
+                    <NoticeCard key={announcement.id} announcement={announcement} onOpen={() => setSelectedAnn(announcement)} />
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
         )}
-
       </div>
-
-      {/* Modal display portal */}
-      {selectedAnn && (
-        <AnnouncementModal announcement={selectedAnn} onClose={() => setSelectedAnn(null)} getCategoryColor={getCategoryColor} />
-      )}
+      {reader}
     </section>
   );
 }
 
-// Separate component for the Modal display
-interface ModalProps {
-  announcement: Announcement;
-  onClose: () => void;
-  getCategoryColor: (cat: string) => string;
+function CategoryBadge({ category }: { category: Announcement['category'] }) {
+  const { icon: Icon, label } = categoryDetails[category] ?? categoryDetails.general;
+  return (
+    <span className={`inline-flex w-fit items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold ${getCategoryColor(category)}`}>
+      <Icon size={13} aria-hidden="true" />
+      {label}
+    </span>
+  );
 }
 
-function AnnouncementModal({ announcement, onClose, getCategoryColor }: ModalProps) {
-  useEffect(() => {
-    // Disable background scrolling when modal is open
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = 'unset';
-    };
-  }, []);
+function AnnouncementArt({ announcement, reader = false }: { announcement: Announcement; reader?: boolean }) {
+  const [failed, setFailed] = useState(false);
+  const image = announcement.banner_url;
+  if (image && !failed) {
+    return (
+      <div className={reader ? 'grid min-h-48 place-items-center bg-forest-deep' : 'aspect-[3/1] overflow-hidden bg-mint'}>
+        <img
+          src={image}
+          alt={reader ? `Poster for ${announcement.title}` : ''}
+          width={960}
+          height={400}
+          loading={reader ? 'eager' : 'lazy'}
+          decoding="async"
+          onError={() => setFailed(true)}
+          className={reader ? 'block max-h-[min(65dvh,34rem)] h-auto w-auto max-w-full object-contain' : 'h-full w-full object-cover'}
+        />
+      </div>
+    );
+  }
 
-  return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs font-sans">
-      {/* Click backdrop to close */}
-      <button type="button" aria-label="Close announcement" className="absolute inset-0" onClick={onClose} />
-      
-      <div className="relative w-full max-w-4xl bg-white rounded-3xl overflow-hidden shadow-2xl border border-zinc-150 animate-scale-up max-h-[90vh] flex flex-col md:flex-row overflow-y-auto md:overflow-y-hidden">
-        {/* Close Button */}
+  const { icon } = categoryDetails[announcement.category] ?? categoryDetails.general;
+  return (
+    <div aria-hidden="true" className={`relative grid place-items-center overflow-hidden bg-[radial-gradient(var(--color-forest)_0.75px,transparent_0.75px)] bg-size-[12px_12px] ${
+      reader ? 'min-h-28 bg-mint' : 'min-h-20 bg-sun-soft'
+    }`}>
+      <span className="-rotate-8"><IconDisc icon={icon} tone="forest" size={reader ? 'lg' : 'md'} /></span>
+    </div>
+  );
+}
+
+function NoticeCard({ announcement, onOpen }: { announcement: Announcement; onOpen: () => void }) {
+  const date = announcement.published_at || announcement.created_at;
+  return (
+    <article className={`group relative flex min-w-0 flex-col overflow-hidden rounded-[1.5rem] border border-forest/25 shadow-soft transition-shadow hover:shadow-lift focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-forest ${announcement.pinned ? 'bg-paper' : 'bg-card'}`}>
+      <AnnouncementArt key={announcement.banner_url} announcement={announcement} />
+      <div className="flex flex-1 flex-col px-4 pb-4 pt-4 sm:px-5">
+        <div className="flex flex-wrap items-center gap-2">
+          <CategoryBadge category={announcement.category} />
+          {announcement.pinned && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-sun px-2.5 py-1 text-xs font-bold text-forest-deep">
+              <Pin size={13} aria-hidden="true" /> Pinned
+            </span>
+          )}
+          <time className="ml-auto text-xs font-semibold text-ink-soft" dateTime={date}>{shortDate.format(new Date(date))}</time>
+        </div>
+        <h3 id={`notice-title-${announcement.id}`} className="mb-2 mt-3 break-words text-xl font-bold leading-tight sm:text-[1.4rem]">
+          {announcement.title}
+        </h3>
+        <p className="mb-3 line-clamp-2 break-words text-sm leading-relaxed text-ink-soft">{announcement.content}</p>
         <button
+          id={`ann-card-full-${announcement.id}`}
+          type="button"
+          onClick={onOpen}
+          aria-labelledby={`notice-action-${announcement.id} notice-title-${announcement.id}`}
+          className="mt-auto inline-flex min-h-11 w-fit items-center gap-2 font-bold text-forest outline-none after:absolute after:inset-0 group-hover:underline"
+        >
+          <span id={`notice-action-${announcement.id}`} className="text-sm">Read announcement</span>
+          <ArrowRight size={16} aria-hidden="true" />
+        </button>
+      </div>
+    </article>
+  );
+}
+
+function AnnouncementModal({ announcement, onClose }: { announcement: Announcement; onClose: () => void }) {
+  const date = announcement.published_at || announcement.created_at;
+  return (
+    <PublicDialog titleId="announcement-reader-title" onClose={onClose} className="max-w-5xl">
+      <div className="sticky top-0 z-10 h-0">
+        <button
+          type="button"
+          data-dialog-close
           onClick={onClose}
           aria-label="Close announcement"
-          className="absolute top-4 right-4 z-20 p-2 rounded-full bg-black/10 text-stone-600 md:bg-white/10 md:text-white hover:bg-black/20 md:hover:bg-white/20 hover:scale-105 transition-[background-color,transform] focus:outline-none"
+          className="absolute right-3 top-3 grid h-11 w-11 place-items-center rounded-full border border-forest/25 bg-card text-forest shadow-soft hover:bg-sun-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest"
         >
-          <X size={18} />
+          <X size={20} aria-hidden="true" />
         </button>
-
-        {/* Left Side: Photo / Graphic */}
-        <div className="w-full md:w-1/2 min-h-62.5 md:min-h-full bg-stone-900 shrink-0 relative overflow-hidden flex items-center justify-center">
-          {announcement.banner_url ? (
-            <img 
-              src={announcement.banner_url} 
-              alt={announcement.title} 
-              width={1920}
-              height={1080}
-              loading="eager"
-              decoding="async"
-              className="absolute inset-0 w-full h-full object-cover" 
-            />
-          ) : (
-            // CCIS branded gradient placeholder graphic
-            <div className="absolute inset-0 bg-linear-to-br from-[#1A3C2E] to-[#255541] flex flex-col items-center justify-center p-8 text-center select-none">
-              <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#FAF7EA_1px,transparent_1px)] bg-size-[16px_16px]" />
-              <div className="w-20 h-20 rounded-full border border-white/20 bg-white/5 flex items-center justify-center mb-4 shadow-xl backdrop-blur-xs">
-                <img 
-                  src="/images/home/org-ccis.9f7dcccd.webp" 
-                  alt="CCIS Logo" 
-                  className="w-16 h-16 rounded-full object-cover" 
-                />
-              </div>
-              <span className="text-xs font-mono font-bold uppercase tracking-[0.2em] text-[#F5B400]">
-                CCIS Student Council
-              </span>
-              <Megaphone size={18} className="text-[#FAF7EA]/20 mt-3" />
-            </div>
-          )}
-          {announcement.pinned && (
-            <span className="absolute top-4 left-4 bg-[#F5B400] text-[#1A3C2E] px-2.5 py-1 rounded-full text-[9px] font-bold uppercase tracking-wider flex items-center gap-1 shadow-md z-10">
-              <Star size={10} fill="currentColor" />
-              Pinned
-            </span>
-          )}
-        </div>
-
-        {/* Right Side: Details & Content */}
-        <div className="w-full md:w-1/2 flex flex-col justify-between max-h-[90vh]">
-          {/* Header Area */}
-          <div className="p-6 border-b border-zinc-100 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-linear-to-tr from-[#1A3C2E] to-[#F5B400] p-0.5 shadow-sm">
-              <div className="w-full h-full rounded-full bg-white flex items-center justify-center text-sm font-black text-[#1A3C2E]">
-                {announcement.profiles?.full_name ? announcement.profiles.full_name.charAt(0).toUpperCase() : 'A'}
-              </div>
-            </div>
-            <div>
-              <h4 className="font-extrabold text-sm text-[#1A3C2E] leading-tight">
-                {announcement.profiles?.full_name || 'CCIS Administrator'}
-              </h4>
-              <p className="text-[10px] text-stone-400 font-mono mt-0.5 flex items-center gap-1.5">
-                <span>{new Date(announcement.published_at || announcement.created_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</span>
-              </p>
-            </div>
-            <span className={`ml-auto text-[9px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded border ${getCategoryColor(announcement.category)}`}>
-              {announcement.category}
-            </span>
-          </div>
-
-          {/* Scrollable Description/Caption */}
-          <div className="p-6 md:p-8 overflow-y-auto flex-1 admin-scrollbar space-y-4 max-h-[calc(90vh-140px)]">
-            <h2 className="font-sans font-black text-xl md:text-2xl text-[#1A3C2E] leading-snug">
-              {announcement.title}
-            </h2>
-            <p className="text-stone-700 text-sm leading-relaxed whitespace-pre-wrap font-normal">
-              {announcement.content}
-            </p>
-          </div>
-
-          {/* Footer Controls */}
-          <div className="border-t border-zinc-100 px-6 py-4 bg-zinc-50 flex items-center justify-end">
-            <button
-              onClick={onClose}
-              className="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#1A3C2E] text-white hover:bg-[#255541] transition-colors shadow-sm cursor-pointer"
-            >
-              Close
-            </button>
-          </div>
-        </div>
-
       </div>
-    </div>,
-    document.body
+      <div className="grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <AnnouncementArt key={announcement.banner_url} announcement={announcement} reader />
+        <div className="min-w-0 px-5 pb-6 pt-6 sm:px-7 sm:pb-8 md:pr-15">
+          <div className="flex flex-wrap items-center gap-2 pr-10 md:pr-0">
+            <CategoryBadge category={announcement.category} />
+            {announcement.pinned && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-sun px-2.5 py-1 text-xs font-bold text-forest-deep">
+                <Pin size={13} aria-hidden="true" /> Pinned
+              </span>
+            )}
+          </div>
+          <h2 id="announcement-reader-title" className="mt-4 break-words text-[clamp(1.75rem,4vw,2.5rem)] font-bold leading-tight">{announcement.title}</h2>
+          <p className="mt-3 text-xs font-bold text-ink-soft">
+            {announcement.profiles?.full_name || 'CCIS Administrator'} <span aria-hidden="true">·</span>{' '}
+            <time dateTime={date}>{longDate.format(new Date(date))}</time>
+          </p>
+          <p className="mt-5 whitespace-pre-wrap break-words border-t border-forest/25 pt-5 text-sm leading-relaxed text-ink sm:text-base">
+            {announcement.content}
+          </p>
+        </div>
+      </div>
+    </PublicDialog>
   );
 }

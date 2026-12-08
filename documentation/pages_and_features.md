@@ -21,22 +21,17 @@ The main entry point for students. Pages are swapped dynamically using an active
   * **Timeline Sidebar**: Queries the database to list the 5 most immediate upcoming events with dates and times.
 * **Implementation**: Interacts with the `events` table. Utilizes Javascript date functions to structure the monthly offset tables.
 
-### C. Announcements Board (`src/components/Announcements.tsx`)
-* **Features**:
-  * **Categories Filter**: Students filter posts via tabs: `ALL`, `EVENT`, `DEADLINE`, `RESULT`, and `GENERAL`.
-  * **Rich Content Modal**: Clicking a post opens an overlay lightbox containing the banner image, date, author, and full content.
-  * **Realtime Feed**: Interacts with Supabase realtime subscription hooks to display new posts instantly without reloading.
-* **Implementation**: Subscribes to `public.announcements` table using:
-  ```typescript
-  supabase.channel('announcements-feed').on('postgres_changes', { event: 'INSERT' }, ...).subscribe();
-  ```
+### C. Bulletin Board (`src/components/Announcements.tsx`)
 
-### D. Event Booking & QR Ticket Portal (`src/components/Registration.tsx`)
-* **Features**:
-  * **Realtime Slots Indicator**: Queries capacity via the calculated database view `events_with_slots`. Disables checkout buttons and displays "Fully Booked" when slots reach 0.
-  * **Embedded Boarding Pass**: Confirmed bookings generate a graphic pass containing student details and a ticket QR matrix.
-  * **Export to Print**: Features a "Print Ticket" button that uses the local window layout to export a physical pass.
-* **Implementation**: On successful registration, inserts records into `event_registrations` and calls a Deno Edge Function to send an email ticket.
+- Search published posts by title or content and filter by category. Matching pinned posts appear first, followed by the latest unpinned updates. The Home preview shows up to three pinned notices.
+- The shared reader shows the full notice, publication date, author, and any poster. Escape closes the reader and returns focus to the card. Signed-out visitors see the council administrator label.
+
+### D. Our Events (`src/components/Registration.tsx`)
+
+- Upcoming events are paged and cached by schedule category. Each ticket card distinguishes that category from the entry type. Participants register for competitions. General attendees use the Universal Attendance QR in their account.
+- Registration still checks capacity through `register_for_event`. The confirmation opens the student's account to view the ticket. Calendar links and sign-in returns can retrieve the selected upcoming event when it falls outside the current page.
+- In a desktop browser preview with the same test content, image payloads changed from 58 kB to 43 kB on the Bulletin Board and from 49 kB to 126 kB on Our Events. The Events header reuses the 83 kB AI-TECH photo served with the frontend.
+- To roll back the redesign, revert its frontend and test changes together. The release uses the existing database functions and stored media paths.
 
 ### E. InfoHub Directory (`src/components/InfoHub.tsx`)
 * **Features**:
