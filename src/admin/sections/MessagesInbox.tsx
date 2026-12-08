@@ -3,6 +3,7 @@ import { Search, Send, Clock, User, MessageSquare, AlertCircle, Loader2, ArrowLe
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../context/AuthContext';
 import { useAdmin } from '../AdminContext';
+import { refreshAdminActivity } from '../adminActivity';
 import { useRolePreview } from '../../context/RolePreviewContext';
 import { Conversation, Message } from '../../types/database';
 import Pagination from '../components/Pagination';
@@ -222,6 +223,7 @@ export default function MessagesInbox() {
                   detail: { conversationId, count: currentUnread }
                 }));
               }
+              refreshAdminActivity();
 
               setUnreadCounts(prev => ({
                 ...prev,
@@ -282,6 +284,7 @@ export default function MessagesInbox() {
                   console.error('Error marking incoming message as read:', readError.message);
                 } else {
                   newMsg.read_by_admin = true;
+                  refreshAdminActivity();
                 }
               }
               
@@ -345,6 +348,7 @@ export default function MessagesInbox() {
         showToast('Failed to send message', 'error');
         setInputText(messageText); // restore
       } else if (inserted) {
+        refreshAdminActivity();
         setMessages(prev => [...prev, inserted as Message]);
         scrollToBottom();
         // Update list sorting locally or trigger list refetch

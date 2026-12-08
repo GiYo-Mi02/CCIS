@@ -1,7 +1,7 @@
 import React from 'react';
 import {
   LayoutDashboard, Megaphone, ClipboardList,
-  Users, CalendarDays, Settings, ArrowLeft, ChevronLeft, ChevronRight, MessageSquare, Scan, UserCog, HelpCircle, UserCheck, Images, Lightbulb
+  Users, CalendarDays, Settings, ArrowLeft, ChevronLeft, ChevronRight, MessageSquare, Scan, UserCog, HelpCircle, UserCheck, Images, Lightbulb, ShieldCheck
 } from 'lucide-react';
 import { SHOWCASE_ENABLED } from '../../lib/features';
 import { useAdmin } from '../AdminContext';
@@ -22,6 +22,7 @@ const NAV_ITEMS: { id: AdminSection; label: string; icon: typeof LayoutDashboard
   { id: 'hero', label: 'Home Hero Moments', icon: Images },
   // Students Showcase is development only (VITE_ENABLE_SHOWCASE).
   ...(SHOWCASE_ENABLED ? [{ id: 'showcase' as const, label: 'Showcase Review', icon: Lightbulb }] : []),
+  { id: 'audit', label: 'Audit Logs', icon: ShieldCheck },
   { id: 'settings', label: 'Settings & Roles', icon: Settings },
 ];
 
@@ -32,11 +33,11 @@ interface AdminSidebarProps {
 }
 
 export default function AdminSidebar({ collapsed, onToggle, onExitAdmin }: AdminSidebarProps) {
-  const { activeSection, setActiveSection } = useAdmin();
-  const { effectiveRole } = useRolePreview();
+  const { activeSection, setActiveSection, activity } = useAdmin();
+  const { effectiveRole, isRolePreviewing } = useRolePreview();
 
   // Filter items by role
-  const visibleNavItems = NAV_ITEMS.filter(item => canAccessAdminSection(effectiveRole, item.id));
+  const visibleNavItems = NAV_ITEMS.filter(item => canAccessAdminSection(effectiveRole, item.id) && (!isRolePreviewing || item.id !== 'audit'));
 
   return (
     <aside
@@ -75,6 +76,9 @@ export default function AdminSidebar({ collapsed, onToggle, onExitAdmin }: Admin
         {visibleNavItems.map((item) => {
           const isActive = activeSection === item.id;
           const Icon = item.icon;
+          const queue = item.id === 'messages' || item.id === 'showcase' || item.id === 'verification';
+          const count = queue ? activity?.data?.[item.id] ?? 0 : 0;
+          const countLabel = item.id === 'messages' ? 'unread conversations' : 'pending';
           return (
             <button
               key={item.id}
@@ -87,12 +91,17 @@ export default function AdminSidebar({ collapsed, onToggle, onExitAdmin }: Admin
                   : 'text-[#FAF7EA]/70 hover:bg-white/5 hover:text-white border-l-4 border-transparent'
               }`}
               id={`admin-nav-${item.id}`}
-              title={collapsed ? item.label : undefined}
-              aria-label={item.label}
+              title={collapsed ? (count ? `${item.label}, ${count} ${countLabel}` : item.label) : undefined}
+              aria-label={count ? `${item.label}, ${count} ${countLabel}` : item.label}
             >
               <Icon size={18} className="shrink-0" />
               {!collapsed && (
                 <span className="text-xs font-semibold tracking-wide truncate">{item.label}</span>
+              )}
+              {count > 0 && (
+                <span aria-hidden="true" className={`rounded-full bg-[#FFBC00] px-1.5 py-0.5 text-[10px] font-black leading-none text-[#123524] ${collapsed ? 'absolute right-0 top-0' : 'ml-auto'}`}>
+                  {count > 99 ? '99+' : count}
+                </span>
               )}
               {/* Tooltip for collapsed state */}
               {collapsed && (

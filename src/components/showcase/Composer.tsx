@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Loader2, Plus, Trash2, X } from 'lucide-react';
-import { compressImageInBrowser, DEFAULT_SHOWCASE_CROP, inspectShowcasePhoto } from '../../lib/media/compressInBrowser';
+import { compressImageInBrowser, DEFAULT_SHOWCASE_CROP, inspectShowcasePhoto, sameShowcaseCrop } from '../../lib/media/compressInBrowser';
 import {
   discardShowcasePhoto,
   showcaseKeys,
@@ -28,7 +28,7 @@ interface ComposerProps {
   onClose: () => void;
 }
 
-const steps = ['Project details', 'Photos', 'Tags, links, and team members'] as const;
+const steps = ['Upload photos', 'Edit photos', 'Project details'] as const;
 const inputClass = 'w-full rounded-2xl border-0 bg-card px-4 py-3 text-[0.9375rem] text-ink shadow-soft ring-1 ring-line placeholder:text-ink-soft/60 focus:outline-none focus:ring-2 focus:ring-forest';
 
 function photosFromPost(post: ShowcasePost | undefined): ShowcasePhotoDraft[] {
@@ -143,7 +143,7 @@ export default function Composer({ editing, onClose }: ComposerProps) {
   }
 
   async function uploadPhoto(photo: ShowcasePhotoDraft): Promise<boolean> {
-    if (!photo.file || (photo.mediaId && photo.uploadedCrop === photo.crop)) return true;
+    if (!photo.file || (photo.mediaId && sameShowcaseCrop(photo.uploadedCrop, photo.crop))) return true;
     const controller = new AbortController();
     requests.current.set(photo.localId, controller);
     updatePhoto(photo.localId, { status: 'uploading', progress: 0, error: null });
@@ -195,16 +195,14 @@ export default function Composer({ editing, onClose }: ComposerProps) {
     event.preventDefault();
     if (mutation.isPending || requests.current.size) return;
     setFormError(null);
-    const basic = { title, body, projectType, tags: [], links: [], teamMembers: '', mediaIds: [], mediaAlts: [] };
+    const current = photosRef.current;
 
     if (step === 0) {
-      const problem = validateShowcaseDraft(basic);
-      if (problem) setFormError(problem);
+      if (current.some(photo => photo.file && !photo.dimensions)) setFormError('Remove unreadable photos before continuing.');
       else setStep(1);
       return;
     }
 
-    const current = photosRef.current;
     if (step === 1) {
       if (current.some(photo => photo.file && !photo.dimensions)) {
         setFormError('Remove unreadable photos before continuing.');
@@ -212,17 +210,19 @@ export default function Composer({ editing, onClose }: ComposerProps) {
       }
       const results = await Promise.all(current.map(uploadPhoto));
       if (!mounted.current) return;
-      if (results.every(Boolean) && photosRef.current.every(photo => photo.mediaId && (!photo.file || photo.uploadedCrop === photo.crop))) setStep(2);
+      if (results.every(Boolean) && photosRef.current.every(photo => photo.mediaId && (!photo.file || sameShowcaseCrop(photo.uploadedCrop, photo.crop)))) setStep(2);
       else setFormError('Try again to upload any failed photos, or remove them to continue.');
       return;
     }
 
-    if (current.some(photo => !photo.mediaId || (photo.file && photo.uploadedCrop !== photo.crop))) {
-      setFormError('Return to Photos to finish uploading your edits.');
+    if (current.some(photo => !photo.mediaId || (photo.file && !sameShowcaseCrop(photo.uploadedCrop, photo.crop)))) {
+      setFormError('Return to Edit photos to finish uploading your edits.');
       return;
     }
     const draft = {
-      ...basic,
+      title,
+      body,
+      projectType,
       tags: cleanTags(tagsText),
       links: cleanLinks(links),
       teamMembers,
@@ -241,6 +241,11 @@ export default function Composer({ editing, onClose }: ComposerProps) {
       <div id="showcase-composer" className="flex max-h-[calc(100dvh-2rem)] flex-col bg-paper">
         <header className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-5 py-3 sm:px-6">
           <h2 id={`${formId}-title`} className="text-xl font-bold text-ink">{editing ? 'Edit your project' : 'Share your project'}</h2>
+          {!submitted && (
+            <p aria-live="polite" className="ml-auto shrink-0 whitespace-nowrap text-xs font-bold text-ink-soft">
+              Step <strong className="rounded-full bg-sun px-1.5 py-0.5 text-forest-deep">{step + 1}</strong> of {steps.length}
+            </p>
+          )}
           <button type="button" data-dialog-close onClick={dismiss} disabled={mutation.isPending} aria-label="Close composer" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink hover:bg-mint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest">
             <X size={18} aria-hidden="true" />
           </button>
@@ -256,12 +261,13 @@ export default function Composer({ editing, onClose }: ComposerProps) {
         ) : (
           <form onSubmit={event => void handleSubmit(event)} className="flex min-h-0 flex-1 flex-col" noValidate>
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6">
-              <div>
-                <p className="text-xs font-bold text-ink-soft">Step {step + 1} of {steps.length}</p>
-                <h3 ref={stepHeading} tabIndex={-1} className="text-xl font-bold leading-tight">{steps[step]}</h3>
-              </div>
+              <h3 ref={stepHeading} tabIndex={-1} className="text-xl font-bold leading-tight">{steps[step]}</h3>
 
-              {step === 0 && <>
+              {step < 2 && (
+                <ShowcasePhotoStep key={step} mode={step === 0 ? 'select' : 'edit'} photos={photos}
+                  onAdd={addPhotos} onRemove={removePhoto} onChange={updatePhoto} />
+              )}
+              {step === 2 && <>
                 {editing?.status === 'rejected' && editing.rejection_reason && (
                   <div className="rounded-2xl bg-sun-soft p-4 text-sm text-ink">
                     <p className="font-bold">What the officer asked you to change</p>
@@ -320,9 +326,6 @@ export default function Composer({ editing, onClose }: ComposerProps) {
                     ))}
                   </div>
                 </fieldset>
-              </>}
-              {step === 1 && <ShowcasePhotoStep photos={photos} onAdd={addPhotos} onRemove={removePhoto} onChange={updatePhoto} />}
-              {step === 2 && <>
                 <div>
                   <label htmlFor={`${formId}-tags`} className="mb-1.5 block text-sm font-bold text-ink">
                     Tags <span className="font-normal text-ink-soft">(up to {SHOWCASE_LIMITS.tags}, separated by commas)</span>

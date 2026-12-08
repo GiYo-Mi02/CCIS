@@ -2,6 +2,7 @@ import React, { useCallback, useState, useSyncExternalStore } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Clock, ImageIcon, Lightbulb, Loader2 } from 'lucide-react';
 import { useAdmin } from '../AdminContext';
+import { refreshAdminActivity } from '../adminActivity';
 import Modal from '../components/Modal';
 import Pagination from '../components/Pagination';
 import EmptyState from '../components/EmptyState';
@@ -79,6 +80,7 @@ function ReviewQueue() {
     mutationFn: ({ post, decision, note }: { post: ShowcasePost; decision: ReviewDecision; note: string | null }) =>
       reviewShowcasePost(post.id, decision, note),
     onSuccess: async (_data, { post, decision }) => {
+      refreshAdminActivity();
       showToast(
         decision === 'approved' ? 'Post published to the showcase.' : decision === 'rejected' ? 'Changes requested from the student.' : 'Post hidden from the showcase.',
         'success',

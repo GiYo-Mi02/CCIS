@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Megaphone, ClipboardList, MessageSquare, Calendar, Edit3, ArrowRight, HelpCircle } from 'lucide-react';
+import { Megaphone, ClipboardList, MessageSquare, Calendar, Edit3, ArrowRight, HelpCircle, Activity } from 'lucide-react';
 import { useAdmin } from '../AdminContext';
+import { LOCAL_ACTIVITY } from '../adminActivity';
 import { useRolePreview } from '../../context/RolePreviewContext';
 import { supabase } from '../../lib/supabase';
 import StatCard from '../components/StatCard';
@@ -41,7 +42,7 @@ interface UpcomingEvent {
 }
 
 export default function Dashboard() {
-  const { setActiveSection } = useAdmin();
+  const { setActiveSection, activity } = useAdmin();
   const { effectiveRole } = useRolePreview();
   const [stats, setStats] = useState<DashStats>({
     announcementsTotal: 0, announcementsPublished: 0,
@@ -183,6 +184,12 @@ export default function Dashboard() {
 
       {/* Stat cards */}
       <div className={`grid grid-cols-1 sm:grid-cols-2 ${hasMessageAccess ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-4`}>
+        <StatCard
+          label="Active users now"
+          value={activity?.data?.active?.toLocaleString() ?? '—'}
+          subtitle={activity?.failed ? 'Activity refresh unavailable' : LOCAL_ACTIVITY ? 'Users and guests on this preview in the last 2 minutes' : 'Users and guests seen in the last 2 minutes'}
+          icon={Activity}
+        />
         <StatCard
           label="Announcements"
           value={stats.announcementsTotal}

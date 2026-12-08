@@ -1,6 +1,6 @@
 import React from 'react';
 import { ImageOff } from 'lucide-react';
-import { SHOWCASE_PHOTO_SIZE } from '../../lib/media/presets';
+import { isShowcasePhotoSize } from '../../lib/media/presets';
 import { showcaseMediaUrl } from '../../lib/showcase/media';
 
 export interface GridPhoto {
@@ -22,8 +22,8 @@ interface PhotoGridProps {
  */
 export default function PhotoGrid({ photos, title, onOpen }: PhotoGridProps) {
   if (photos.length === 0) return null;
-  const portrait = photos[0].width === SHOWCASE_PHOTO_SIZE.width && photos[0].height === SHOWCASE_PHOTO_SIZE.height;
-  const shown = photos.slice(0, portrait && onOpen ? 1 : 4);
+  const framed = isShowcasePhotoSize(photos[0].width, photos[0].height);
+  const shown = photos.slice(0, framed && onOpen ? 1 : 4);
   const single = shown.length === 1;
 
   const layout = single
@@ -47,7 +47,7 @@ export default function PhotoGrid({ photos, title, onOpen }: PhotoGridProps) {
             height={photo.height}
             loading="lazy"
             decoding="async"
-            className={`h-full w-full bg-mint object-cover ${single && !portrait ? 'max-h-[28rem]' : ''}`}
+            className={`h-full w-full bg-mint object-cover ${single && !framed ? 'max-h-[28rem]' : ''}`}
             style={single ? { aspectRatio: `${photo.width} / ${photo.height}` } : undefined}
           />
         ) : (

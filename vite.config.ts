@@ -10,6 +10,7 @@ function localMediaApi(env: Record<string, string>): Plugin {
   return {
     name: 'ccis-local-media-api',
     configureServer(server) {
+      const devActivity = import('./api/_lib/dev-activity.ts').then(module => module.createDevActivity());
       server.middlewares.use(async (request, response, next) => {
         const pathname = request.url?.split('?')[0];
         // Students Showcase link previews (development only): /showcase/<id> gets the post's
@@ -31,6 +32,14 @@ function localMediaApi(env: Record<string, string>): Plugin {
         if (pathname === '/api/media/optimize') {
           const { default: handler } = await import('./api/media/optimize.ts');
           await handler(request, response);
+          return;
+        }
+        if (pathname === '/api/activity') {
+          await (await devActivity).heartbeat(request, response);
+          return;
+        }
+        if (pathname === '/api/activity/admin') {
+          await (await devActivity).summary(request, response);
           return;
         }
         // Students Showcase photos (the handler answers 404 unless SHOWCASE_ENABLED=true: from
@@ -84,8 +93,8 @@ export default defineConfig(({ mode, command }) => {
   // .env.local holds only the production (Vercel) settings.
   if (mode === 'showcase-dev') {
     Object.assign(env, loadEnv('old', process.cwd(), 'DEV_'));
-    if (!env.DEV_VITE_SUPABASE_URL?.includes('mzfrlsavcktkpbhzcmyg')) {
-      throw new Error('dev:showcase needs DEV_VITE_SUPABASE_URL (the showcase dev project) in .env.old; refusing to run against production.');
+    if (!env.DEV_VITE_SUPABASE_URL?.includes('mzfrlsavcktkpbhzcmyg') || !env.DEV_VITE_SUPABASE_PUBLISHABLE_KEY) {
+      throw new Error('dev:showcase needs the Showcase development URL and publishable key in .env.old.');
     }
     for (const [name, value] of Object.entries(env)) {
       if (!name.startsWith('DEV_') || !value) continue;
@@ -93,6 +102,8 @@ export default defineConfig(({ mode, command }) => {
       env[target] = value;
       process.env[target] = value;
     }
+    process.env.SUPABASE_URL = env.VITE_SUPABASE_URL;
+    process.env.SUPABASE_PUBLISHABLE_KEY = env.VITE_SUPABASE_PUBLISHABLE_KEY;
   }
   process.env.VITE_SUPABASE_URL ??= env.VITE_SUPABASE_URL;
   process.env.VITE_SUPABASE_PUBLISHABLE_KEY ??= env.VITE_SUPABASE_PUBLISHABLE_KEY;

@@ -298,22 +298,12 @@ serve(async (req) => {
       if (count) throw new Error("PUBLIC_ACCOUNT_DATA_REMAINS");
     }));
 
-    const { data: finalState, error: finalStateError } = await admin
-      .from("account_deletion_tombstones")
-      .select("storage_deleted, public_data_deleted, auth_deleted")
-      .eq("user_id", userId)
-      .single();
-    if (finalStateError) throw finalStateError;
-    if (!finalState.storage_deleted || !finalState.public_data_deleted || !finalState.auth_deleted) {
-      throw new Error("DELETION_INCOMPLETE");
-    }
-
-    const { error: unlockError } = await admin
-      .from("account_deletion_tombstones")
-      .update({ lock_id: null, lock_expires_at: null })
-      .eq("user_id", userId)
-      .eq("lock_id", lockId);
-    if (unlockError) throw unlockError;
+    const { error: finishError } = await admin.rpc("finish_audited_account_deletion", {
+      p_target: userId,
+      p_actor: authData.user.id,
+      p_lock_id: lockId,
+    });
+    if (finishError) throw finishError;
 
     return json(200, { deleted: true });
   } catch (error) {

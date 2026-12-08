@@ -1,10 +1,15 @@
 import React, { createContext, useContext, useState, useCallback, useMemo } from 'react';
 import { ToastMessage } from '../types/database';
+import { useAuth } from '../context/AuthContext';
+import { useRolePreview } from '../context/RolePreviewContext';
+import { useAdminActivity } from './adminActivity';
+import { canAccessAdminSection } from './roleAccess';
 
 interface AdminContextType {
   // Navigation
   activeSection: string;
   setActiveSection: (s: string) => void;
+  activity: ReturnType<typeof useAdminActivity>;
 
   // Toast
   toasts: ToastMessage[];
@@ -33,6 +38,7 @@ const sectionToPathMap: Record<string, string> = {
   verification: '/admin/verification',
   faqs: '/admin/faqs',
   showcase: '/admin/showcase',
+  audit: '/admin/audit-logs',
 };
 
 const pathToSectionMap: Record<string, string> = {
@@ -53,6 +59,7 @@ const pathToSectionMap: Record<string, string> = {
   '/admin/verification': 'verification',
   '/admin/faqs': 'faqs',
   '/admin/showcase': 'showcase',
+  '/admin/audit-logs': 'audit',
 };
 
 function getInitialSection() {
@@ -63,6 +70,10 @@ function getInitialSection() {
 export function AdminProvider({ children }: { children: React.ReactNode }) {
   // Navigation
   const [activeSection, setActiveSectionState] = useState(getInitialSection);
+  const { isAdmin, profile, session } = useAuth();
+  const { isRolePreviewing } = useRolePreview();
+  const onDashboard = activeSection === 'dashboard' || !canAccessAdminSection(profile?.role, activeSection);
+  const activity = useAdminActivity(isAdmin && !isRolePreviewing && profile ? profile.id : null, onDashboard, session?.access_token);
 
   // Listen to browser back/forward navigation within admin
   React.useEffect(() => {
@@ -101,9 +112,9 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(() => ({
-    activeSection, setActiveSection,
+    activeSection, setActiveSection, activity,
     toasts, showToast, dismissToast,
-  }), [activeSection, setActiveSection, toasts, showToast, dismissToast]);
+  }), [activeSection, setActiveSection, activity, toasts, showToast, dismissToast]);
 
   return (
     <AdminContext.Provider value={value}>

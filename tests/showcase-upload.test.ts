@@ -98,7 +98,14 @@ test('a showcase photo is stored as a full and a small WebP with a one-year cach
   }]);
 });
 
-test('an upload outside the prepared 1080 by 1350 frame is rejected before storage', async () => {
+test('the stored square and landscape photos keep the selected frame', async () => {
+  for (const [width, height] of [[1080, 1080], [1600, 900]]) {
+    const stored = await storeShowcasePhoto(await photo(height, width), new FakeStore(), registry(), () => FOLDER);
+    assert.deepEqual([stored.width, stored.height], [width, height]);
+  }
+});
+
+test('an upload outside the prepared frame sizes is rejected before storage', async () => {
   const store = new FakeStore();
   const reg = registry();
   await assert.rejects(storeShowcasePhoto(await photo(320, 200), store, reg, () => FOLDER), { code: 'INVALID_SHOWCASE_FRAME' });

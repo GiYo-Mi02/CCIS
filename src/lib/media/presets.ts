@@ -1,7 +1,17 @@
 import type { MediaCategory, MediaPreset } from './types';
 
 export const LONG_LIVED_CACHE_CONTROL = '31536000, immutable';
-export const SHOWCASE_PHOTO_SIZE = { width: 1080, height: 1350 } as const;
+export const SHOWCASE_PHOTO_FRAMES = {
+  '1:1': { width: 1080, height: 1080 },
+  '4:5': { width: 1080, height: 1350 },
+  '16:9': { width: 1600, height: 900 },
+} as const;
+
+export type ShowcasePhotoRatio = keyof typeof SHOWCASE_PHOTO_FRAMES;
+
+export function isShowcasePhotoSize(width: number, height: number): boolean {
+  return Object.values(SHOWCASE_PHOTO_FRAMES).some(frame => frame.width === width && frame.height === height);
+}
 
 export const MEDIA_PRESETS: Record<MediaCategory, MediaPreset> = {
   officer: {

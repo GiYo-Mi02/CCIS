@@ -70,6 +70,7 @@ BEGIN
       'ensure_conversation',
       'ensure_user_profile',
       'get_dashboard_unread_counts',
+      'get_admin_activity_summary',
       'get_showcase_author_details',
       'get_showcase_notification_count',
       'get_showcase_notifications',
@@ -77,6 +78,7 @@ BEGIN
       'is_account_deletion_tombstoned',
       'issue_attendance_pass',
       'list_loadtest_account_ids',
+      'list_admin_audit_entries',
       'list_pending_account_deletions',
       'list_pending_verifications',
       'list_registration_admin_rows',
@@ -101,6 +103,7 @@ BEGIN
       'toggle_showcase_like',
       'update_own_showcase_post',
       'update_student_profile',
+      'verify_admin_audit_chain',
       'admin_update_profile_role'
     ]::TEXT[]);
 
