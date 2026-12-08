@@ -2,7 +2,7 @@ import { ADMIN_ROLES, type UserRole } from '../types/database';
 
 export const ADMIN_SECTIONS = [
   'dashboard', 'announcements', 'registration', 'scanner', 'verification',
-  'officers', 'users', 'messages', 'calendar', 'faqs', 'hero', 'showcase', 'settings',
+  'officers', 'users', 'messages', 'calendar', 'faqs', 'hero', 'showcase', 'audit', 'settings',
 ] as const;
 
 export type AdminSection = typeof ADMIN_SECTIONS[number];
@@ -22,6 +22,7 @@ const sectionRoles: Record<AdminSection, readonly UserRole[]> = {
   // Students Showcase review queue. The section is shown only when the showcase flag is on
   // (AdminSidebar, AdminApp); review_showcase_post() checks the same two roles.
   showcase: ['devcom_head', 'officer'],
+  audit: ['devcom_head'],
   settings: ['devcom_head'],
 };
 

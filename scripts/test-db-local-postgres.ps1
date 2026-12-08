@@ -78,6 +78,7 @@ try {
     'site_season_settings_rls.sql',
     'students_showcase_rls.sql',
     'messages_rls.sql',
+    'admin_activity_and_audit.sql',
     'attendance_rpc.sql',
     'email_queue_recovery.sql',
     'email_worker_outcomes.sql',
@@ -104,6 +105,9 @@ try {
     try {
       & $GitBash 'supabase/tests/registration_checkin_concurrency.sh'
       if ($LASTEXITCODE -ne 0) { throw 'Registration check-in concurrency test failed' }
+      Write-Host 'Running admin_audit_concurrency.sh'
+      & $GitBash 'supabase/tests/admin_audit_concurrency.sh'
+      if ($LASTEXITCODE -ne 0) { throw 'Admin audit concurrency test failed' }
     }
     finally {
       Pop-Location

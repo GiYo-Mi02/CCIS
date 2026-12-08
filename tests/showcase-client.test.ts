@@ -4,7 +4,7 @@ import test from 'node:test';
 import { QUICK_REASONS, addQuickReason, cleanLinks, cleanTags, describeShowcaseError, validateShowcaseDraft } from '../src/lib/showcase/draft';
 import { initialsOf, relativeTime, waitedFor, yearLabel } from '../src/lib/showcase/format';
 import { buildShowcaseMediaUrl, showcaseMediaBase } from '../src/lib/showcase/mediaUrl';
-import { DEFAULT_SHOWCASE_CROP, getShowcaseCropFrame } from '../src/lib/media/compressInBrowser';
+import { DEFAULT_SHOWCASE_CROP, getShowcaseCropFrame, moveShowcaseCrop } from '../src/lib/media/compressInBrowser';
 import type { ShowcaseDraft } from '../src/lib/showcase/types';
 
 const draft = (change: Partial<ShowcaseDraft> = {}): ShowcaseDraft => ({
@@ -22,12 +22,26 @@ const draft = (change: Partial<ShowcaseDraft> = {}): ShowcaseDraft => ({
 test('the Showcase crop fills a fixed portrait frame and pans without stretching', () => {
   const source = { width: 1600, height: 900 };
   const centered = getShowcaseCropFrame(source, DEFAULT_SHOWCASE_CROP);
-  assert.deepEqual(centered, { width: 2400, height: 1350, centerX: 540, centerY: 675, angle: 0 });
+  assert.deepEqual(centered, { width: 2400, height: 1350, centerX: 540, centerY: 675, angle: 0, overflowX: 1320, overflowY: 0 });
   assert.equal(getShowcaseCropFrame(source, { ...DEFAULT_SHOWCASE_CROP, horizontal: 0 }).centerX, 1200);
   assert.equal(getShowcaseCropFrame(source, { ...DEFAULT_SHOWCASE_CROP, horizontal: 100 }).centerX, -120);
   assert.deepEqual(getShowcaseCropFrame(source, { ...DEFAULT_SHOWCASE_CROP, turns: 1, zoom: 2 }), {
-    width: 3840, height: 2160, centerX: 540, centerY: 675, angle: 90,
+    width: 3840, height: 2160, centerX: 540, centerY: 675, angle: 90, overflowX: 1080, overflowY: 2490,
   });
+});
+
+test('drag moves the image by the frame-relative distance and clamps to the available crop in every format', () => {
+  const source = { width: 1000, height: 2000 };
+  for (const ratio of ['1:1', '4:5', '16:9'] as const) {
+    const crop = { ...DEFAULT_SHOWCASE_CROP, ratio };
+    const frame = getShowcaseCropFrame(source, crop);
+    const moved = moveShowcaseCrop(source, crop, 0.2, 0.1);
+    const repositioned = getShowcaseCropFrame(source, moved);
+    assert.equal(repositioned.centerX, frame.centerX);
+    assert.ok(Math.abs(repositioned.centerY - frame.centerY * 1.2) < 0.01);
+    assert.equal(moveShowcaseCrop(source, crop, 0, 5).vertical, 0);
+    assert.equal(moveShowcaseCrop(source, crop, 0, -5).vertical, 100);
+  }
 });
 
 test('tags are cleaned the way the database cleans them', () => {

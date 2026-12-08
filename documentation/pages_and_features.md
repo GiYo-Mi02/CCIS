@@ -42,9 +42,18 @@ The main entry point for students. Pages are swapped dynamically using an active
 
 ### Students Showcase
 
-- The composer collects project details, optional photos, and optional tags, links, and team members in three steps. New photos are framed at 1080 × 1350 before upload. The server checks the frame, writes the optimized WebP and thumbnail, and uses the existing review queue.
+- The composer has three steps. Choose optional photos, edit them with a draggable crop grid, then fill in the project details, tags, links, and team members. New photos support square (1080 × 1080), portrait (1080 × 1350), and landscape (1600 × 900). The server checks the frame, writes the optimized WebP and thumbnail, and uses the existing review queue.
 - The desktop browse sidebar stays beside the feed while scrolling. Existing posts keep their stored images. Test with the existing Showcase development flags and revert the frontend and photo-endpoint changes together if needed.
-- In one local campus-photo test, the new crop changed the stored WebP from 189 kB to 80 kB and its thumbnail from 23 kB to 20 kB. Sizes vary by photo and crop.
+- In one local campus-photo test, the original portrait output was 80 kB with a 20 kB thumbnail. The square crop was 92 kB with a 29 kB thumbnail, and the landscape crop was 189 kB with a 28 kB thumbnail. Sizes vary by photo and crop.
+
+### Admin queue counts, site activity, and Audit Logs
+
+- The admin sidebar shows unread concern conversations, pending Showcase reviews when enabled, and complete profiles awaiting verification. Counts follow the existing queue roles and refresh without opening another Realtime connection.
+- Active users is an estimate from visible browsers seen in the last two minutes. It counts signed-in accounts once across devices and guests once per activity cookie. The 30-minute first-party cookie is HttpOnly and contains a random browser ID. Activity rows contain a browser ID, an optional verified account ID, and the last heartbeat. A ten-minute job removes activity and issuance rate-limit rows older than fifteen minutes. Raw IP addresses are excluded from the activity records.
+- In `npm run dev` and `npm run dev:showcase`, the active-user total reflects visitors on that Vite server and resets when it restarts. Admin access uses the Supabase project configured for that preview. A deployed build uses the database-backed count.
+- Audit Logs is read-only and restricted to the DevCom Head. It records admin changes to Showcase, verifications, concerns, and accounts from the date the migration is applied. The chain verifier checks the audited payloads, record order, links, and stored chain head inside the database. An independent copy of the chain head would be needed to verify a whole-chain rewrite by a privileged database operator.
+- Apply the forward migration after approval, then deploy the updated `delete-user` Edge Function and frontend. Configure a dedicated `CCIS_ACTIVITY_COOKIE_SECRET` of at least 32 characters and the existing server-only `SUPABASE_SECRET_KEY` in Vercel. Keep the same cookie secret across instances for the same environment. Showcase uses its existing build and server flags. Verify the scheduled `ccis-site-activity-prune` job and check the dashboard counters and audit viewer with authorized test identities.
+- To roll back, restore the prior frontend and `delete-user` builds together. Existing audit entries can stay in place. If activity must be disabled at the database level, unschedule only `ccis-site-activity-prune` in an approved follow-up. Preserve audit records and the chain head during any rollback.
 
 ### E. InfoHub Directory (`src/components/InfoHub.tsx`)
 * **Features**:

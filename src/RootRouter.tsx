@@ -3,12 +3,12 @@ import App from './App';
 import LoadingScreen from './components/LoadingScreen';
 
 const AdminApp = lazy(() => import('./admin/AdminApp'));
-import { useAuth } from './context/AuthContext';
 import { supabase } from './lib/supabase';
+import { useSiteActivity } from './lib/siteActivity';
 import { applyTheme, DEFAULT_THEME } from './utils/theme';
 
 export default function RootRouter() {
-  const { isAdmin } = useAuth();
+  useSiteActivity();
   const [mode, setMode] = useState<'public' | 'admin'>(() =>
     window.location.pathname.toLowerCase().startsWith('/admin') ? 'admin' : 'public',
   );

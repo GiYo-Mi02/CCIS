@@ -3,6 +3,7 @@ import {
   CheckCircle, XCircle, Search, Clock, ShieldAlert, FileText, Send, UserCheck, UserX, AlertCircle
 } from 'lucide-react';
 import { useAdmin } from '../AdminContext';
+import { refreshAdminActivity } from '../adminActivity';
 import { useAuth } from '../../context/AuthContext';
 import { supabase } from '../../lib/supabase';
 import { Profile } from '../../types/database';
@@ -88,7 +89,7 @@ export default function VerificationManager() {
 
       // Remove from view list
       setPendingUsers(prev => prev.filter(u => u.id !== user.id));
-      window.dispatchEvent(new Event('admin-verification-count-changed'));
+      refreshAdminActivity();
     } catch (err: any) {
       showToast('Approval action failed: ' + err.message, 'error');
     } finally {
@@ -125,7 +126,7 @@ export default function VerificationManager() {
 
       // Remove from view list
       setPendingUsers(prev => prev.filter(u => u.id !== rejectingUser.id));
-      window.dispatchEvent(new Event('admin-verification-count-changed'));
+      refreshAdminActivity();
       setRejectingUser(null);
     } catch (err: any) {
       showToast('Rejection action failed: ' + err.message, 'error');

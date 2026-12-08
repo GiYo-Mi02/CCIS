@@ -21,6 +21,7 @@ const UserManager = lazy(() => import('./sections/UserManager'));
 const FaqManager = lazy(() => import('./sections/FaqManager'));
 const HeroMomentsManager = lazy(() => import('./sections/HeroMomentsManager'));
 const VerificationManager = lazy(() => import('./sections/VerificationManager'));
+const AuditLogs = lazy(() => import('./sections/AuditLogs'));
 // Students Showcase is development only: without the flag this import is left out of the build.
 const ShowcaseReview = SHOWCASE_ENABLED ? lazy(() => import('./sections/ShowcaseReview')) : null;
 
@@ -93,6 +94,7 @@ function AdminAppInner({ onExitAdmin }: AdminAppProps) {
       case 'faqs': return <FaqManager />;
       case 'hero': return <HeroMomentsManager />;
       case 'showcase': return ShowcaseReview ? <ShowcaseReview /> : <Dashboard />;
+      case 'audit': return isRolePreviewing ? <Dashboard /> : <AuditLogs />;
       default: return <Dashboard />;
     }
   };
