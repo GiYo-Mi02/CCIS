@@ -69,7 +69,7 @@ export default function App({ onAdminSwitch }: AppProps) {
   const [activeTab, setActiveTab] = useState<string>(() => tabFromPath(window.location.pathname));
   const [showcasePostId, setShowcasePostId] = useState<string | null>(() => showcasePostFromPath(window.location.pathname));
   const [infoSubTab, setInfoSubTab] = useState<'umak' | 'college' | 'org'>('umak');
-  const [accountSection, setAccountSection] = useState<'attendance-pass' | 'registrations'>('attendance-pass');
+  const [accountSection, setAccountSection] = useState<'profile' | 'registrations'>('profile');
   const [preselectedEventId, setPreselectedEventId] = useState<string | null>(null);
   const { user, profile, setEmailPreferences, isPending, isUnverified, isAdmin, loading } = useAuth();
   const { effectiveRole, isRolePreviewing, previewRole, startRolePreview, exitRolePreview } = useRolePreview();
@@ -130,7 +130,7 @@ export default function App({ onAdminSwitch }: AppProps) {
       return;
     }
     setActiveTab(tab);
-    if (tab === 'account') setAccountSection('attendance-pass');
+    if (tab === 'account') setAccountSection('profile');
     if (SHOWCASE_ENABLED) setShowcasePostId(null);
     const targetPath = tab === 'privacy' ? '/privacy' : SHOWCASE_ENABLED && tab === 'showcase' ? '/showcase' : '/';
     if (window.location.pathname !== targetPath) {

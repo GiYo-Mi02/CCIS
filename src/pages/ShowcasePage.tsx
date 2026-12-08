@@ -225,7 +225,7 @@ function ShowcaseFeed({ onNavigate, initialPostId = null }: ShowcasePageProps) {
         : 'No projects yet';
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-paper" id="showcase-page">
+    <div className="relative min-h-screen overflow-x-clip bg-paper" id="showcase-page">
       <section className="relative px-4 pb-8 pt-28 sm:px-6 sm:pt-32 lg:px-8">
         <Doodle icon={Lightbulb} size={34} rotate={-10} className="left-[6%] top-32 hidden md:block" />
         <Doodle icon={Rocket} size={36} rotate={12} className="right-[7%] top-36 hidden md:block" />
@@ -351,8 +351,8 @@ function ShowcaseFeed({ onNavigate, initialPostId = null }: ShowcasePageProps) {
         </div>
 
         <div className="hidden lg:block">
-          {/* Scrolls on its own when it is taller than the screen; the padding keeps card shadows unclipped. */}
-          <div className="sticky top-28 -mx-3 max-h-[calc(100dvh-8rem)] overflow-y-auto overscroll-contain px-3 pb-6 [scrollbar-width:thin]">
+          <div className="sticky top-28">
+            <div className="-mx-3 max-h-[calc(100dvh-8rem)] overflow-y-auto px-3 pb-6 [scrollbar-width:thin]">
             <SidePanel
               type={type}
               onType={chooseType}
@@ -362,6 +362,7 @@ function ShowcaseFeed({ onNavigate, initialPostId = null }: ShowcasePageProps) {
               onShare={canPost || !user ? startPost : null}
               signedIn={Boolean(user)}
             />
+            </div>
           </div>
         </div>
       </div>

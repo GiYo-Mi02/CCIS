@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Buffer } from 'node:buffer';
+import { SHOWCASE_PHOTO_SIZE } from '../../src/lib/media/presets.js';
 import { optimizeImageBuffer } from './image-optimizer.js';
 import { MediaRequestError } from './media-policy.js';
 import type { ObjectStore } from './r2.js';
@@ -58,6 +59,9 @@ export async function storeShowcasePhoto(
   const main = optimized.variants.find(variant => variant.label === 'main');
   if (!main) {
     throw new MediaRequestError('The photo could not be processed.', 422, 'INVALID_IMAGE');
+  }
+  if (main.width !== SHOWCASE_PHOTO_SIZE.width || main.height !== SHOWCASE_PHOTO_SIZE.height) {
+    throw new MediaRequestError('Use the Showcase photo editor to prepare a 1080 × 1350 photo.', 422, 'INVALID_SHOWCASE_FRAME');
   }
   // A photo already smaller than the small version's size is used for both.
   const thumb = optimized.variants.find(variant => variant.label === 'thumbnail') ?? main;

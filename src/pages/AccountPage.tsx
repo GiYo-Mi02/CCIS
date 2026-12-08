@@ -1,5 +1,5 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { CheckCircle2, Clock3, QrCode, Sparkles, Ticket, UserRound, XCircle } from 'lucide-react';
+import { lazy, Suspense, useState } from 'react';
+import { CheckCircle2, Clock3, Sparkles, Ticket, UserRound, XCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { SHOWCASE_ENABLED } from '../lib/features';
 import { AttendancePass, ParticipantTickets } from '../components/account/AccountPasses';
@@ -8,17 +8,16 @@ import { IconDisc } from '../components/home/Decor';
 
 const MyShowcasePosts = SHOWCASE_ENABLED ? lazy(() => import('../components/showcase/MyShowcasePosts')) : null;
 
-type AccountSection = 'attendance-pass' | 'registrations' | 'profile' | 'projects';
+type AccountSection = 'registrations' | 'profile' | 'projects';
 
 interface AccountPageProps {
   onNavigate?: (tab: string) => void;
-  initialSection?: 'attendance-pass' | 'registrations';
+  initialSection?: 'profile' | 'registrations';
 }
 
 const sections = [
-  { id: 'attendance-pass', label: 'Attendance Pass', icon: QrCode },
-  { id: 'registrations', label: 'My Tickets', icon: Ticket },
   { id: 'profile', label: 'Profile', icon: UserRound },
+  { id: 'registrations', label: 'My Tickets', icon: Ticket },
   { id: 'projects', label: 'My Projects', icon: Sparkles },
 ] as const;
 
@@ -30,19 +29,12 @@ const identityStatus = {
   rejected: { label: 'Verification declined', icon: XCircle, classes: 'bg-rose-100 text-rose-900' },
 };
 
-export default function AccountPage({ onNavigate, initialSection = 'attendance-pass' }: AccountPageProps) {
+export default function AccountPage({ onNavigate, initialSection = 'profile' }: AccountPageProps) {
   const { user, profile } = useAuth();
   const [activeSection, setActiveSection] = useState<AccountSection>(initialSection);
   // Keep a loaded pass or ticket history available when switching sections.
   const [visited, setVisited] = useState<ReadonlySet<AccountSection>>(() => new Set([initialSection]));
   const [avatarFailed, setAvatarFailed] = useState(false);
-  const focusVerification = useRef(false);
-
-  useEffect(() => {
-    if (activeSection !== 'profile' || !focusVerification.current) return;
-    focusVerification.current = false;
-    document.getElementById('account-verification')?.focus();
-  }, [activeSection]);
 
   function selectSection(section: AccountSection) {
     setVisited(current => current.has(section) ? current : new Set([...current, section]));
@@ -99,14 +91,6 @@ export default function AccountPage({ onNavigate, initialSection = 'attendance-p
         </div>
 
         <div id="account-panel" role="region" aria-labelledby={`tab-${activeSection}`}>
-          {visited.has('attendance-pass') && (
-            <div hidden={activeSection !== 'attendance-pass'}>
-              <AttendancePass profile={profile} onVerification={() => {
-                focusVerification.current = true;
-                selectSection('profile');
-              }} />
-            </div>
-          )}
           {visited.has('registrations') && (
             <div hidden={activeSection !== 'registrations'}>
               <ParticipantTickets profile={profile} onExploreEvents={onNavigate && (() => onNavigate('registration'))} />
@@ -114,7 +98,10 @@ export default function AccountPage({ onNavigate, initialSection = 'attendance-p
           )}
           {visited.has('profile') && (
             <div hidden={activeSection !== 'profile'}>
-              <AccountProfile profile={profile} user={user} onNavigate={onNavigate} />
+              <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                <AttendancePass profile={profile} onVerification={() => document.getElementById('account-verification')?.focus()} />
+                <AccountProfile profile={profile} user={user} onNavigate={onNavigate} />
+              </div>
             </div>
           )}
           {MyShowcasePosts && activeSection === 'projects' && (

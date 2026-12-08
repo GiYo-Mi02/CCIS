@@ -12,4 +12,6 @@ supabase/.temp/
 supabase/.branches/
 .temp/
 .worktrees/
-.graphify-out/
+graphify-out/
+.taste-skill/
+videoplayback (1).mp4

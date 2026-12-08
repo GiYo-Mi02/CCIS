@@ -137,8 +137,11 @@ function DeveloperCard({ developer, onSelect }: { developer: Developer; onSelect
   );
 }
 
+const DEVELOPER_PANELS = ['About', 'Contributions', 'Links'] as const;
+
 export default function DeveloperDedication() {
   const [selectedDev, setSelectedDev] = useState<Developer | null>(null);
+  const [developerPanel, setDeveloperPanel] = useState<(typeof DEVELOPER_PANELS)[number]>('About');
   const dialogRef = useRef<HTMLDialogElement>(null);
   const lastTriggerRef = useRef<HTMLButtonElement>(null);
 
@@ -251,6 +254,7 @@ export default function DeveloperDedication() {
                 developer={developer}
                 onSelect={(selected, trigger) => {
                   lastTriggerRef.current = trigger;
+                  setDeveloperPanel('About');
                   setSelectedDev(selected);
                 }}
               />
@@ -264,132 +268,95 @@ export default function DeveloperDedication() {
       {selectedDev && createPortal(
         <dialog
           ref={dialogRef}
-          className="fixed inset-0 z-9999 m-0 flex h-full w-full max-h-none max-w-none items-start justify-center overflow-x-hidden overflow-y-auto bg-black/70 p-3 font-sans backdrop-blur-xs animate-fade-in sm:items-center sm:p-4"
-          aria-label="Developer details"
+          className="fixed inset-0 z-9999 m-0 grid h-full w-full max-h-none max-w-none place-items-center overflow-hidden bg-black/70 p-3 font-sans backdrop-blur-xs sm:p-4"
+          aria-labelledby="developer-modal-title"
         >
-          <div 
-            className="relative my-auto grid max-h-[calc(100svh-1.5rem)] w-full max-w-5xl grid-cols-1 overflow-y-auto rounded-3xl border border-white/10 bg-[#123524] text-[#FAF7EA] shadow-2xl shadow-[0_0_50px_rgba(255,188,0,0.15)] md:max-h-[min(90svh,52rem)] md:grid-cols-[minmax(17rem,0.8fr)_minmax(0,1.7fr)] md:overflow-hidden"
-            aria-labelledby="developer-modal-title"
-          >
-            {/* Close Button */}
+          <div className="developer-dialog-card relative w-full max-w-4xl overflow-hidden rounded-3xl border border-white/15 bg-[#123524] text-[#FAF7EA] shadow-2xl">
             <button
               type="button"
               data-dialog-close
               onClick={closeDialog}
-              className="absolute right-3 top-3 z-20 rounded-full border border-white/20 bg-[#07130F]/80 p-2 text-stone-200 shadow-lg backdrop-blur-sm transition-colors hover:bg-white/15 hover:text-white sm:right-4 sm:top-4"
-              aria-label="Close Modal"
+              className="absolute right-2 top-2 z-10 grid h-10 w-10 place-items-center rounded-full border border-white/25 bg-[#07130F] text-white hover:bg-forest-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun"
+              aria-label="Close developer details"
             >
-              <X size={18} />
+              <X size={18} aria-hidden="true" />
             </button>
 
-            {/* Portrait: top on mobile, left on medium and larger screens */}
-            <div className="relative min-h-68 overflow-hidden bg-[#07130F] sm:min-h-88 md:min-h-full">
+            <div className="developer-dialog-portrait relative grid shrink-0 place-items-center overflow-hidden rounded-full bg-[#07130F]">
               {selectedDev.photoUrl ? (
-                <img
-                  src={selectedDev.photoUrl}
-                  alt={`${selectedDev.name}, ${selectedDev.role}`}
-                  className="absolute inset-0 h-full w-full object-cover object-center"
-                />
+                <img src={selectedDev.photoUrl} alt="" className="absolute inset-0 h-full w-full object-cover object-center" />
               ) : (
-                <div className="absolute inset-0 flex items-center justify-center bg-linear-to-br from-[#1A3C2E] to-[#07130F] font-serif text-6xl font-black text-[#FFBC00]">
-                  {selectedDev.initials}
-                </div>
+                <span aria-hidden="true" className="text-base font-bold text-sun">{selectedDev.initials}</span>
               )}
-              <div className="absolute inset-0 bg-linear-to-t from-[#07130F]/90 via-transparent to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6">
-                <span className="inline-flex items-center gap-2 rounded-full border border-[#FFBC00]/30 bg-[#123524]/90 px-3 py-1.5 font-mono text-[10px] font-black uppercase tracking-[0.16em] text-[#FFBC00] backdrop-blur-sm">
-                  {selectedDev.department === 'ENGINEERING' ? <Code size={13} /> : <ShieldCheck size={13} />}
-                  {selectedDev.department}
-                </span>
-              </div>
             </div>
 
-            {/* Description and contributions */}
-            <div className="relative min-w-0 p-5 sm:p-7 md:max-h-[min(90svh,52rem)] md:overflow-y-auto lg:p-9">
-              <div className="pointer-events-none absolute right-0 top-0 h-48 w-48 -translate-y-1/3 translate-x-1/3 rounded-full bg-[#FFBC00]/5 blur-3xl" />
+            <div className="developer-dialog-content min-w-0">
+              <header className="developer-dialog-heading min-w-0">
+                <h3 id="developer-modal-title" className="break-words text-lg font-bold leading-tight text-white sm:text-2xl">{selectedDev.name}</h3>
+                <p className="mt-0.5 break-words text-xs font-bold leading-snug text-sun sm:text-sm">{selectedDev.role}</p>
+              </header>
 
-              <div className="border-b border-white/10 pb-5 pr-10 sm:pb-6">
-                <span className="font-mono text-[10px] font-black uppercase tracking-[0.18em] text-[#FFBC00]">{selectedDev.role}</span>
-                <h3 id="developer-modal-title" className="mt-1 font-serif text-2xl font-black leading-tight text-white sm:text-3xl">
-                  {selectedDev.name}
-                </h3>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {selectedDev.tags.map(tag => (
-                    <span key={tag} className="rounded-full bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#FAF7EA]">
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              <div className="mt-6 space-y-4">
-                {selectedDev.quote && (
-                  <blockquote className="border-l-4 border-[#FFBC00] pl-4 text-sm italic leading-relaxed text-stone-200 sm:text-base">
-                    “{selectedDev.quote}”
-                  </blockquote>
-                )}
-                <p className="text-sm leading-7 text-stone-300 sm:text-base">
-                {selectedDev.bio}
-                </p>
-              </div>
-
-              <div className="mt-7 space-y-3">
-                <span className="block font-mono text-[10px] font-black uppercase tracking-[0.18em] text-[#FFBC00]">Key Contributions</span>
-                <div className="grid grid-cols-1 gap-2.5 xl:grid-cols-2">
-                {selectedDev.contributions.map(contrib => (
-                    <div key={`${selectedDev.name}-${contrib}`} className="flex items-start gap-3 rounded-xl border border-white/5 bg-white/5 p-3 transition-colors hover:border-white/15">
-                      <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-[#FFBC00]" />
-                      <span className="font-sans text-xs leading-relaxed text-stone-200">{contrib}</span>
-                  </div>
+              <div role="group" aria-label="Developer profile sections" className="developer-dialog-controls flex flex-wrap gap-1.5">
+                {DEVELOPER_PANELS.map(panel => (
+                  <button
+                    key={panel}
+                    type="button"
+                    aria-pressed={developerPanel === panel}
+                    onClick={() => setDeveloperPanel(panel)}
+                    className={`min-h-9 rounded-full border border-paper/25 px-2.5 text-xs font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun ${
+                      developerPanel === panel ? 'bg-sun text-forest-deep' : 'text-paper hover:bg-white/10'
+                    }`}
+                  >
+                    {panel}
+                  </button>
                 ))}
-                </div>
               </div>
 
-              <div className="mt-7 flex flex-col gap-4 border-t border-white/10 pt-5 sm:flex-row sm:items-center sm:justify-between">
-                {selectedDev.email ? (
-                  <a
-                    href={`mailto:${selectedDev.email}`}
-                    className="flex min-w-0 items-center gap-2 break-all font-mono text-[11px] text-stone-300 transition-[width,height,margin-top,opacity] hover:text-[#FFBC00]"
-                  >
-                    <Mail size={14} className="shrink-0" /> {selectedDev.email}
+              <section className="developer-dialog-section space-y-2" data-current={developerPanel === 'About'}>
+                {selectedDev.quote && <blockquote className="border-l-2 border-sun pl-2 italic text-paper">“{selectedDev.quote}”</blockquote>}
+                <p className="break-words text-paper/90">{selectedDev.bio}</p>
+                <ul aria-label="Skills" className="flex flex-wrap gap-1.5">
+                  {selectedDev.tags.map(tag => (
+                    <li key={tag} className="rounded-full bg-white/10 px-2.5 py-1 text-xs font-bold text-paper">{tag}</li>
+                  ))}
+                </ul>
+              </section>
+
+              <section className="developer-dialog-section space-y-2" data-current={developerPanel === 'Contributions'}>
+                <h4 className="font-bold text-sun">Key contributions</h4>
+                <ul className="developer-dialog-contributions grid gap-1">
+                  {selectedDev.contributions.map(contribution => (
+                    <li key={contribution} className="flex items-start gap-2 rounded-lg bg-white/5 px-2.5 py-1 leading-[1.3] text-paper/95">
+                      <CheckCircle2 size={14} className="mt-0.5 shrink-0 text-sun" aria-hidden="true" />
+                      <span className="min-w-0 break-words leading-[1.3]">{contribution}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+
+              <section className="developer-dialog-section flex flex-wrap gap-2" data-current={developerPanel === 'Links'} aria-label="Developer links">
+                {selectedDev.email && (
+                  <a href={`mailto:${selectedDev.email}`} className="flex min-h-10 min-w-0 items-center gap-2 rounded-lg px-2 font-semibold text-paper hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-sun">
+                    <Mail size={15} className="shrink-0" aria-hidden="true" />
+                    <span className="[overflow-wrap:anywhere]">{selectedDev.email}</span>
                   </a>
-                ) : <span />}
-                <div className="flex items-center gap-3">
-                  <a
-                    href={selectedDev.github}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center justify-center rounded-xl border border-white/10 bg-white/5 p-2 text-stone-300 shadow-sm transition-colors hover:border-[#FFBC00] hover:bg-white/10 hover:text-[#FFBC00]"
-                    aria-label="GitHub Profile"
-                  >
-                    <Github size={14} />
+                )}
+                {([
+                  { url: selectedDev.github, label: 'GitHub', Icon: Github },
+                  { url: selectedDev.portfolioUrl, label: 'Portfolio', Icon: Globe },
+                  { url: selectedDev.linkedin, label: 'LinkedIn', Icon: Linkedin },
+                ]).filter(link => link.url && link.url !== '#').map(({ url, label, Icon }) => (
+                  <a key={label} href={url} target="_blank" rel="noopener noreferrer" className="flex min-h-10 items-center gap-2 rounded-lg px-2.5 font-semibold text-paper hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-sun">
+                    <Icon size={15} aria-hidden="true" /> {label}
                   </a>
-                  {selectedDev.portfolioUrl ? (
-                    <a
-                      href={selectedDev.portfolioUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center justify-center rounded-xl border border-white/10 bg-white/5 p-2 text-stone-300 shadow-sm transition-colors hover:border-[#FFBC00] hover:bg-white/10 hover:text-[#FFBC00]"
-                      aria-label="Portfolio Website"
-                    >
-                      <Globe size={14} />
-                    </a>
-                  ) : (
-                    <a
-                      href={selectedDev.linkedin}
-                      className="flex items-center justify-center rounded-xl border border-white/10 bg-white/5 p-2 text-stone-300 shadow-sm transition-colors hover:border-[#FFBC00] hover:bg-white/10 hover:text-[#FFBC00]"
-                      aria-label="LinkedIn Profile"
-                    >
-                      <Linkedin size={14} />
-                    </a>
-                  )}
-                </div>
-              </div>
+                ))}
+              </section>
             </div>
           </div>
         </dialog>,
-        document.body
+        document.body,
       )}
+
     </section>
   );
 }

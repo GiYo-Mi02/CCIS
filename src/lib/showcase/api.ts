@@ -249,6 +249,7 @@ export async function uploadShowcasePhoto(
   signal?: AbortSignal,
 ): Promise<UploadedShowcasePhoto> {
   const token = await accessToken();
+  if (signal?.aborted) throw new DOMException('Upload cancelled', 'AbortError');
   return new Promise((resolve, reject) => {
     const request = new XMLHttpRequest();
     request.open('POST', '/api/showcase/media');

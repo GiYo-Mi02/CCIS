@@ -29,15 +29,22 @@ The main entry point for students. Pages are swapped dynamically using an active
 ### D. Our Events (`src/components/Registration.tsx`)
 
 - Upcoming events are paged and cached by schedule category. Each ticket card distinguishes that category from the entry type. Participants register for competitions. General attendees use the Universal Attendance QR in their account.
+- Event cards show the date, time, and venue together. View details opens the full description. The general-entry prompt leads to Profile, and staff record attendance when they scan the QR at the event.
 - Registration still checks capacity through `register_for_event`. The confirmation opens the student's account to view the ticket. Calendar links and sign-in returns can retrieve the selected upcoming event when it falls outside the current page.
 - In a desktop browser preview with the same test content, image payloads changed from 58 kB to 43 kB on the Bulletin Board and from 49 kB to 126 kB on Our Events. The Events header reuses the 83 kB AI-TECH photo served with the frontend.
 - To roll back the redesign, revert its frontend and test changes together. The release uses the existing database functions and stored media paths.
 
 ### My Account (`src/pages/AccountPage.tsx`)
 
-- My Account opens the Attendance Pass. The page uses the server-issued QR for approved profiles and links pending or declined profiles to verification support. Replacing the QR invalidates saved and printed copies.
+- My Account opens Profile, where students can find their Attendance Pass and account details. The page uses the server-issued QR for approved profiles and links pending or declined profiles to verification support. Replacing the QR invalidates saved and printed copies.
 - My Tickets loads the student's latest participant registrations on first visit. The confirmation action in Our Events opens My Tickets. Profile contains account details, email preferences, verification support, and sign-out.
 - Save PNG exports the selected credential. Print uses the same credential card without the surrounding account controls. To roll back the redesign, revert the Account UI, its event handoff, print styles, and related tests together.
+
+### Students Showcase
+
+- The composer collects project details, optional photos, and optional tags, links, and team members in three steps. New photos are framed at 1080 × 1350 before upload. The server checks the frame, writes the optimized WebP and thumbnail, and uses the existing review queue.
+- The desktop browse sidebar stays beside the feed while scrolling. Existing posts keep their stored images. Test with the existing Showcase development flags and revert the frontend and photo-endpoint changes together if needed.
+- In one local campus-photo test, the new crop changed the stored WebP from 189 kB to 80 kB and its thumbnail from 23 kB to 20 kB. Sizes vary by photo and crop.
 
 ### E. InfoHub Directory (`src/components/InfoHub.tsx`)
 * **Features**:
