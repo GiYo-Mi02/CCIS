@@ -315,3 +315,25 @@ test('signed-out visitors request announcements without the author profile', () 
   assert.match(announcements, /\.select\(signedIn \? '\*, profiles\(full_name\)' : '\*'\)/);
   assert.match(announcements, /if \(sessionPending\) return;/);
 });
+
+test('the Bulletin Board filters both notice groups and keeps its shared reader', () => {
+  const announcements = readFileSync(new URL('../src/components/Announcements.tsx', import.meta.url), 'utf8');
+  const dialog = readFileSync(new URL('../src/components/common/PublicDialog.tsx', import.meta.url), 'utf8');
+  assert.match(announcements, /const pinned = filtered\.filter\(ann => ann\.pinned\)/);
+  assert.match(announcements, /const latest = filtered\.filter\(ann => !ann\.pinned\)/);
+  assert.match(announcements, /aria-pressed=\{activeCategory === cat\.id\}/);
+  assert.match(announcements, /if \(previewMode\) \{\s*query = query\.eq\('pinned', true\)\.limit\(3\)/);
+  assert.match(announcements, /<PublicDialog titleId="announcement-reader-title"/);
+  assert.match(dialog, /dialog\.showModal\(\)/);
+  assert.match(dialog, /onCancel=/);
+  assert.match(dialog, /opener\.focus\(\{ preventScroll: true \}\)/);
+});
+
+test('event priority is separate from entry type and registration returns can load one event', () => {
+  const registration = readFileSync(new URL('../src/components/Registration.tsx', import.meta.url), 'utf8');
+  assert.match(registration, /query = query\.eq\('category', filter\)/);
+  assert.match(registration, /const competition = event\.event_type === 'competition'/);
+  assert.match(registration, /if \(loading \|\| !preselectedEventId \|\| listedEvent \|\| matchingResult\) return;/);
+  assert.match(registration, /\.from\('events_with_slots'\)\s*\.select\('\*'\)\s*\.eq\('id', id\)/);
+  assert.match(registration, /if \(!matchedEvent \|\| matchedEvent\.event_type !== 'competition'\) return;/);
+});

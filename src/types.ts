@@ -59,6 +59,7 @@ export interface EventItem {
   slotsLeft?: number | null;
   registeredCount: number;
   description: string;
+  category: 'general' | 'priority';
   event_type?: 'competition' | 'general';
   banner_url?: string | null;
 }

@@ -78,41 +78,42 @@ export function AnnouncementsSkeleton({ previewMode = false }: { previewMode?: b
   }
 
   return (
-    <section className="py-12 md:py-16 bg-[#FAF7EA]/20 min-h-screen font-sans" aria-hidden="true">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="text-center mb-12">
-          <Skeleton className="h-3.5 w-48 mx-auto bg-[#5E6E64]/20" />
-          <Skeleton className="h-10 md:h-12 w-72 max-w-full mx-auto mt-3 bg-[#1A3C2E]/20" />
-          <div className="max-w-xl mx-auto mt-4 space-y-2">
-            <Skeleton className="h-3.5 w-full bg-stone-200" />
-            <Skeleton className="h-3.5 w-4/5 mx-auto bg-stone-200" />
+    <section className="min-h-screen bg-paper px-4 pb-16 pt-8 sm:px-6 sm:pt-12 lg:px-8" aria-hidden="true">
+      <div className="mx-auto max-w-6xl">
+        <div className="flex min-h-36 items-center justify-between gap-7 rounded-blob border border-forest/25 bg-card px-6 py-7 shadow-soft sm:min-h-54 sm:px-10">
+          <div className="w-full max-w-md space-y-4">
+            <Skeleton className="h-10 w-4/5 bg-forest/15 sm:h-16" />
+            <Skeleton className="h-4 w-full bg-forest/10" />
           </div>
-          <Skeleton className="h-1.5 w-24 mx-auto mt-5 rounded-full bg-[#F5B400]/40" />
+          <Skeleton className="hidden h-34 w-39 shrink-0 -rotate-8 rounded-[1.6rem] bg-sun-soft sm:block" />
+        </div>
+        <div className="my-7 flex flex-wrap gap-3 rounded-[1.75rem] border border-forest/25 bg-card p-3 shadow-soft">
+          <Skeleton className="h-12 w-full max-w-sm rounded-full bg-forest/10" />
+          <div className="flex flex-wrap gap-2">
+            {[20, 14, 18, 14, 15].map((width, index) => (
+              <Skeleton key={index} className="h-11 rounded-full bg-forest/10" style={{ width: width * 4 }} />
+            ))}
+          </div>
         </div>
 
-        {/* Search field and category chips, in one white card */}
-        <div className="mb-8 rounded-2xl border border-[#1A3C2E]/15 bg-white p-5 shadow-xs md:p-6">
-          <div className="flex flex-col gap-4 md:flex-row md:items-center">
-            <Skeleton className="h-10.5 flex-1 rounded-xl bg-stone-100" />
-            <div className="flex flex-wrap gap-2">
-              <Skeleton className="h-8 w-24 rounded-xl bg-[#1A3C2E]/20" />
-              <Skeleton className="h-8 w-16 rounded-xl bg-stone-200" />
-              <Skeleton className="h-8 w-20 rounded-xl bg-stone-200" />
-              <Skeleton className="h-8 w-16 rounded-xl bg-stone-200" />
-              <Skeleton className="h-8 w-18 rounded-xl bg-stone-200" />
+        <div className="grid gap-4 rounded-blob border border-forest/25 bg-sun-soft p-4 sm:p-6 md:grid-cols-2">
+          {[1, 2].map(i => (
+            <div key={i} className="overflow-hidden rounded-[1.5rem] border border-forest/25 bg-paper">
+              <Skeleton className="h-20 rounded-none bg-sun/20" />
+              <div className="space-y-3 p-5">
+                <Skeleton className="h-6 w-24 rounded-full bg-forest/10" />
+                <Skeleton className="h-7 w-4/5 bg-forest/15" />
+                <Skeleton className="h-4 w-full bg-forest/10" />
+                <Skeleton className="h-4 w-3/4 bg-forest/10" />
+              </div>
             </div>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {[1, 2, 3, 4].map((i) => (
-            <AnnouncementCardSkeleton key={i} />
           ))}
         </div>
       </div>
     </section>
   );
 }
+
 
 /** Skeleton for Upcoming Events Strip */
 export function UpcomingEventsSkeleton() {
@@ -157,76 +158,72 @@ function CalendarGridSkeleton() {
   );
 }
 
-/** One event card as the Events page draws it: banner, date and status, type tag, title, details, action. */
+/** One placeholder for the date block, event details and ticket action. */
 function EventCardSkeleton() {
   return (
-    <div className="flex flex-col overflow-hidden rounded-3xl border border-[#1A3C2E]/15 bg-white shadow-xs">
-      <Skeleton className="h-44 w-full rounded-none bg-stone-200" />
-      <div className="flex flex-1 flex-col justify-between p-6">
-        <div>
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <Skeleton className="h-3 w-20 bg-stone-200" />
-            <Skeleton className="h-4 w-24 rounded-full bg-stone-200" />
-          </div>
-          <Skeleton className="mb-3 h-5 w-44 rounded-full bg-stone-200/70" />
-          <Skeleton className="mb-3 h-6 w-4/5 bg-stone-300/80" />
-          <div className="mb-4 space-y-1.5">
-            <Skeleton className="h-3 w-full bg-stone-100" />
-            <Skeleton className="h-3 w-full bg-stone-100" />
-            <Skeleton className="h-3 w-2/3 bg-stone-100" />
-          </div>
-        </div>
-        <div className="space-y-3.5">
-          <div className="space-y-2 border-t border-zinc-100 pt-3">
-            <Skeleton className="h-3 w-24 bg-stone-200" />
-            <Skeleton className="h-3 w-40 bg-stone-200" />
-          </div>
-          <Skeleton className="h-10 w-full rounded-xl bg-[#1A3C2E]/15" />
-        </div>
+    <div className="overflow-hidden rounded-[1.65rem] border border-forest/25 bg-card shadow-soft">
+      <div className="flex items-center gap-3 bg-sun-soft p-3.5">
+        <Skeleton className="h-[4.25rem] w-[4.25rem] rounded-2xl bg-card" />
+        <Skeleton className="h-6 w-26 rounded-full bg-forest/10" />
+      </div>
+      <div className="space-y-3 p-5">
+        <Skeleton className="h-7 w-4/5 bg-forest/15" />
+        <Skeleton className="h-4 w-full bg-forest/10" />
+        <Skeleton className="h-4 w-4/5 bg-forest/10" />
+      </div>
+      <div className="border-t border-dashed border-forest/35 p-4">
+        <Skeleton className="h-12 w-full rounded-full bg-forest/15" />
       </div>
     </div>
   );
 }
 
-/** The Events page cards area alone: shown in place while a filter or page loads for the first time. */
 export function RegistrationCardsSkeleton() {
   return (
-    <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-      {[1, 2, 3, 4, 5, 6].map((i) => (
-        <EventCardSkeleton key={i} />
-      ))}
+    <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+      {[1, 2, 3, 4, 5, 6].map(i => <EventCardSkeleton key={i} />)}
     </div>
   );
 }
 
-/** The whole Events page on its first load: header, the filter bar, the cards. */
 export function RegistrationGridSkeleton() {
   return (
-    <div className="bg-[#FAF7EA] min-h-screen text-[#1A3C2E] py-12 px-4 sm:px-6 lg:px-8 font-sans" aria-hidden="true">
-      <div className="max-w-7xl mx-auto">
-        <div className="text-center mb-10">
-          <Skeleton className="h-3.5 w-16 mx-auto mb-2 bg-[#5E6E64]/20" />
-          <Skeleton className="h-9 md:h-12 w-md max-w-full mx-auto mb-3 bg-[#1A3C2E]/20" />
-          <Skeleton className="h-3.5 w-80 max-w-full mx-auto mb-3 bg-[#5E6E64]/15" />
-          <Skeleton className="h-1.5 w-16 bg-[#F5B400]/40 mx-auto rounded-full" />
+    <div className="min-h-screen bg-paper px-4 pb-16 pt-8 sm:px-6 sm:pt-12 lg:px-8" aria-hidden="true">
+      <div className="mx-auto max-w-6xl">
+        <div className="grid overflow-hidden rounded-blob border border-forest/25 bg-forest shadow-lift md:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]">
+          <div className="flex min-h-36 flex-col justify-center gap-4 p-6 sm:p-9 lg:p-12">
+            <Skeleton className="h-10 w-3/4 bg-paper/20 sm:h-16" />
+            <Skeleton className="h-4 w-full max-w-sm bg-paper/15" />
+            <Skeleton className="h-4 w-3/5 max-w-sm bg-paper/15" />
+          </div>
+          <Skeleton className="min-h-36 rounded-none bg-forest-raised sm:min-h-48 md:min-h-60" />
         </div>
 
-        <div className="space-y-6">
-          {/* The filter bar: three chips on the left, pagination on the right */}
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#1A3C2E]/15 bg-white p-4 shadow-xs">
-            <div className="flex gap-2">
-              <Skeleton className="h-7 w-14 rounded-full bg-[#1A3C2E]/20" />
-              <Skeleton className="h-7 w-20 rounded-full bg-stone-200" />
-              <Skeleton className="h-7 w-20 rounded-full bg-stone-200" />
+        <div className="my-5 grid gap-3 sm:grid-cols-2">
+          {[1, 2].map(i => (
+            <div key={i} className="flex items-center gap-3 rounded-3xl border border-forest/25 bg-mint p-4">
+              <Skeleton variant="circular" className="h-11 w-11 shrink-0 bg-forest/15" />
+              <div className="w-full space-y-2">
+                <Skeleton className="h-5 w-28 bg-forest/15" />
+                <Skeleton className="h-4 w-4/5 bg-forest/10" />
+              </div>
             </div>
-            <Skeleton className="h-8 w-28 rounded-lg bg-stone-200" />
-          </div>
-          <RegistrationCardsSkeleton />
+          ))}
         </div>
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[1.75rem] border border-forest/25 bg-card p-3 shadow-soft">
+          <Skeleton className="h-7 w-42 bg-forest/15" />
+          <div className="flex gap-2">
+            <Skeleton className="h-11 w-14 rounded-full bg-forest/15" />
+            <Skeleton className="h-11 w-20 rounded-full bg-forest/10" />
+            <Skeleton className="h-11 w-19 rounded-full bg-forest/10" />
+          </div>
+        </div>
+        <RegistrationCardsSkeleton />
       </div>
     </div>
   );
 }
+
 
 /** Skeleton for the FAQ: its heading and the question rows, so nothing shifts when they load. */
 export function FaqSkeleton() {
