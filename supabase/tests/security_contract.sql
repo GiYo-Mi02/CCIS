@@ -346,4 +346,17 @@ BEGIN
 END;
 $$;
 
+DO $$
+BEGIN
+  IF has_function_privilege('anon', 'public.touch_home_hero_moment()', 'EXECUTE')
+     OR has_function_privilege('anon', 'public.touch_site_season_settings()', 'EXECUTE') THEN
+    RAISE EXCEPTION 'Trigger helper functions are executable by anon';
+  END IF;
+  IF has_table_privilege('anon', 'public.messages', 'INSERT')
+     OR has_table_privilege('anon', 'public.messages', 'UPDATE') THEN
+    RAISE EXCEPTION 'anon holds write grants on messages';
+  END IF;
+END;
+$$;
+
 SELECT 'security contract passed' AS result;
