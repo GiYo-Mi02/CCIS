@@ -16,8 +16,8 @@ test('ticket scanner keeps camera discovery stable and supports laptop webcams',
   assert.doesNotMatch(scannerSource, /\}, \[selectedCameraId\]\);/);
 });
 
-test('ticket scanner uses the atomic registration check-in RPC', () => {
-  assert.match(scannerSource, /\.rpc\('check_in_event_registration'/);
+test('ticket scanner checks every pass against the chosen event, on the server', () => {
+  assert.match(scannerSource, /\.rpc\('check_in_pass', \{ p_event_id: forEvent, \.\.\.pass \}\)/);
   assert.doesNotMatch(scannerSource, /\.from\('event_registrations'\)/);
 });
 

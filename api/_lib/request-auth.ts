@@ -1,4 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { Buffer } from 'node:buffer';
+import { timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { MediaRequestError } from './media-policy.js';
 
@@ -41,6 +43,16 @@ export function getBearerToken(request: IncomingMessage): string {
     throw new MediaRequestError('Invalid authentication token.', 401, 'UNAUTHORIZED');
   }
   return token;
+}
+
+/** A Vercel cron job, which sends `Authorization: Bearer <CRON_SECRET>`. */
+export function isCronRequest(request: IncomingMessage): boolean {
+  const secret = process.env.CRON_SECRET;
+  const header = request.headers.authorization ?? '';
+  if (!secret || secret.length < 16) return false;
+  const expected = Buffer.from(`Bearer ${secret}`);
+  const received = Buffer.from(header);
+  return expected.length === received.length && timingSafeEqual(expected, received);
 }
 
 function readSupabaseConfig(): { url: string; publishableKey: string } {

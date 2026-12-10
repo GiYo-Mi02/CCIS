@@ -3,6 +3,7 @@ import { CheckCircle2, Clock3, Sparkles, Ticket, UserRound, XCircle } from 'luci
 import { useAuth } from '../context/AuthContext';
 import { SHOWCASE_ENABLED } from '../lib/features';
 import { AttendancePass, ParticipantTickets } from '../components/account/AccountPasses';
+import EventEvaluations from '../components/account/EventEvaluations';
 import AccountProfile from '../components/account/AccountProfile';
 import { IconDisc } from '../components/home/Decor';
 
@@ -71,6 +72,8 @@ export default function AccountPage({ onNavigate, initialSection = 'profile' }: 
             <IconDisc icon={Sparkles} tone="mint" size="lg" />
           </span>
         </header>
+
+        {profile.status === 'approved' && <EventEvaluations profileId={profile.id} />}
 
         <div role="group" aria-label="Account sections" className="my-3 flex flex-wrap gap-1.5 sm:my-5 sm:gap-2">
           {visibleSections.map(({ id, label, icon: Icon }) => (

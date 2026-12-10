@@ -1,5 +1,5 @@
 import {
-  CalendarDays, ClipboardList, HelpCircle, Images, LayoutDashboard, Lightbulb, Megaphone, MessageSquare,
+  CalendarCog, CalendarDays, ClipboardList, HelpCircle, Images, LayoutDashboard, Lightbulb, Megaphone, MessageSquare,
   ScanLine, Settings, ShieldCheck, UserCheck, UserCog, Users, type LucideIcon,
 } from 'lucide-react';
 import { SHOWCASE_ENABLED } from '../lib/features';
@@ -42,7 +42,8 @@ export const ADMIN_NAV: { label: string; pages: AdminPage[] }[] = [
     label: 'Events',
     pages: [
       { id: 'calendar', label: 'Event Calendar', icon: CalendarDays, path: '/admin/calendar', keywords: 'add event schedule date' },
-      { id: 'registration', label: 'Registration', icon: ClipboardList, path: '/admin/registration', aliases: ['/admin/events'], keywords: 'registrants attendees sign ups list' },
+      { id: 'events', label: 'Events & Forms', icon: CalendarCog, path: '/admin/events', keywords: 'event details questions form builder evaluation feedback results' },
+      { id: 'registration', label: 'Registration', icon: ClipboardList, path: '/admin/registration', keywords: 'registrants attendees sign ups list' },
       { id: 'scanner', label: 'Ticket Scanner', icon: ScanLine, path: '/admin/scanner', keywords: 'qr check in attendance door' },
     ],
   },
@@ -71,9 +72,25 @@ const pageById = new Map(pages.map(page => [page.id as string, page]));
 
 export const adminPage = (section: string): AdminPage => pageById.get(section) ?? pages[0];
 
+const cleanPath = (pathname: string): string => pathname.toLowerCase().replace(/\/+$/, '');
+
 export function sectionForPath(pathname: string): AdminSection {
-  const path = pathname.toLowerCase().replace(/\/+$/, '');
-  return pages.find(page => page.path === path || page.aliases?.includes(path))?.id ?? 'dashboard';
+  const path = cleanPath(pathname);
+  return pages.find(page => page.path === path || page.aliases?.includes(path) || itemIn(page, path))?.id ?? 'dashboard';
+}
+
+/** Pages that open one event at a time, at an address such as /admin/events/<id>. */
+const ITEM_PAGES: readonly AdminSection[] = ['events', 'registration'];
+
+const itemIn = (page: AdminPage, path: string): string | null => {
+  const item = ITEM_PAGES.includes(page.id) && path.startsWith(`${page.path}/`) ? path.slice(page.path.length + 1) : '';
+  return /^[0-9a-f-]{36}$/.test(item) ? item : null;
+};
+
+/** The event an address opens, if it names one. */
+export function itemForPath(pathname: string): string | null {
+  const path = cleanPath(pathname);
+  return pages.map(page => itemIn(page, path)).find(Boolean) ?? null;
 }
 
 export function visibleNav(role: UserRole | null | undefined, isRolePreviewing: boolean) {

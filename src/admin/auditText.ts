@@ -23,6 +23,9 @@ export const AUDIT_KINDS: { id: string; label: string; actions: string[] }[] = [
 const role = (value: unknown): string => ROLE_LABELS[value as UserRole] ?? String(value ?? 'none');
 const showcaseTitle = (title: string | null): string => (title ? `the project “${title}”` : 'a Showcase project');
 
+const students = (count: unknown): string => (Number(count) === 1 ? '1 student' : `${Number(count)} students`);
+const registrations = (count: unknown): string => (Number(count) === 1 ? '1 registration' : `${Number(count)} registrations`);
+
 const THINGS: Record<string, string> = { event: 'the event', announcement: 'the announcement', officer: 'the officer', committee: 'the', faq: 'the question', hero: 'the home photo' };
 const VERBS: Record<string, string> = { created: 'added', updated: 'edited', deleted: 'deleted', published: 'published' };
 
@@ -56,6 +59,13 @@ export function auditSentence({ action, actor_name, target_name, details }: Audi
       const people = `${count} ${count === 1 ? 'member' : 'members'}`;
       return action.endsWith('added') ? `${actor} added ${people} to the ${details.name}` : `${actor} removed ${people} from the ${details.name}`;
     }
+    case 'event.form_saved': {
+      const form = details.form === 'evaluation' ? 'evaluation' : 'registration form';
+      return `${actor} saved the ${form} of “${details.name}” (${details.open ? 'open to students' : 'not open yet'})`;
+    }
+    case 'event.attendance_marked': return `${actor} marked ${students(details.count)} as attended at “${details.name}”`;
+    case 'event.registration_cancelled': return `${actor} cancelled ${registrations(details.count)} for “${details.name}”`;
+    case 'event.registration_restored': return `${actor} put ${students(details.count)} back on the list of “${details.name}”`;
     case 'settings.theme_changed': return `${actor} changed the website's colors`;
     case 'settings.season_changed': return `${actor} changed the season from ${details.from} to ${details.to}`;
   }

@@ -19,6 +19,7 @@ const RegistrationManager = lazy(() => import('./sections/RegistrationManager'))
 const TicketScanner = lazy(() => import('./sections/TicketScanner'));
 const OfficersManager = lazy(() => import('./sections/OfficersManager'));
 const MessagesInbox = lazy(() => import('./sections/MessagesInbox'));
+const EventsManager = lazy(() => import('./sections/EventsManager'));
 const EventCalendar = lazy(() => import('./sections/EventCalendar'));
 const SettingsRoles = lazy(() => import('./sections/SettingsRoles'));
 const UserManager = lazy(() => import('./sections/UserManager'));
@@ -88,6 +89,7 @@ function AdminAppInner({ onExitAdmin }: AdminAppProps) {
     switch (activeSection) {
       case 'dashboard': return <Dashboard />;
       case 'announcements': return <AnnouncementsManager />;
+      case 'events': return <EventsManager />;
       case 'registration': return <RegistrationManager />;
       case 'scanner': return <TicketScanner />;
       case 'officers': return <OfficersManager />;

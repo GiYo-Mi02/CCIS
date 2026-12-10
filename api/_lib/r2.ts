@@ -2,7 +2,7 @@ import { AwsClient } from 'aws4fetch';
 import { MediaRequestError } from './media-policy.js';
 
 /**
- * Cloudflare R2 storage for Students Showcase photos (S3-compatible API, signed with aws4fetch).
+ * Cloudflare R2 storage for Students Showcase photos and registration-form files (S3-compatible API, signed with aws4fetch).
  *
  * The credentials are server-side environment variables only and are never sent to the browser:
  *   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_PRIVATE_BUCKET (public access disabled)
@@ -17,8 +17,9 @@ export interface ObjectStore {
 /** Showcase object keys: posts/{uuid}/main.webp or posts/{uuid}/thumb.webp, nothing else. */
 export const SHOWCASE_OBJECT_KEY = /^posts\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/(?:main|thumb)\.webp$/;
 
-function assertShowcaseKey(key: string): void {
-  if (!SHOWCASE_OBJECT_KEY.test(key)) {
+/** Each feature reaches only the keys of its own folder. */
+function assertKey(key: string, pattern: RegExp): void {
+  if (!pattern.test(key)) {
     throw new MediaRequestError('Invalid storage key.', 400, 'INVALID_REQUEST');
   }
 }
@@ -38,23 +39,24 @@ function connect(env: NodeJS.ProcessEnv, bucketName = env.R2_PRIVATE_BUCKET) {
   return { client, objectUrl };
 }
 
-/** Reads one stored photo. Vite may pass the previous bucket during the private-bucket cutover. */
+/** Reads one stored file. Vite may pass the previous bucket during the private-bucket cutover. */
 export async function readR2Object(
   key: string,
   env: NodeJS.ProcessEnv = process.env,
   localReadBucket?: string,
+  keys: RegExp = SHOWCASE_OBJECT_KEY,
 ): Promise<Response> {
-  assertShowcaseKey(key);
+  assertKey(key, keys);
   const { client, objectUrl } = connect(env, env.R2_PRIVATE_BUCKET?.trim() || localReadBucket);
   return client.fetch(objectUrl(key));
 }
 
-export function createR2Store(env: NodeJS.ProcessEnv = process.env): ObjectStore {
+export function createR2Store(env: NodeJS.ProcessEnv = process.env, keys: RegExp = SHOWCASE_OBJECT_KEY): ObjectStore {
   const { client, objectUrl } = connect(env);
 
   return {
     async put(key, body, contentType, cacheControl) {
-      assertShowcaseKey(key);
+      assertKey(key, keys);
       const response = await client.fetch(objectUrl(key), {
         method: 'PUT',
         body,
@@ -65,11 +67,11 @@ export function createR2Store(env: NodeJS.ProcessEnv = process.env): ObjectStore
         },
       });
       if (!response.ok) {
-        throw new MediaRequestError('A photo could not be stored.', 502, 'STORAGE_UPLOAD_FAILED');
+        throw new MediaRequestError('The file could not be stored.', 502, 'STORAGE_UPLOAD_FAILED');
       }
     },
     async delete(key) {
-      assertShowcaseKey(key);
+      assertKey(key, keys);
       const response = await client.fetch(objectUrl(key), { method: 'DELETE' });
       // R2 answers 204 for a deleted key and also for a key that was already gone.
       if (!response.ok && response.status !== 404) {

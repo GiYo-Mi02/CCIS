@@ -63,6 +63,8 @@ export interface EventItem {
   category: 'general' | 'priority';
   event_type?: 'competition' | 'general';
   banner_url?: string | null;
+  /** Students sign up first. Otherwise the event is open to all. */
+  registration_required: boolean;
 }
 
 export interface Registration {

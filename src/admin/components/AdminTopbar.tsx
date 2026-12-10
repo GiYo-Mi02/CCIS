@@ -5,6 +5,7 @@ import { useRolePreview } from '../../context/RolePreviewContext';
 import { ROLE_LABELS, type UserRole } from '../../types/database';
 import { useAdmin } from '../AdminContext';
 import { adminPage } from '../navigation';
+import { canAccessAdminSection } from '../roleAccess';
 import Avatar from '../ui/Avatar';
 import { controlClass } from '../ui/Field';
 import { usePopover } from '../ui/usePopover';
@@ -15,6 +16,7 @@ const iconButton = 'grid size-11 shrink-0 place-items-center rounded-lg text-ink
 
 export default function AdminTopbar({ onOpenMenu }: { onOpenMenu: () => void }) {
   const { activeSection } = useAdmin();
+  const { effectiveRole } = useRolePreview();
   const [searching, setSearching] = useState(false);
 
   useEffect(() => {
@@ -34,7 +36,7 @@ export default function AdminTopbar({ onOpenMenu }: { onOpenMenu: () => void }) 
       <button type="button" id="admin-mobile-menu-toggle" onClick={onOpenMenu} aria-label="Open the menu" className={`${iconButton} md:hidden`}>
         <Menu size={22} aria-hidden="true" />
       </button>
-      <h1 id="admin-page-title" className="min-w-0 flex-1 truncate text-lg font-bold text-ink sm:text-xl">{adminPage(activeSection).label}</h1>
+      <h1 id="admin-page-title" className="min-w-0 flex-1 truncate text-lg font-bold text-ink sm:text-xl">{adminPage(canAccessAdminSection(effectiveRole, activeSection) ? activeSection : 'dashboard').label}</h1>
 
       <button
         type="button"
