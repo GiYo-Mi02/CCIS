@@ -5,6 +5,14 @@
       "destination": "/"
     },
     {
+      "source": "/committee-photos/:member/:file",
+      "destination": "/api/committee-photos/photo?key=committee-photos/:member/:file"
+    },
+    {
+      "source": "/committees",
+      "destination": "/"
+    },
+    {
       "source": "/showcase-images/posts/:folder/:file",
       "destination": "/api/showcase/photo?key=posts/:folder/:file"
     },

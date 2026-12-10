@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Archive, ClipboardList, Code, Coins, Cpu, Globe, Heart, Megaphone, Shield, type LucideIcon } from 'lucide-react';
+import { ArrowRight, Archive, ClipboardList, Code, Coins, Cpu, Globe, Heart, Megaphone, Shield, type LucideIcon } from 'lucide-react';
 import type { Committee, Officer } from '../../types';
 import OptimizedImage from '../OptimizedImage';
 import { IconDisc, type FloatItem } from '../home/Decor';
+import { committeeHeads } from '../../lib/committeeTiers';
 import { AboutSection, NumberedList } from './parts';
 import { initialsOf } from './orgs';
 
@@ -23,13 +24,23 @@ const COMMITTEES_DECOR: readonly FloatItem[] = [
   { kind: 'doodle', icon: Megaphone, size: 34, rotate: -12, className: 'left-[2.5%] bottom-[14%]', motion: 'float', from: 'wide' },
 ];
 
+/** Opens the Committees page (App listens for popstate), while a middle-click or copied link still works. */
+function openCommitteesPage(event: React.MouseEvent<HTMLAnchorElement>) {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  window.history.pushState(null, '', '/committees');
+  window.dispatchEvent(new PopStateEvent('popstate'));
+  window.scrollTo({ top: 0 });
+}
+
 /** The Student Council's working committees: pick one to read its head, purpose, duties and members. */
 export default function CommitteesPanel({ committees, officers }: { committees: Committee[]; officers: Officer[] }) {
   const [activeId, setActiveId] = useState<string>(committees[0]?.id ?? '');
   const com = committees.find(c => c.id === activeId) ?? committees[0];
   if (!com) return null;
 
-  const head = com.head ? officers.find(o => o.name.toLowerCase().trim() === com.head.toLowerCase().trim()) : undefined;
+  // An executive can head a committee, and the Welfare Committee is led by every Year Level Representative.
+  const heads = committeeHeads({ slug: com.slug, name: com.name, head: com.head }, officers.map(officer => ({ ...officer, committee: officer.committee })));
   const teams = com.teams ?? [];
   const members = com.members ?? [];
   const withoutTeam = members.filter(member => !teams.some(team => team.id === member.teamId));
@@ -66,18 +77,24 @@ export default function CommitteesPanel({ committees, officers }: { committees: 
             <h3 className="font-display text-[1.75rem] font-bold leading-tight text-ink sm:text-[2rem]">{com.name}</h3>
           </div>
 
-          {com.head && <div className="mt-6 flex items-center gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-mint ring-2 ring-sun">
-              {head?.photoUrl ? (
-                <OptimizedImage src={head.photoUrl} alt="" width={88} height={88} className="h-full w-full object-cover" />
-              ) : (
-                <span aria-hidden="true" className="font-display text-sm font-bold text-forest">{initialsOf(com.head)}</span>
-              )}
-            </span>
-            <p className="text-sm text-ink-soft">
-              Committee Head: <strong className="font-bold text-ink">{com.head}</strong>
-            </p>
-          </div>}
+          {heads.length > 0 && (
+            <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-4">
+              {heads.map(person => (
+                <div key={person.name} className="flex items-center gap-3">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-mint ring-2 ring-sun">
+                    {person.photoUrl ? (
+                      <OptimizedImage src={person.photoUrl} alt="" width={88} height={88} className="h-full w-full object-cover" />
+                    ) : (
+                      <span aria-hidden="true" className="font-display text-sm font-bold text-forest">{initialsOf(person.name)}</span>
+                    )}
+                  </span>
+                  <p className="text-sm text-ink-soft">
+                    {person.role ?? "Committee Head"}: <strong className="font-bold text-ink">{person.name}</strong>
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
 
           {com.description && <p className="mt-6 text-[0.9375rem] leading-relaxed text-ink-soft sm:text-base">{com.description}</p>}
 
@@ -92,7 +109,14 @@ export default function CommitteesPanel({ committees, officers }: { committees: 
 
           {(teams.length > 0 || members.length > 0) && (
             <div className="mt-8">
-              <h4 className="font-display text-[1.125rem] font-bold text-ink">{members.length > 0 ? 'Members' : 'Teams'}</h4>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+                <h4 className="font-display text-[1.125rem] font-bold text-ink">{members.length > 0 ? 'Members' : 'Teams'}</h4>
+                {members.length > 0 && (
+                  <a href="/committees" onClick={openCommitteesPage} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-forest underline-offset-4 hover:underline">
+                    Meet everyone with photos <ArrowRight size={15} aria-hidden="true" />
+                  </a>
+                )}
+              </div>
               {withoutTeam.length > 0 && <div className="mt-4"><MemberList members={withoutTeam} /></div>}
               {teams.length > 0 && (
                 <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -116,7 +140,7 @@ export default function CommitteesPanel({ committees, officers }: { committees: 
   );
 }
 
-/** Names and roles only: no photographs and no contact details. */
+/** Names and roles only here, with no contact details. Photos are on the Committees page. */
 function MemberList({ members, stacked = false }: { members: NonNullable<Committee['members']>; stacked?: boolean }) {
   return (
     <ul className={`grid grid-cols-1 gap-x-6 gap-y-3 ${stacked ? '' : 'sm:grid-cols-2 xl:grid-cols-3'}`}>
