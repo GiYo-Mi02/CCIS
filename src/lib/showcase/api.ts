@@ -30,6 +30,18 @@ const POST_COLUMNS = [
 
 const NO_FILTERS: ShowcaseFeedFilters = { tag: null, author: null };
 
+export interface ShowcaseReviewFilters {
+  type: ShowcaseProjectType | '';
+  sort: 'oldest' | 'newest';
+  /** Part of a title or of the student's name. */
+  search: string;
+}
+
+export const NO_REVIEW_FILTERS: ShowcaseReviewFilters = { type: '', sort: 'oldest', search: '' };
+
+/** The characters that mean something in a PostgREST filter or a LIKE pattern become spaces. */
+export const searchPattern = (text: string): string => text.replace(/[%_*,()"\\:]/g, ' ').trim().slice(0, 60);
+
 export const showcaseKeys = {
   all: ['showcase'] as const,
   feed: (type: ShowcaseProjectType | null, filters: ShowcaseFeedFilters = NO_FILTERS) =>
@@ -38,7 +50,8 @@ export const showcaseKeys = {
   post: (id: string) => ['showcase', 'post', id] as const,
   mine: (profileId: string) => ['showcase', 'mine', profileId] as const,
   minePrefix: ['showcase', 'mine'] as const,
-  review: (status: ShowcasePostStatus, page: number) => ['showcase', 'review', status, page] as const,
+  review: (status: ShowcasePostStatus, page: number, filters: ShowcaseReviewFilters = NO_REVIEW_FILTERS) =>
+    ['showcase', 'review', status, page, filters.type, filters.sort, filters.search] as const,
   reviewCounts: ['showcase', 'review', 'counts'] as const,
   reviewPrefix: ['showcase', 'review'] as const,
   authorDetails: (postId: string) => ['showcase', 'author-details', postId] as const,
@@ -103,14 +116,15 @@ export async function fetchMyShowcasePosts(profileId: string): Promise<ShowcaseP
 export async function fetchShowcaseReviewPage(
   status: ShowcasePostStatus,
   page: number,
+  filters: ShowcaseReviewFilters = NO_REVIEW_FILTERS,
 ): Promise<{ posts: ShowcasePost[]; total: number }> {
   const from = (page - 1) * SHOWCASE_REVIEW_PAGE_SIZE;
-  const { data, error, count } = await supabase
-    .from('showcase_posts')
-    .select(POST_COLUMNS, { count: 'exact' })
-    .eq('status', status)
-    // Oldest first for the queue, so nobody waits longest; newest first for everything else.
-    .order(status === 'pending' ? 'created_at' : 'updated_at', { ascending: status === 'pending' })
+  let query = supabase.from('showcase_posts').select(POST_COLUMNS, { count: 'exact' }).eq('status', status);
+  if (filters.type) query = query.eq('project_type', filters.type);
+  const words = searchPattern(filters.search);
+  if (words) query = query.or(`title.ilike.%${words}%,author_name.ilike.%${words}%`);
+  const { data, error, count } = await query
+    .order(status === 'pending' ? 'created_at' : 'updated_at', { ascending: filters.sort === 'oldest' })
     .range(from, from + SHOWCASE_REVIEW_PAGE_SIZE - 1);
   if (error) throw error;
   return { posts: ((data ?? []) as unknown as ShowcasePost[]).map(sortMedia), total: count ?? 0 };

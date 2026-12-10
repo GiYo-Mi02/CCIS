@@ -1,405 +1,217 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { 
-  Plus, Edit3, Trash2, HelpCircle, ChevronUp, ChevronDown, 
-  X, CheckCircle, AlertCircle, Info 
-} from 'lucide-react';
-import { useAdmin } from '../AdminContext';
+import { useCallback, useEffect, useState } from 'react';
+import { ArrowDown, ArrowUp, CircleHelp, Plus, Trash2 } from 'lucide-react';
+import { FaqList } from '../../components/FaqSection';
 import { supabase } from '../../lib/supabase';
-import { FAQ } from '../../types/database';
-import Modal from '../components/Modal';
-import EmptyState from '../components/EmptyState';
+import type { FAQ } from '../../types/database';
+import { useAdmin } from '../AdminContext';
+import Button from '../ui/Button';
+import Dialog, { ConfirmDialog } from '../ui/Dialog';
+import { EmptyNote, LoadError, SkeletonRows } from '../ui/Feedback';
+import { Field, SearchField, controlClass } from '../ui/Field';
+import { actionError } from '../ui/format';
+import Tag from '../ui/Tag';
 
 export default function FaqManager() {
   const { showToast } = useAdmin();
-  const [faqs, setFaqs] = useState<FAQ[]>([]);
-  const [loading, setLoading] = useState(true);
-  
-  // Modal states
-  const [editingFaq, setEditingFaq] = useState<Partial<FAQ> | null>(null);
-  const [isCreating, setIsCreating] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [faqs, setFaqs] = useState<FAQ[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [search, setSearch] = useState('');
+  const [editing, setEditing] = useState<FAQ | 'new' | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
-  // Fetch FAQ entries
-  const fetchFaqs = useCallback(async () => {
-    setLoading(true);
-    try {
-      const { data, error } = await supabase
-        .from('faqs')
-        .select('id, question, answer, display_order, is_active, created_at, updated_at')
-        .order('display_order', { ascending: true })
-        .limit(100);
+  const load = useCallback(async () => {
+    setFailed(false);
+    const { data, error } = await supabase
+      .from('faqs')
+      .select('id, question, answer, display_order, is_active, created_at, updated_at')
+      .order('display_order')
+      .limit(100)
+      .returns<FAQ[]>();
+    if (error) setFailed(true);
+    else setFaqs(data ?? []);
+  }, []);
+  useEffect(() => { void load(); }, [load]);
 
-      if (error) throw error;
-      if (data) {
-        setFaqs(data as FAQ[]);
-      }
-    } catch (err: any) {
-      showToast('Failed to fetch FAQs: ' + err.message, 'error');
-    } finally {
-      setLoading(false);
-    }
-  }, [showToast]);
+  const words = search.trim().toLowerCase();
+  const shown = (faqs ?? []).filter(faq => `${faq.question} ${faq.answer}`.toLowerCase().includes(words));
+  const live = (faqs ?? []).filter(faq => faq.is_active);
 
-  useEffect(() => {
-    fetchFaqs();
-  }, [fetchFaqs]);
+  async function move(faq: FAQ, direction: 'up' | 'down') {
+    setBusyId(faq.id);
+    const { error } = await supabase.rpc('swap_faq_order', { p_faq_id: faq.id, p_direction: direction });
+    if (error) showToast(actionError(error, 'The question was not moved. Try again.'), 'error');
+    else await load();
+    setBusyId(null);
+  }
 
-  // Reorder FAQs (Move Up/Down)
-  const moveFaq = async (id: string, direction: 'up' | 'down') => {
-    const sorted = [...faqs].sort((a, b) => a.display_order - b.display_order);
-    const idx = sorted.findIndex(f => f.id === id);
-    if ((direction === 'up' && idx === 0) || (direction === 'down' && idx === sorted.length - 1)) return;
-
-    try {
-      const { error } = await supabase.rpc('swap_faq_order', {
-        p_faq_id: id,
-        p_direction: direction,
-      });
-      if (error) throw error;
-
-      await fetchFaqs();
-      showToast('FAQ display order updated', 'success');
-    } catch {
-      showToast('Failed to update FAQ order', 'error');
-    }
-  };
-
-  // Delete FAQ
-  const handleDeleteFaq = async (id: string) => {
-    if (!confirm('Are you sure you want to permanently delete this FAQ? It will instantly stop rendering on the student site.')) {
+  async function toggle(faq: FAQ) {
+    setBusyId(faq.id);
+    const { error } = await supabase.from('faqs').update({ is_active: !faq.is_active, updated_at: new Date().toISOString() }).eq('id', faq.id);
+    setBusyId(null);
+    if (error) {
+      showToast(actionError(error, 'The question was not changed. Try again.'), 'error');
       return;
     }
-
-    try {
-      const { error } = await supabase
-        .from('faqs')
-        .delete()
-        .eq('id', id);
-
-      if (error) throw error;
-
-      setFaqs(prev => prev.filter(f => f.id !== id));
-      showToast('FAQ removed successfully', 'success');
-    } catch (err: any) {
-      showToast('Failed to delete FAQ: ' + err.message, 'error');
-    }
-  };
-
-  // Save/Create FAQ Form Submission
-  const handleSaveFaq = async (form: Partial<FAQ>) => {
-    if (!form.question?.trim() || !form.answer?.trim()) {
-      showToast('Please enter both question and answer fields.', 'warning');
-      return;
-    }
-
-    setSaving(true);
-    try {
-      if (isCreating) {
-        // Insert new FAQ
-        const nextOrder = faqs.length > 0 ? Math.max(...faqs.map(f => f.display_order)) + 1 : 1;
-        const { data, error } = await supabase
-          .from('faqs')
-          .insert({
-            question: form.question.trim(),
-            answer: form.answer.trim(),
-            display_order: form.display_order || nextOrder,
-            is_active: form.is_active !== undefined ? form.is_active : true
-          })
-          .select()
-          .single();
-
-        if (error) throw error;
-        if (data) {
-          showToast('FAQ created successfully!', 'success');
-        }
-      } else {
-        // Update existing FAQ
-        const { error } = await supabase
-          .from('faqs')
-          .update({
-            question: form.question.trim(),
-            answer: form.answer.trim(),
-            display_order: form.display_order,
-            is_active: form.is_active,
-            updated_at: new Date().toISOString()
-          })
-          .eq('id', form.id);
-
-        if (error) throw error;
-        showToast('FAQ updated successfully!', 'success');
-      }
-
-      setEditingFaq(null);
-      setIsCreating(false);
-      fetchFaqs();
-    } catch (err: any) {
-      showToast('Failed to save FAQ: ' + err.message, 'error');
-    } finally {
-      setSaving(false);
-    }
-  };
+    setFaqs(current => current?.map(item => (item.id === faq.id ? { ...item, is_active: !faq.is_active } : item)) ?? null);
+    showToast(faq.is_active ? 'Hidden from students' : 'Students can see it now');
+  }
 
   return (
-    <div className="space-y-6 font-sans animate-fade-in">
-      {/* Title Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 w-full">
-        <div>
-          <h1 className="text-2xl font-black text-[#1A3C2E]">FAQ Manager Portal</h1>
-          <p className="text-stone-500 text-sm">
-            Manage student-facing Frequently Asked Questions. Deleted or deactivated FAQs are instantly hidden on the portal.
-          </p>
-        </div>
-        <button
-          onClick={() => {
-            setIsCreating(true);
-            setEditingFaq({
-              question: '',
-              answer: '',
-              display_order: faqs.length + 1,
-              is_active: true
-            });
-          }}
-          className="bg-[#F5B400] hover:bg-[#ffc522] text-[#1A3C2E] px-4 py-2.5 rounded-lg font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-xs transition-colors self-start sm:self-center"
-        >
-          <Plus size={14} /> Add FAQ
-        </button>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <SearchField label="Search questions" placeholder="Search questions" value={search} onChange={setSearch} className="min-w-40 flex-1 sm:max-w-72" />
+        <Button variant="primary" className="ml-auto" onClick={() => setEditing('new')}><Plus size={16} aria-hidden="true" />New question</Button>
       </div>
 
-      {/* Main FAQ list */}
-      {loading ? (
-        <div className="bg-white rounded-2xl border border-zinc-200 p-20 flex flex-col items-center justify-center shadow-sm">
-          <div className="w-8 h-8 border-3 border-[#F5B400] border-t-transparent rounded-full animate-spin mb-4" />
-          <p className="text-stone-400 font-mono text-xs uppercase tracking-wider">Syncing FAQs...</p>
-        </div>
-      ) : faqs.length === 0 ? (
-        <EmptyState
-          icon={HelpCircle}
-          title="No FAQ entries yet"
-          description="Create your first portal FAQ by clicking the 'Add FAQ' button above."
-        />
-      ) : (
-        <div className="bg-white rounded-xl border border-zinc-200 shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm text-left">
-              <thead className="bg-stone-50 border-b border-stone-100 text-stone-500 font-mono text-[10px] uppercase tracking-wider">
-                <tr>
-                  <th className="w-12 px-3 py-3 text-center">Order</th>
-                  <th className="px-5 py-3">Question &amp; Answer Details</th>
-                  <th className="w-24 px-4 py-3 text-center">Status</th>
-                  <th className="w-28 px-5 py-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-100">
-                {faqs.map((faq, index) => (
-                  <tr key={faq.id} className="hover:bg-zinc-50/50 transition-colors">
-                    {/* Shift Reordering Arrows */}
-                    <td className="px-3 py-4">
-                      <div className="flex flex-col items-center gap-0.5">
-                        <button
-                          disabled={index === 0}
-                          onClick={() => moveFaq(faq.id, 'up')}
-                          className="text-stone-300 hover:text-stone-600 disabled:opacity-30 transition-colors"
-                          title="Move Up"
-                        >
-                          <ChevronUp size={15} />
-                        </button>
-                        <span className="font-mono text-[10px] font-black text-[#1A3C2E] select-none">
-                          {faq.display_order}
+      {failed ? <LoadError onRetry={() => void load()}>The questions could not load.</LoadError> : (
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] xl:items-start">
+          <div className="overflow-hidden rounded-xl border border-line bg-card">
+            {!faqs ? <SkeletonRows label="Loading questions" /> : shown.length === 0 ? (
+              <EmptyNote icon={CircleHelp} title={words ? 'No questions match' : 'No questions yet'}>
+                {!words && 'Add the ones students ask most.'}
+              </EmptyNote>
+            ) : (
+              <ul className="divide-y divide-line">
+                {shown.map(faq => {
+                  const place = faqs.indexOf(faq);
+                  return (
+                    <li key={faq.id} className="px-4 py-3 hover:bg-admin-bg">
+                      <button type="button" onClick={() => setEditing(faq)} className="block w-full rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest">
+                        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span className={`font-bold break-words ${faq.is_active ? '' : 'text-ink-soft'}`}>{faq.question}</span>
+                          {!faq.is_active && <Tag>Hidden</Tag>}
                         </span>
-                        <button
-                          disabled={index === faqs.length - 1}
-                          onClick={() => moveFaq(faq.id, 'down')}
-                          className="text-stone-300 hover:text-stone-600 disabled:opacity-30 transition-colors"
-                          title="Move Down"
-                        >
-                          <ChevronDown size={15} />
-                        </button>
+                        <span className="line-clamp-2 pt-0.5 text-sm text-ink-soft">{faq.answer}</span>
+                      </button>
+                      <div className="flex items-center gap-1 pt-1">
+                        <IconButton icon={ArrowUp} label={`Move up: ${faq.question}`} onClick={() => void move(faq, 'up')} disabled={busyId !== null || Boolean(words) || place === 0} />
+                        <IconButton icon={ArrowDown} label={`Move down: ${faq.question}`} onClick={() => void move(faq, 'down')} disabled={busyId !== null || Boolean(words) || place === faqs.length - 1} />
+                        <label className="ml-auto flex min-h-11 cursor-pointer items-center gap-2 px-2 text-sm">
+                          <input type="checkbox" checked={faq.is_active} disabled={busyId !== null} onChange={() => void toggle(faq)} className="size-4 accent-forest" />
+                          Show to students<span className="sr-only">: {faq.question}</span>
+                        </label>
                       </div>
-                    </td>
-
-                    {/* Question & Answer texts */}
-                    <td className="px-5 py-4 space-y-1">
-                      <div className="flex items-start gap-2">
-                        <HelpCircle size={15} className="text-[#F5B400] shrink-0 mt-0.5" />
-                        <span className="font-bold text-stone-800 text-xs md:text-sm">
-                          {faq.question}
-                        </span>
-                      </div>
-                      <p className="text-stone-500 text-xs pl-6 leading-relaxed max-w-2xl whitespace-pre-wrap">
-                        {faq.answer}
-                      </p>
-                    </td>
-
-                    {/* Active Checkbox/Badge Status */}
-                    <td className="px-4 py-4 text-center">
-                      {faq.is_active ? (
-                        <span className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-100">
-                          Active
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-stone-50 text-stone-400 border border-stone-200">
-                          Inactive
-                        </span>
-                      )}
-                    </td>
-
-                    {/* Action buttons */}
-                    <td className="px-5 py-4 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          onClick={() => {
-                            setIsCreating(false);
-                            setEditingFaq(faq);
-                          }}
-                          className="p-1.5 rounded-lg text-stone-400 hover:text-[#1A3C2E] hover:bg-stone-100 transition-colors"
-                          title="Edit FAQ"
-                        >
-                          <Edit3 size={14} />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteFaq(faq.id)}
-                          className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
-                          title="Delete FAQ"
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </div>
+
+          {live.length > 0 && (
+            <section aria-label="What students see" className="xl:sticky xl:top-4">
+              <h2 className="pb-2 text-sm font-semibold">What students see on the home page</h2>
+              <div className="rounded-xl bg-paper p-4"><FaqList faqs={live} /></div>
+            </section>
+          )}
         </div>
       )}
 
-      {/* CREATE & EDIT FORM MODAL */}
-      {editingFaq && (
-        <Modal 
-          isOpen={true} 
-          onClose={() => { setEditingFaq(null); setIsCreating(false); }} 
-          title={isCreating ? 'Add FAQ Entry' : 'Modify FAQ Entry'}
-        >
-          <FaqForm 
-            faq={editingFaq} 
-            saving={saving} 
-            onSave={handleSaveFaq} 
-            onClose={() => { setEditingFaq(null); setIsCreating(false); }} 
-          />
-        </Modal>
+      {editing && (
+        <FaqDialog
+          faq={editing === 'new' ? null : editing}
+          onClose={() => setEditing(null)}
+          onSaved={() => { setEditing(null); void load(); }}
+        />
       )}
     </div>
   );
 }
 
-interface FaqFormProps {
-  faq: Partial<FAQ>;
-  saving: boolean;
-  onSave: (f: Partial<FAQ>) => void;
-  onClose: () => void;
+function IconButton({ icon: Icon, label, onClick, disabled }: { icon: typeof ArrowUp; label: string; onClick: () => void; disabled: boolean }) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled} aria-label={label} title={label.split(':')[0]} className="grid size-11 place-items-center rounded-lg text-ink-soft hover:bg-forest/8 hover:text-ink focus-visible:outline-2 focus-visible:outline-forest disabled:opacity-35 md:size-10">
+      <Icon size={17} aria-hidden="true" />
+    </button>
+  );
 }
 
-function FaqForm({ faq, saving, onSave, onClose }: FaqFormProps) {
-  const [form, setForm] = useState({
-    id: faq.id,
-    question: faq.question || '',
-    answer: faq.answer || '',
-    display_order: faq.display_order || 0,
-    is_active: faq.is_active !== undefined ? faq.is_active : true
-  });
+function FaqDialog({ faq, onClose, onSaved }: { faq: FAQ | null; onClose: () => void; onSaved: () => void }) {
+  const { showToast } = useAdmin();
+  const [question, setQuestion] = useState(faq?.question ?? '');
+  const [answer, setAnswer] = useState(faq?.answer ?? '');
+  const [active, setActive] = useState(faq?.is_active ?? true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [asking, setAsking] = useState<'discard' | 'delete' | null>(null);
+  const dirty = question !== (faq?.question ?? '') || answer !== (faq?.answer ?? '') || active !== (faq?.is_active ?? true);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    onSave(form);
+  const close = () => {
+    if (busy || asking) return;
+    if (dirty) setAsking('discard');
+    else onClose();
   };
 
+  async function save() {
+    if (!question.trim() || !answer.trim()) {
+      setError('Write both the question and its answer.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    const values = { question: question.trim(), answer: answer.trim(), is_active: active };
+    // The database gives a new question the last place.
+    const { error: failure } = await (faq
+      ? supabase.from('faqs').update({ ...values, updated_at: new Date().toISOString() }).eq('id', faq.id)
+      : supabase.from('faqs').insert(values));
+    if (failure) {
+      setBusy(false);
+      setError(actionError(failure, 'The question was not saved. Check your connection and try again.'));
+      return;
+    }
+    showToast(faq ? 'Question saved' : 'Question added');
+    onSaved();
+  }
+
+  async function remove() {
+    if (!faq) return;
+    setBusy(true);
+    const { error: failure } = await supabase.from('faqs').delete().eq('id', faq.id);
+    if (failure) {
+      setBusy(false);
+      setAsking(null);
+      setError(actionError(failure, 'The question was not deleted. Try again.'));
+      return;
+    }
+    showToast('Question deleted');
+    onSaved();
+  }
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 font-sans text-stone-800">
-      {/* Question */}
-      <div className="space-y-1">
-        <label htmlFor="faq-question" className="block text-xs font-bold uppercase tracking-wider text-stone-500">
-          Question Text
-        </label>
-        <input id="faq-question"
-          type="text" 
-          value={form.question} 
-          onChange={(e) => setForm({ ...form, question: e.target.value })} 
-          placeholder="e.g. Can I register for multiple events?"
-          className="w-full border border-zinc-200 rounded-lg px-4 py-2 text-xs outline-none focus:border-[#F5B400] transition-colors"
-          required
-        />
-      </div>
-
-      {/* Answer */}
-      <div className="space-y-1">
-        <label htmlFor="faq-answer" className="block text-xs font-bold uppercase tracking-wider text-stone-500">
-          Answer Content
-        </label>
-        <textarea id="faq-answer"
-          value={form.answer} 
-          onChange={(e) => setForm({ ...form, answer: e.target.value })} 
-          placeholder="Provide a clear, helpful answer to students..."
-          rows={4} 
-          className="w-full border border-zinc-200 rounded-lg px-4 py-2 text-xs outline-none focus:border-[#F5B400] transition-colors resize-none"
-          required
-        />
-      </div>
-
-      <div className="grid grid-cols-2 gap-4">
-        {/* Display Order */}
-        <div className="space-y-1">
-          <label htmlFor="faq-display-order" className="block text-xs font-bold uppercase tracking-wider text-stone-500">
-            Display Order
+    <>
+      <Dialog
+        title={faq ? 'Edit question' : 'New question'}
+        onClose={close}
+        footer={<>
+          {faq && <Button variant="dangerQuiet" className="mr-auto" onClick={() => setAsking('delete')} disabled={busy}><Trash2 size={16} aria-hidden="true" />Delete</Button>}
+          <Button onClick={close} disabled={busy}>Cancel</Button>
+          <Button variant="primary" onClick={() => void save()} loading={busy}>{faq ? 'Save' : 'Add question'}</Button>
+        </>}
+      >
+        <div className="space-y-4">
+          <Field label="Question">
+            {id => <input id={id} data-autofocus={!faq || undefined} maxLength={300} value={question} onChange={event => setQuestion(event.target.value)} className={controlClass} />}
+          </Field>
+          <Field label="Answer">
+            {id => <textarea id={id} rows={6} maxLength={4000} value={answer} onChange={event => setAnswer(event.target.value)} className={`${controlClass} py-2`} />}
+          </Field>
+          <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-semibold">
+            <input type="checkbox" checked={active} onChange={event => setActive(event.target.checked)} className="size-4 accent-forest" />
+            Show to students
           </label>
-          <input id="faq-display-order"
-            type="number" 
-            value={form.display_order} 
-            onChange={(e) => setForm({ ...form, display_order: parseInt(e.target.value) || 0 })} 
-            className="w-full border border-zinc-200 rounded-lg px-4 py-2 text-xs outline-none focus:border-[#F5B400] transition-colors"
-            required
-          />
+          {error && <p role="alert" className="rounded-lg bg-admin-danger/8 px-3 py-2.5 text-sm text-admin-danger">{error}</p>}
         </div>
-
-        {/* Active Toggle */}
-        <div className="flex flex-col justify-end pb-1.5 pl-2">
-          <label className="flex items-center gap-2 cursor-pointer select-none text-xs font-bold text-stone-600">
-            <input
-              type="checkbox" 
-              checked={form.is_active} 
-              onChange={(e) => setForm({ ...form, is_active: e.target.checked })}
-              className="w-4 h-4 rounded text-[#1A3C2E] border-zinc-300 focus:ring-[#FAF7EA] focus:ring-0 cursor-pointer"
-            />
-            <span>Publish FAQ (Active)</span>
-          </label>
-        </div>
-      </div>
-
-      {/* Info Warning */}
-      <div className="flex gap-2 p-3 bg-amber-50/50 border border-amber-100 rounded-lg text-amber-900 text-[10px] leading-relaxed">
-        <Info size={14} className="shrink-0 text-[#F5B400] mt-0.5" />
-        <div>
-          Active status determines whether this question appears on the home portal. Unchecking it will archive it silently in the dashboard.
-        </div>
-      </div>
-
-      {/* Actions */}
-      <div className="flex items-center justify-end gap-2 pt-4 border-t border-zinc-100">
-        <button 
-          type="button"
-          onClick={onClose} 
-          disabled={saving}
-          className="px-4 py-2 rounded-lg text-xs font-bold bg-stone-50 text-stone-500 hover:bg-stone-100 transition-colors"
-        >
-          Cancel
-        </button>
-        <button 
-          type="submit" 
-          disabled={saving}
-          className="px-5 py-2 bg-[#F5B400] hover:bg-[#ffc522] text-[#1A3C2E] rounded-lg font-bold text-xs uppercase tracking-wider shadow-xs transition-colors disabled:opacity-60"
-        >
-          {saving ? 'Saving...' : 'Save FAQ'}
-        </button>
-      </div>
-    </form>
+      </Dialog>
+      {asking === 'discard' && (
+        <ConfirmDialog title="Close without saving?" confirmLabel="Discard changes" danger onConfirm={onClose} onClose={() => setAsking(null)}>
+          What you changed in this question will be lost.
+        </ConfirmDialog>
+      )}
+      {asking === 'delete' && faq && (
+        <ConfirmDialog title="Delete this question?" confirmLabel="Delete" danger busy={busy} onConfirm={() => void remove()} onClose={() => setAsking(null)}>
+          “{faq.question}” is removed for good. To keep it for later, turn off Show to students instead.
+        </ConfirmDialog>
+      )}
+    </>
   );
 }

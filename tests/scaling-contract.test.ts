@@ -7,7 +7,7 @@ const read = (path: string) => readFile(new URL(path, import.meta.url), 'utf8');
 test('all administrative image uploads use the shared optimizer', async () => {
   const files = await Promise.all([
     read('../src/admin/sections/OfficersManager.tsx'),
-    read('../src/admin/sections/AnnouncementsManager.tsx'),
+    read('../src/admin/components/AnnouncementEditor.tsx'),
     read('../src/admin/components/events/EventDetailsForm.tsx'),
     read('../src/components/gallery/AdminForm.tsx'),
     read('../src/pages/PatchPage.tsx'),
