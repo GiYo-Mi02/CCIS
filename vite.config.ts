@@ -25,7 +25,7 @@ function localMediaApi(env: Record<string, string>): Plugin {
           response.setHeader('Content-Type', 'text/html; charset=utf-8');
           response.end(buildShowcaseSharePage(html, post, {
             origin: `http://localhost:${port}`,
-            mediaBase: env.VITE_SHOWCASE_MEDIA_BASE_URL,
+            mediaBase: 'http://localhost:' + port + '/showcase-images',
           }));
           return;
         }
@@ -49,38 +49,17 @@ function localMediaApi(env: Record<string, string>): Plugin {
           await handler(request, response);
           return;
         }
-        // Showcase photos through the dev server, for networks that cannot reach r2.dev.
-        if (pathname?.startsWith('/showcase-media/')) {
+        // Allow local reads of existing photos during the private-bucket cutover.
+        if (pathname?.startsWith('/showcase-media/') || pathname?.startsWith('/showcase-images/')) {
           const { serveShowcaseDevMedia } = await import('./api/_lib/showcase-dev-media.ts');
-          await serveShowcaseDevMedia(pathname.slice('/showcase-media/'.length), response);
+          await serveShowcaseDevMedia(
+            pathname.split('/').slice(2).join('/'), response, process.env,
+            request.headers.authorization, env.R2_BUCKET,
+          );
           return;
         }
         next();
       });
-    },
-  };
-}
-
-/**
- * Students Showcase (development only): its photos come from the R2 public origin, which the
- * page's Content-Security-Policy does not list. With the flag on and a valid https base URL,
- * this adds that one origin to img-src; otherwise the page is left exactly as it is.
- * (vercel.json sends its own CSP header; it is updated only when the showcase is released.)
- */
-function showcaseMediaCsp(env: Record<string, string>): Plugin {
-  return {
-    name: 'ccis-showcase-media-csp',
-    transformIndexHtml(html) {
-      if (env.VITE_ENABLE_SHOWCASE !== 'true' || !env.VITE_SHOWCASE_MEDIA_BASE_URL) return html;
-      let origin: string;
-      try {
-        const url = new URL(env.VITE_SHOWCASE_MEDIA_BASE_URL);
-        if (url.protocol !== 'https:') return html;
-        origin = url.origin;
-      } catch {
-        return html;
-      }
-      return html.replace(/img-src ([^;]*);/, (_match, sources: string) => `img-src ${sources} ${origin};`);
     },
   };
 }
@@ -111,7 +90,7 @@ export default defineConfig(({ mode, command }) => {
   // browser (no VITE_ prefix) and are not set for builds. `npm run dev` uses .env.local (the
   // production project and bucket, like the live site); `npm run dev:showcase` the dev project.
   if (command === 'serve') {
-    for (const name of ['SHOWCASE_ENABLED', 'R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_BUCKET']) {
+    for (const name of ['SHOWCASE_ENABLED', 'R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_PRIVATE_BUCKET']) {
       if (env[name] !== undefined) process.env[name] ??= env[name];
     }
   }
@@ -121,7 +100,7 @@ export default defineConfig(({ mode, command }) => {
     define: {
       'import.meta.env.VITE_APP_RELEASE': JSON.stringify(release),
     },
-    plugins: [localMediaApi(env), showcaseMediaCsp(env), react(), tailwindcss()],
+    plugins: [localMediaApi(env), react(), tailwindcss()],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

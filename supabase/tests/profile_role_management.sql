@@ -94,4 +94,39 @@ BEGIN
 END;
 $$;
 
+
+RESET ROLE;
+-- Removing or suspending a profile must immediately remove staff capabilities.
+DO $audit_roles$
+DECLARE
+  actor uuid := '30000000-0000-0000-0000-000000000003';
+  eligibility text;
+BEGIN
+  FOREACH eligibility IN ARRAY ARRAY['active','permanent','timed','expired','pending','missing'] LOOP
+    IF eligibility = 'missing' THEN DELETE FROM public.profiles WHERE id = actor;
+    ELSE
+      UPDATE public.profiles SET status = CASE WHEN eligibility = 'pending' THEN 'pending' ELSE 'approved' END,
+        banned = eligibility IN ('permanent','timed','expired'),
+        banned_until = CASE eligibility WHEN 'timed' THEN now() + interval '1 hour'
+          WHEN 'expired' THEN now() - interval '1 hour' END WHERE id = actor;
+    END IF;
+    SET LOCAL ROLE authenticated;
+    PERFORM set_config('request.jwt.claims', json_build_object('role','authenticated','sub',actor)::text, true);
+    IF eligibility IN ('active','expired') THEN
+      PERFORM public.list_pending_verifications();
+    ELSE
+      BEGIN
+        PERFORM public.list_pending_verifications();
+        RAISE EXCEPTION 'Unexpected read for %', eligibility;
+      EXCEPTION WHEN raise_exception THEN IF SQLERRM <> 'FORBIDDEN' THEN RAISE; END IF; END;
+      BEGIN
+        PERFORM public.admin_set_profile_completion(actor, false);
+        RAISE EXCEPTION 'Unexpected write for %', eligibility;
+      EXCEPTION WHEN raise_exception THEN IF SQLERRM <> 'FORBIDDEN' THEN RAISE; END IF; END;
+    END IF;
+    RESET ROLE;
+  END LOOP;
+END;
+$audit_roles$;
+
 ROLLBACK;

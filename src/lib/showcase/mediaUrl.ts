@@ -1,9 +1,4 @@
-/**
- * Students Showcase photos are served from Cloudflare R2's public link, never from Supabase, so
- * they cost no Supabase egress. VITE_SHOWCASE_MEDIA_BASE_URL is that public origin: the bucket's
- * r2.dev link in development, a custom domain in production. It is public by design.
- */
-
+/** Validate showcase image keys before building image and link-preview URLs. */
 const SHOWCASE_KEY = /^posts\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/(main|thumb)\.webp$/;
 
 export function showcaseMediaBase(raw: string | undefined): string | null {

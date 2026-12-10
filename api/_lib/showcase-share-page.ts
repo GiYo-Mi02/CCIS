@@ -21,7 +21,7 @@ export interface SharePagePost {
 export interface SharePageOptions {
   /** The site's own origin, e.g. https://ccis.example; never taken from the request's Host. */
   origin: string;
-  /** The public photo address (VITE_SHOWCASE_MEDIA_BASE_URL). */
+  /** The moderated image endpoint on the site origin. */
   mediaBase: string | undefined;
 }
 

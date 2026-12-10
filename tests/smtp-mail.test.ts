@@ -112,6 +112,10 @@ test('the edge function no longer depends on a third-party mail API', async () =
   const { readFileSync } = await import('node:fs');
   const source = readFileSync('supabase/functions/process-email-queue/index.ts', 'utf8');
   assert.ok(!/resend/i.test(source));
-  assert.ok(source.includes('sendQueuedMail') && source.includes('npm:nodemailer@9.0.5'));
+  assert.ok(source.includes('sendQueuedMail') && source.includes('npm:nodemailer@10.6.5'));
   assert.ok(!/console\.(log|warn|error)\([^)]*recipient/i.test(source), 'recipient addresses must not be logged');
+  const ticket = readFileSync('supabase/functions/send-ticket-email/index.ts', 'utf8');
+  for (const line of ticket.split('\n').filter(line => line.includes('console.'))) {
+    assert.doesNotMatch(line, /registrationId|registration\.id|logicalKey|access_token|profile\.email/);
+  }
 });

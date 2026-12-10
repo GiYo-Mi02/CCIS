@@ -2,21 +2,18 @@ import { Buffer } from 'node:buffer';
 import type { ServerResponse } from 'node:http';
 import { readR2Object, SHOWCASE_OBJECT_KEY } from './r2.js';
 import { SHOWCASE_CACHE_CONTROL } from './showcase-upload.js';
+import { MediaRequestError } from './media-policy.js';
 
-/**
- * Serves showcase photos through the site itself, at /showcase-media/<key>, for networks that
- * cannot reach the bucket's r2.dev link and because the site has no domain on Cloudflare.
- * Used by the dev server (vite.config.ts) and in production by api/showcase/photo.ts, with
- *   VITE_SHOWCASE_MEDIA_BASE_URL=<site origin>/showcase-media
- * It reads with the server-side R2 credentials, only keys of the showcase shape, and answers 404
- * unless SHOWCASE_ENABLED=true. Keys are unique per upload, so a year-long cache is safe; the CDN
- * headers let Vercel's CDN keep each photo, so R2 is read about once per photo per deployment.
- */
+// RLS checks the viewer's access before any signed request to private R2.
 export async function serveShowcaseDevMedia(
   key: string,
   response: ServerResponse,
   env: NodeJS.ProcessEnv = process.env,
+  authorization?: string,
+  localReadBucket?: string,
 ): Promise<void> {
+  response.setHeader('Cache-Control', SHOWCASE_CACHE_CONTROL);
+  response.setHeader('Vercel-CDN-Cache-Control', 'no-store');
   const fail = (status: number) => {
     response.statusCode = status;
     response.end();
@@ -26,17 +23,27 @@ export async function serveShowcaseDevMedia(
     return;
   }
   try {
-    const object = await readR2Object(key, env);
+    const base = env.SUPABASE_URL ?? env.VITE_SUPABASE_URL;
+    const apiKey = env.SUPABASE_PUBLISHABLE_KEY ?? env.VITE_SUPABASE_PUBLISHABLE_KEY;
+    if (!base || !apiKey) return fail(503);
+    const query = new URL('/rest/v1/showcase_media', base);
+    const column = key.endsWith('/thumb.webp') ? 'thumb_key' : 'object_key';
+    query.search = new URLSearchParams({ select: 'id', [column]: 'eq.' + key, limit: '1' }).toString();
+    const headers: Record<string, string> = { apikey: apiKey };
+    if (authorization) headers.Authorization = authorization;
+    const visible = await fetch(query, { headers, cache: 'no-store', redirect: 'error' });
+    if (!visible.ok) return fail(visible.status === 401 || visible.status === 403 ? 404 : 502);
+    const rows: unknown = await visible.json();
+    if (!Array.isArray(rows) || !rows.length) return fail(404);
+
+    const object = await readR2Object(key, env, localReadBucket);
     if (!object.ok) {
       fail(object.status === 404 ? 404 : 502);
       return;
     }
     response.setHeader('Content-Type', 'image/webp');
-    response.setHeader('Cache-Control', SHOWCASE_CACHE_CONTROL);
-    response.setHeader('CDN-Cache-Control', 'max-age=31536000');
-    response.setHeader('Vercel-CDN-Cache-Control', 'max-age=31536000');
     response.end(Buffer.from(await object.arrayBuffer()));
-  } catch {
-    fail(502);
+  } catch (error) {
+    fail(error instanceof MediaRequestError ? error.status : 502);
   }
 }

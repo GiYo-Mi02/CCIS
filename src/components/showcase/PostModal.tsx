@@ -1,3 +1,4 @@
+import ShowcaseImage from './ShowcaseImage';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -130,7 +131,7 @@ export default function PostModal({ postId, initialPhoto = 0, onClose, onAuthor,
               <div className="flex w-full shrink-0 flex-col gap-3 bg-forest-deep p-3 sm:p-4 md:w-[58%] md:shrink">
                 <div className="relative flex min-h-56 flex-1 items-center justify-center overflow-hidden rounded-2xl bg-black/30 md:min-h-[26rem]">
                   {fullUrl && current ? (
-                    <img
+                    <ShowcaseImage privatePreview={post.status !== 'approved'}
                       key={current.id}
                       src={fullUrl}
                       alt={current.alt_text?.trim() || `Photo ${photoIndex + 1} of ${post.title}`}
@@ -169,7 +170,7 @@ export default function PostModal({ postId, initialPhoto = 0, onClose, onAuthor,
                           aria-current={index === photoIndex}
                           className={`h-14 w-14 shrink-0 overflow-hidden rounded-xl border-2 transition-opacity ${index === photoIndex ? 'border-sun' : 'border-transparent opacity-70 hover:opacity-100'}`}
                         >
-                          {thumb && <img src={thumb} alt="" width={56} height={56} loading="lazy" decoding="async" className="h-full w-full object-cover" />}
+                          {thumb && <ShowcaseImage privatePreview={post.status !== 'approved'} src={thumb} alt="" width={56} height={56} loading="lazy" decoding="async" className="h-full w-full object-cover" />}
                         </button>
                       );
                     })}

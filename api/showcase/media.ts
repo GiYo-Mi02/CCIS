@@ -60,6 +60,11 @@ function translateRpcError(message: string | undefined): MediaRequestError {
 
 function createRegistry(client: SupabaseClient): ShowcaseMediaRegistry {
   return {
+    async reserve() {
+      const { data, error } = await client.rpc('reserve_showcase_upload');
+      if (error || typeof data !== 'string') throw translateRpcError(error?.message);
+      return data;
+    },
     async register(photo) {
       const { data, error } = await client.rpc('register_showcase_media', {
         p_object_key: photo.objectKey,

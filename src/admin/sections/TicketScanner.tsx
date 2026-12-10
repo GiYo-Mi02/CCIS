@@ -1,4 +1,5 @@
-import React, { useEffect, useState, useRef, useCallback } from 'react';
+import { parseAttendancePass } from '../../lib/attendancePass';
+import React, { useEffect, useLayoutEffect, useState, useRef, useCallback } from 'react';
 import { Camera, AlertTriangle, CheckCircle, XCircle, RefreshCw, Send, ShieldAlert, History, Volume2, VolumeX, Calendar, SwitchCamera, FileImage } from 'lucide-react';
 import { Html5Qrcode, CameraDevice } from 'html5-qrcode';
 import { supabase } from '../../lib/supabase';
@@ -40,7 +41,6 @@ interface AttendanceProfile {
   section: string | null;
   status: string;
   banned: boolean;
-  attendance_qr_code: string | null;
 }
 
 interface EventRegistrationScan {
@@ -74,6 +74,7 @@ export default function TicketScanner() {
   // Events list for targeting specific event attendance
   const [events, setEvents] = useState<EventOption[]>([]);
   const [selectedEventId, setSelectedEventId] = useState<string>('');
+  const validateCameraTicket = useRef<(value: string) => Promise<void>>(null);
 
   const html5QrCodeRef = useRef<Html5Qrcode | null>(null);
   const processingRef = useRef(false);
@@ -203,7 +204,7 @@ export default function TicketScanner() {
           processingRef.current = true;
           lastScannedRef.current = decodedText;
 
-          await handleValidateTicket(decodedText);
+          await validateCameraTicket.current?.(decodedText);
 
           cooldownRef.current = true;
           setTimeout(() => {
@@ -371,31 +372,16 @@ export default function TicketScanner() {
     setResult({ status: 'processing', message: 'Validating ticket credentials against database...' });
 
     try {
-      // 1. Check if Audience Attendance QR Pass (JSON, prefix, token, or student ID)
-      let audienceData: any = null;
-      if (trimmedId.startsWith('{') && trimmedId.endsWith('}')) {
-        try {
-          const parsed = JSON.parse(trimmedId);
-          if (parsed.type === 'CCIS_AUDIENCE_PASS') {
-            audienceData = parsed;
-          }
-        } catch {
-          // not JSON, fallback
-        }
-      } else if (trimmedId.startsWith('CCIS-AUDIENCE:')) {
-        const parts = trimmedId.split(':');
-        audienceData = {
-          student_id: parts[1],
-          profile_id: parts[2]
-        };
-      } else if (trimmedId.startsWith('CCIS-PASS-') || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(trimmedId)) {
-        audienceData = { token: trimmedId };
+      const pass = parseAttendancePass(trimmedId);
+      if (!pass) {
+        playSound('error');
+        setResult({ status: 'error', message: 'Present a valid participant ticket or current attendance QR.' });
+        scheduleAutoDismiss(AUTO_DISMISS_ERROR_MS);
+        return;
       }
-
-      if (audienceData) {
-        const identifier = audienceData.profile_id || audienceData.student_id || audienceData.token;
+      if (pass.kind === 'audience') {
         const { data: profileData, error: profErr } = await supabase.rpc('lookup_attendance_profile', {
-          p_identifier: identifier,
+          p_identifier: pass.token,
         }).maybeSingle();
         const stProfile = profileData as AttendanceProfile | null;
         if (profErr || !stProfile) {
@@ -417,10 +403,10 @@ export default function TicketScanner() {
             status: 'warning',
             message: `Student Pass Inactive: Profile status is '${stProfile.status || 'pending'}'. Must be approved by admin.`,
             student: {
-              name: stProfile.full_name || audienceData.name || 'Student',
-              studentNumber: stProfile.student_number || audienceData.student_id || '—',
-              section: stProfile.section || audienceData.section || '—',
-              program: stProfile.program || audienceData.program || 'CCIS',
+              name: stProfile.full_name || 'Student',
+              studentNumber: stProfile.student_number || '—',
+              section: stProfile.section || '—',
+              program: stProfile.program || 'CCIS',
               eventTitle: 'Audience Pass Verification (Pending)'
             }
           };
@@ -449,22 +435,9 @@ export default function TicketScanner() {
         let attendanceResult: { is_event_registrant?: boolean } | null = null;
 
         if (selectedEventId) {
-          const attendanceToken = stProfile.attendance_qr_code;
-          if (!attendanceToken) {
-            playSound('error');
-            const errorResult: ScanResult = {
-              status: 'error',
-              message: 'This profile does not have a valid audience attendance token.'
-            };
-            setResult(errorResult);
-            addToLog(trimmedId, errorResult);
-            scheduleAutoDismiss(AUTO_DISMISS_ERROR_MS);
-            return;
-          }
-
           const { data: attendanceData, error: attendanceErr } = await supabase.rpc('check_in_audience', {
             p_event_id: selectedEventId,
-            p_attendance_token: attendanceToken,
+            p_attendance_token: pass.token,
           }).single();
           const attendance = attendanceData as {
             was_already_attended: boolean;
@@ -478,7 +451,7 @@ export default function TicketScanner() {
             playSound('error');
             const errorResult: ScanResult = {
               status: 'error',
-              message: attendanceErr?.message?.includes('query returned no rows')
+              message: attendanceErr?.message?.includes('REGISTRATION_CANCELLED') ? 'This registration was cancelled.' : attendanceErr?.message?.includes('query returned no rows')
                 ? 'Invalid universal QR: this pass is not assigned to an active approved student.'
                 : 'Unable to record audience attendance. Please try again.'
             };
@@ -494,10 +467,10 @@ export default function TicketScanner() {
               status: 'warning',
               message: 'Already Checked In! Audience pass already scanned for this event.',
               student: {
-                name: stProfile.full_name || audienceData.name || 'Student',
-                studentNumber: stProfile.student_number || audienceData.student_id || '—',
-                section: stProfile.section || audienceData.section || '—',
-                program: stProfile.program || audienceData.program || 'CCIS',
+                name: stProfile.full_name || 'Student',
+                studentNumber: stProfile.student_number || '—',
+                section: stProfile.section || '—',
+                program: stProfile.program || 'CCIS',
                 eventTitle,
                 attendedAt: attendance.attended_at ? new Date(attendance.attended_at).toLocaleTimeString() : 'Previously',
                 registrationStatus: attendance.is_event_registrant ? 'Registrant' : 'Walk-in / Non-registrant'
@@ -511,15 +484,15 @@ export default function TicketScanner() {
         }
 
         playSound('success');
-        setScanCount(prev => prev + 1);
+        if (selectedEventId) setScanCount(prev => prev + 1);
         const successResult: ScanResult = {
           status: 'success',
-          message: 'Audience Attendance Verified! Check-in logged in database.',
+          message: selectedEventId ? 'Attendance recorded.' : 'Pass verified. Select an event to record attendance.',
           student: {
-            name: stProfile.full_name || audienceData.name || 'Student',
-            studentNumber: stProfile.student_number || audienceData.student_id || '—',
-            section: stProfile.section || audienceData.section || '—',
-            program: stProfile.program || audienceData.program || 'CCIS',
+            name: stProfile.full_name || 'Student',
+            studentNumber: stProfile.student_number || '—',
+            section: stProfile.section || '—',
+            program: stProfile.program || 'CCIS',
             eventTitle,
             registrationStatus: selectedEventId
               ? (attendanceResult?.is_event_registrant
@@ -530,14 +503,14 @@ export default function TicketScanner() {
         };
         setResult(successResult);
         addToLog(trimmedId, successResult);
-        showToast(`Audience attendance confirmed for ${stProfile.full_name || 'Student'}`, 'success');
+        if (selectedEventId) showToast(`Audience attendance confirmed for ${stProfile.full_name || 'Student'}`, 'success');
         scheduleAutoDismiss(AUTO_DISMISS_SUCCESS_MS);
         return;
       }
 
       // 2. Otherwise check in a specific Event Registration atomically.
       const { data: registrationData, error } = await supabase
-        .rpc('check_in_event_registration', { p_registration_id: trimmedId })
+        .rpc('check_in_event_registration', { p_registration_id: pass.id })
         .maybeSingle();
       const reg = registrationData as EventRegistrationScan | null;
 
@@ -546,7 +519,7 @@ export default function TicketScanner() {
         playSound('error');
         const errorResult: ScanResult = {
           status: 'error',
-          message: 'Unable to verify ticket credentials. Please try scanning again.'
+          message: error.message.includes('REGISTRATION_CANCELLED') ? 'This registration was cancelled.' : 'Unable to verify ticket credentials. Please check the ticket.'
         };
         setResult(errorResult);
         addToLog(trimmedId, errorResult);
@@ -614,6 +587,12 @@ export default function TicketScanner() {
       scheduleAutoDismiss(AUTO_DISMISS_ERROR_MS);
     }
   };
+
+  // Camera callbacks outlive a render. Capture the event selected when a scan starts.
+  useLayoutEffect(() => {
+    validateCameraTicket.current = handleValidateTicket;
+    return () => { validateCameraTicket.current = null; };
+  });
 
   const addToLog = (ticketId: string, scanResult: ScanResult) => {
     setScanLog(prev => [{
@@ -801,8 +780,8 @@ export default function TicketScanner() {
             <form onSubmit={handleManualSubmit} className="flex items-center gap-2">
               <input
                 type="text"
-                aria-label="Manual ticket or student ID"
-                placeholder="Or paste QR payload / Student ID / Ticket UUID..."
+                aria-label="Manual ticket or attendance pass"
+                placeholder="Paste a ticket or an attendance QR value"
                 value={manualId}
                 onChange={(e) => setManualId(e.target.value)}
                 className="flex-1 bg-gray-50 border border-gray-200 focus:border-[#F5B400] rounded-xl px-4 py-2.5 text-xs outline-none text-admin-text font-semibold"

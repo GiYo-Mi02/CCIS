@@ -45,6 +45,7 @@ function registry(overrides: Partial<ShowcaseMediaRegistry> = {}): ShowcaseMedia
   const registered: unknown[] = [];
   return {
     registered,
+    async reserve() { return FOLDER; },
     async register(photo) {
       registered.push(photo);
       return MEDIA_ID;
@@ -69,7 +70,7 @@ async function photo(width: number, height: number): Promise<Buffer> {
 test('a showcase photo is stored as a full and a small WebP with a one-year cache, then registered', async () => {
   const store = new FakeStore();
   const reg = registry();
-  const result = await storeShowcasePhoto(await photo(1350, 1080), store, reg, () => FOLDER);
+  const result = await storeShowcasePhoto(await photo(1350, 1080), store, reg);
 
   assert.equal(result.id, MEDIA_ID);
   assert.equal(result.objectKey, `posts/${FOLDER}/main.webp`);
@@ -100,7 +101,7 @@ test('a showcase photo is stored as a full and a small WebP with a one-year cach
 
 test('the stored square and landscape photos keep the selected frame', async () => {
   for (const [width, height] of [[1080, 1080], [1600, 900]]) {
-    const stored = await storeShowcasePhoto(await photo(height, width), new FakeStore(), registry(), () => FOLDER);
+    const stored = await storeShowcasePhoto(await photo(height, width), new FakeStore(), registry());
     assert.deepEqual([stored.width, stored.height], [width, height]);
   }
 });
@@ -108,7 +109,7 @@ test('the stored square and landscape photos keep the selected frame', async () 
 test('an upload outside the prepared frame sizes is rejected before storage', async () => {
   const store = new FakeStore();
   const reg = registry();
-  await assert.rejects(storeShowcasePhoto(await photo(320, 200), store, reg, () => FOLDER), { code: 'INVALID_SHOWCASE_FRAME' });
+  await assert.rejects(storeShowcasePhoto(await photo(320, 200), store, reg), { code: 'INVALID_SHOWCASE_FRAME' });
   assert.equal(store.objects.size, 0);
   assert.equal(reg.registered.length, 0);
 });
@@ -120,15 +121,23 @@ test('stored files are removed again when registering the photo fails', async ()
       throw new MediaRequestError('You have reached today\'s photo upload limit.', 429, 'RATE_LIMITED');
     },
   });
-  await assert.rejects(storeShowcasePhoto(await photo(1350, 1080), store, failing, () => FOLDER), { code: 'RATE_LIMITED' });
+  await assert.rejects(storeShowcasePhoto(await photo(1350, 1080), store, failing), { code: 'RATE_LIMITED' });
   assert.equal(store.objects.size, 0);
   assert.deepEqual(store.deleted.sort(), [`posts/${FOLDER}/main.webp`, `posts/${FOLDER}/thumb.webp`]);
+});
+
+test('exhausted quota rejects before decoding even invalid bytes or writing storage', async () => {
+  const store = new FakeStore();
+  const limited = registry({ async reserve() { throw new MediaRequestError('Quota exhausted', 429, 'RATE_LIMITED'); } });
+  await assert.rejects(storeShowcasePhoto(Buffer.from('invalid image'), store, limited), { code: 'RATE_LIMITED' });
+  assert.equal(store.objects.size, 0);
+  assert.equal(limited.registered.length, 0);
 });
 
 test('the full version is removed again when the small version cannot be stored', async () => {
   const store = new FakeStore();
   store.failPutOn = `posts/${FOLDER}/thumb.webp`;
-  await assert.rejects(storeShowcasePhoto(await photo(1350, 1080), store, registry(), () => FOLDER), { code: 'STORAGE_UPLOAD_FAILED' });
+  await assert.rejects(storeShowcasePhoto(await photo(1350, 1080), store, registry()), { code: 'STORAGE_UPLOAD_FAILED' });
   assert.equal(store.objects.size, 0);
   assert.deepEqual(store.deleted, [`posts/${FOLDER}/main.webp`]);
 });
@@ -185,7 +194,7 @@ test('the R2 store signs PUT and DELETE requests and refuses keys outside the sh
     R2_ACCOUNT_ID: '0123456789abcdef0123456789abcdef',
     R2_ACCESS_KEY_ID: 'test-access-key',
     R2_SECRET_ACCESS_KEY: 'test-secret-key',
-    R2_BUCKET: 'ccis-showcase-dev',
+    R2_PRIVATE_BUCKET: 'ccis-showcase-dev',
   };
   const calls: Array<{ url: string; method: string; headers: Headers }> = [];
   const originalFetch = globalThis.fetch;
@@ -259,28 +268,40 @@ test('the clean-up endpoint refuses callers without the cron secret', async () =
 
 test('the local photo route serves only showcase keys, and only while the showcase is on', async () => {
   const env = {
+    SUPABASE_URL: 'https://database.example', SUPABASE_PUBLISHABLE_KEY: 'test-public',
     SHOWCASE_ENABLED: 'true',
     R2_ACCOUNT_ID: 'a'.repeat(32),
     R2_ACCESS_KEY_ID: 'test-id',
     R2_SECRET_ACCESS_KEY: 'test-secret',
-    R2_BUCKET: 'showcase-test',
+    R2_PRIVATE_BUCKET: 'showcase-test',
   };
   const key = 'posts/0b7c1d2e-3f40-4a5b-8c6d-7e8f90a1b2c3/thumb.webp';
-  const ask = async (path: string, settings: NodeJS.ProcessEnv = env) => {
+  const ask = async (
+    path: string,
+    settings: NodeJS.ProcessEnv = env,
+    authorization?: string,
+    localReadBucket?: string,
+  ) => {
     const headers: Record<string, string> = {};
     const response = {
       statusCode: 200,
       setHeader(name: string, value: string) { headers[name] = value; },
       end() {},
     };
-    await serveShowcaseDevMedia(path, response as unknown as ServerResponse, settings);
+    await serveShowcaseDevMedia(path, response as unknown as ServerResponse, settings, authorization, localReadBucket);
     return { status: response.statusCode, headers };
   };
 
   const requested: string[] = [];
   const realFetch = globalThis.fetch;
-  globalThis.fetch = (async (input: Request) => {
-    requested.push(input.url);
+  let published = true;
+  globalThis.fetch = (async (input: Request | URL, init?: RequestInit) => {
+    if (input instanceof URL && input.pathname === '/rest/v1/showcase_media') {
+      const allowed = published || new Headers(init?.headers).get('authorization') === 'Bearer fixture-owner';
+      return Response.json(allowed ? [{ id: MEDIA_ID }] : []);
+    }
+    assert.notEqual((input as Request).headers.get('authorization'), 'Bearer fixture-owner');
+    requested.push((input as Request).url);
     return new Response('photo', { status: 200 });
   }) as typeof fetch;
   try {
@@ -292,8 +313,27 @@ test('the local photo route serves only showcase keys, and only while the showca
     assert.equal((await ask(key, { ...env, SHOWCASE_ENABLED: 'false' })).status, 404);
     assert.equal(requested.length, 1, 'refused requests never reach storage');
     assert.ok(requested[0].endsWith(`/showcase-test/${key}`));
-    assert.equal(found.headers['Cache-Control'], 'public, max-age=31536000, immutable');
-    assert.equal(found.headers['Vercel-CDN-Cache-Control'], 'max-age=31536000');
+    published = false;
+    assert.equal((await ask(key)).status, 404);
+    assert.equal(requested.length, 1);
+    assert.equal((await ask(key, env, 'Bearer fixture-other')).status, 404);
+    assert.equal((await ask(key, env, 'Bearer fixture-owner')).status, 200);
+    assert.equal(found.headers['Cache-Control'], 'private, no-store');
+    assert.equal(found.headers['Vercel-CDN-Cache-Control'], 'no-store');
+
+    const oldSettings = { ...env, R2_PRIVATE_BUCKET: undefined, R2_BUCKET: 'showcase-legacy' };
+    const readsBefore = requested.length;
+    assert.equal((await ask(key, oldSettings, undefined, oldSettings.R2_BUCKET)).status, 404);
+    assert.equal(requested.length, readsBefore, 'unpublished photos require authorization even on the legacy bucket');
+
+    published = true;
+    assert.equal((await ask(key, oldSettings)).status, 503);
+    assert.equal((await ask(key, oldSettings, undefined, oldSettings.R2_BUCKET)).status, 200);
+    assert.ok(requested.at(-1)?.endsWith(`/showcase-legacy/${key}`));
+
+    assert.equal((await ask(key, env, undefined, oldSettings.R2_BUCKET)).status, 200);
+    assert.ok(requested.at(-1)?.endsWith(`/showcase-test/${key}`));
+    assert.throws(() => createR2Store(oldSettings), { code: 'SERVICE_UNAVAILABLE' });
   } finally {
     globalThis.fetch = realFetch;
   }
@@ -304,20 +344,24 @@ test('the production photo route reads the key from the rewrite and refuses othe
   const saved = { ...process.env };
   const requested: string[] = [];
   const realFetch = globalThis.fetch;
-  globalThis.fetch = (async (input: Request) => {
-    requested.push(input.url);
+  globalThis.fetch = (async (input: Request | URL) => {
+    if (input instanceof URL && input.pathname === '/rest/v1/showcase_media') {
+      return Response.json([{ id: MEDIA_ID }]);
+    }
+    requested.push((input as Request).url);
     return new Response('photo', { status: 200 });
   }) as typeof fetch;
   const call = async (method: string, url: string) => {
     const headers: Record<string, string> = {};
     const response = { statusCode: 200, setHeader(name: string, value: string) { headers[name] = value; }, end() {} };
-    await photoHandler({ method, url } as IncomingMessage, response as unknown as ServerResponse);
+    await photoHandler({ method, url, headers: {} } as IncomingMessage, response as unknown as ServerResponse);
     return { status: response.statusCode, headers };
   };
   try {
     Object.assign(process.env, {
+      SUPABASE_URL: 'https://database.example', SUPABASE_PUBLISHABLE_KEY: 'test-public',
       SHOWCASE_ENABLED: 'true', R2_ACCOUNT_ID: 'a'.repeat(32), R2_ACCESS_KEY_ID: 'test-id',
-      R2_SECRET_ACCESS_KEY: 'test-secret', R2_BUCKET: 'showcase-test',
+      R2_SECRET_ACCESS_KEY: 'test-secret', R2_PRIVATE_BUCKET: 'showcase-test',
     });
     const ok = await call('GET', `/api/showcase/photo?key=${encodeURIComponent(key)}`);
     assert.equal(ok.status, 200);
