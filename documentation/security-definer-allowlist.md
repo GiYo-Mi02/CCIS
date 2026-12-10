@@ -20,6 +20,10 @@ This allowlist documents every `public` SECURITY DEFINER function intentionally 
 
 - `ensure_conversation()` — creates or returns the caller's support conversation.
 - `mark_conversation_messages_read_by_student(uuid)` — marks only messages in the caller's conversation as read by the student.
+- `list_concern_conversations(text, boolean, integer, integer)` — returns student names and a 160-character preview per conversation to DevCom, officers and Welfare. RLS keeps other people's profiles private, so an invoker function cannot name the student.
+- `list_account_concerns(boolean, integer, integer)` — returns account-help notes with the sender's name to the same three roles.
+- `start_concern_conversation(uuid)` — creates or returns a student's conversation for the same three roles; RLS lets only the student insert one.
+- `get_admin_dashboard()` — returns the role-filtered summary shown on the admin dashboard.
 - `mark_messages_read_by_admin(uuid[])` — allows the authorized message team to mark the supplied message IDs as read.
 - `get_dashboard_unread_counts()` — returns role-filtered aggregate counts without exposing message bodies or profiles.
 
@@ -32,9 +36,11 @@ This allowlist documents every `public` SECURITY DEFINER function intentionally 
 - `check_in_event_registration(uuid)` — atomically checks in an event registration after verifying the caller's scanner role.
 - `resolve_attendance_pass(text)` — returns only the identity fields required by the scanner; it never returns the reusable token.
 - `check_in_registration(uuid)` — validates a registration ticket and atomically records attendance.
-- `list_pending_verifications(text, integer, integer)` — returns the minimum pending-verification projection to DevCom and registration coordinators.
+- `list_pending_verifications(text, integer, integer)` — returns the minimum pending-verification projection to DevCom and Welfare (kept for the previous release).
+- `list_verifications(text, text, text, integer, text, text, integer, integer)` — returns one filtered, sorted page of student submissions to DevCom and Welfare.
 - `list_registration_admin_rows(text, uuid, integer, integer)` — returns a paginated registration projection and aggregate counts to authorized registration staff.
 - `admin_approve_user(uuid)` — approves a pending profile and queues its notification after a role and rate-limit check.
+- `admin_approve_users(uuid[])` — approves up to 50 waiting student submissions after a role and rate-limit check.
 - `admin_reject_user(uuid, text)` — rejects a pending profile and queues its escaped reason after a role and rate-limit check.
 
 ## Restricted DevCom operations

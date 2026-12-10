@@ -12,7 +12,7 @@ SELECT '00000000-0000-0000-0000-000000000000', ('a0110000-0000-4000-8000-0000000
 FROM generate_series(1, 6) AS n;
 
 UPDATE public.profiles SET role = CASE right(id::text, 1)
-    WHEN '1' THEN 'devcom_head' WHEN '2' THEN 'officer' WHEN '3' THEN 'comm_registration'
+    WHEN '1' THEN 'devcom_head' WHEN '2' THEN 'officer' WHEN '3' THEN 'comm_welfare'
     WHEN '4' THEN 'comm_content' ELSE 'student' END,
   status = CASE WHEN right(id::text, 1) = '6' THEN 'pending' ELSE 'approved' END,
   profile_complete = true
@@ -66,7 +66,7 @@ SELECT pg_temp.actor('a0110000-0000-4000-8000-000000000001');
 DO $$
 DECLARE v jsonb := public.get_admin_activity_summary(true, true);
 BEGIN
-  IF v IS DISTINCT FROM '{"messages":1,"showcase":1,"verification":1,"active":2}'::jsonb THEN
+  IF v IS DISTINCT FROM '{"messages":1,"account_help":0,"showcase":1,"verification":1,"active":2}'::jsonb THEN
     RAISE EXCEPTION 'Unexpected admin counters: %', v;
   END IF;
 END;
@@ -76,7 +76,7 @@ SELECT pg_temp.actor('a0110000-0000-4000-8000-000000000002');
 
 DO $$
 BEGIN
-  IF public.get_admin_activity_summary(false, false) IS DISTINCT FROM '{"messages":1,"showcase":null,"verification":null,"active":null}'::jsonb THEN
+  IF public.get_admin_activity_summary(false, false) IS DISTINCT FROM '{"messages":1,"account_help":0,"showcase":null,"verification":null,"active":null}'::jsonb THEN
     RAISE EXCEPTION 'Officer counters ignored queue access or Showcase flag';
   END IF;
   BEGIN
@@ -103,8 +103,8 @@ SELECT pg_temp.actor('a0110000-0000-4000-8000-000000000003');
 
 DO $$
 BEGIN
-  IF public.get_admin_activity_summary(true, true) IS DISTINCT FROM '{"messages":null,"showcase":null,"verification":1,"active":2}'::jsonb THEN
-    RAISE EXCEPTION 'Registration committee counters were incorrect';
+  IF public.get_admin_activity_summary(true, true) IS DISTINCT FROM '{"messages":0,"account_help":0,"showcase":null,"verification":1,"active":2}'::jsonb THEN
+    RAISE EXCEPTION 'Welfare committee counters were incorrect';
   END IF;
   BEGIN
     PERFORM public.list_admin_audit_entries();
@@ -143,7 +143,7 @@ BEGIN
   PERFORM public.admin_set_profile_ban(v_user, true);
   PERFORM public.admin_update_profile_role(v_user, 'officer', 'Synthetic role');
   PERFORM public.admin_set_profile_completion(v_user, false);
-  IF public.get_admin_activity_summary(true, true) IS DISTINCT FROM '{"messages":0,"showcase":0,"verification":0,"active":2}'::jsonb THEN
+  IF public.get_admin_activity_summary(true, true) IS DISTINCT FROM '{"messages":0,"account_help":0,"showcase":0,"verification":0,"active":2}'::jsonb THEN
     RAISE EXCEPTION 'Queue counters did not reflect the workflow decisions';
   END IF;
 END;
