@@ -27,6 +27,7 @@ export function ModalShell({ onClose, label, labelledBy, side = 'center', classN
     const opener = document.activeElement;
     const overflow = document.body.style.overflow;
     dialog.showModal();
+    dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus();
     document.body.style.overflow = 'hidden';
     return () => {
       dialog.close();
@@ -91,10 +92,11 @@ interface ConfirmDialogProps {
   onClose: () => void;
   danger?: boolean;
   busy?: boolean;
+  disabled?: boolean;
   children: ReactNode;
 }
 
-export function ConfirmDialog({ title, confirmLabel, onConfirm, onClose, danger, busy, children }: ConfirmDialogProps) {
+export function ConfirmDialog({ title, confirmLabel, onConfirm, onClose, danger, busy, disabled, children }: ConfirmDialogProps) {
   return (
     <Dialog
       title={title}
@@ -102,7 +104,7 @@ export function ConfirmDialog({ title, confirmLabel, onConfirm, onClose, danger,
       onClose={busy ? () => {} : onClose}
       footer={<>
         <Button onClick={onClose} disabled={busy}>Cancel</Button>
-        <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm} loading={busy}>{confirmLabel}</Button>
+        <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm} loading={busy} disabled={disabled}>{confirmLabel}</Button>
       </>}
     >
       <div className="text-sm leading-relaxed text-ink">{children}</div>

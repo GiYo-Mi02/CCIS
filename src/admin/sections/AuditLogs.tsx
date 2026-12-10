@@ -1,225 +1,212 @@
-import { useEffect, useId, useState, type FormEvent } from 'react';
-import { ShieldAlert, ShieldCheck } from 'lucide-react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { ChevronDown, ScrollText, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { ROLE_LABELS, type UserRole } from '../../types/database';
+import { AUDIT_KINDS, auditSentence, type AuditSentence } from '../auditText';
+import Pagination from '../components/Pagination';
+import Button from '../ui/Button';
+import { EmptyNote, LoadError, SkeletonRows } from '../ui/Feedback';
+import { controlClass, Field } from '../ui/Field';
+import { actionError } from '../ui/format';
 
-const PAGE_SIZE = 25;
-const ACTIONS = {
-  'showcase.approved': 'Published Showcase project',
-  'showcase.rejected': 'Requested Showcase changes',
-  'showcase.hidden': 'Hid Showcase project',
-  'verification.approved': 'Approved verification',
-  'verification.rejected': 'Rejected verification',
-  'concern.replied': 'Replied to concern',
-  'concern.marked_read': 'Marked concern messages as read',
-  'account.role_changed': 'Changed account role or position',
-  'account.completion_changed': 'Changed profile completion',
-  'account.ban_changed': 'Changed account ban',
-  'account.deleted': 'Deleted account',
-} as const;
-const DETAIL_LABELS: Record<string, string> = {
-  from: 'Before', to: 'After', position_changed: 'Position changed', message_id: 'Message ID', message_count: 'Messages read',
-  expires_at: 'Ban expires',
-};
-const timeFormat = new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Manila' });
-const fieldClass = 'block w-full min-h-10 rounded-lg border border-gray-300 bg-white px-3 text-sm text-admin-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#123524]';
-const buttonClass = 'min-h-10 rounded-lg border border-[#123524]/25 bg-white px-4 text-sm font-semibold text-[#123524] hover:bg-green-50 disabled:opacity-50';
+// The server's page size (list_admin_audit).
+const PAGE_SIZE = 20;
 
-interface AuditEntry {
+interface Entry extends AuditSentence {
   sequence: number;
   occurred_at: string;
   actor_id: string;
   actor_role: UserRole;
-  action: keyof typeof ACTIONS;
   target_id: string;
-  details: Record<string, string | number | boolean | null>;
   previous_hash: string;
   entry_hash: string;
 }
 
-interface Filters {
-  from: string;
-  until: string;
-  action: string;
-  actor: string;
-}
+interface Listing { rows: Entry[]; total: number; people: { id: string; name: string }[] }
+interface Query { kind: string; person: string; from: string; until: string; page: number }
+interface Integrity { valid: boolean; checked: number; broken_at: number | null }
 
-interface Integrity {
-  valid: boolean;
-  checked: number;
-  broken_at: number | null;
-  checked_at: string;
-}
-
-const EMPTY_FILTERS: Filters = { from: '', until: '', action: '', actor: '' };
+const START: Query = { kind: '', person: '', from: '', until: '', page: 1 };
+const manila = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-PH', { timeZone: 'Asia/Manila', ...options });
+const dayFormat = manila({ weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+const timeFormat = manila({ hour: 'numeric', minute: '2-digit' });
 
 function fromManilaDate(date: string, inclusiveEnd = false): string | null {
   if (!date) return null;
-  const start = Date.parse(date + 'T00:00:00+08:00');
-  return new Date(start + (inclusiveEnd ? 86_400_000 : 0)).toISOString();
+  return new Date(Date.parse(`${date}T00:00:00+08:00`) + (inclusiveEnd ? 86_400_000 : 0)).toISOString();
 }
 
-function detailsValue(value: AuditEntry['details'][string]) {
-  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
-  return value ?? 'None';
+function dayLabel(date: Date): string {
+  const day = dayFormat.format(date);
+  if (day === dayFormat.format(new Date())) return 'Today';
+  if (day === dayFormat.format(new Date(Date.now() - 86_400_000))) return 'Yesterday';
+  return day;
+}
+
+/** The page's entries under one heading per day. The server already sorts them newest first. */
+function byDay(rows: Entry[]): { day: string; entries: Entry[] }[] {
+  const days: { day: string; entries: Entry[] }[] = [];
+  for (const entry of rows) {
+    const day = dayLabel(new Date(entry.occurred_at));
+    const last = days.at(-1);
+    if (last?.day === day) last.entries.push(entry);
+    else days.push({ day, entries: [entry] });
+  }
+  return days;
 }
 
 export default function AuditLogs() {
-  const actionId = useId();
-  const [draft, setDraft] = useState<Filters>(EMPTY_FILTERS);
-  const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
-  const [pages, setPages] = useState<number[]>([]);
-  const cursor = pages.at(-1) ?? null;
-  const [rows, setRows] = useState<AuditEntry[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [listError, setListError] = useState(false);
-  const [filterError, setFilterError] = useState<string | null>(null);
-  const [checkSequence, setCheckSequence] = useState(0);
-  const [integrity, setIntegrity] = useState<Integrity | null>(null);
-  const [checking, setChecking] = useState(true);
-  const [checkError, setCheckError] = useState(false);
+  const [query, setQuery] = useState<Query>(START);
+  const [loaded, setLoaded] = useState<{ query: Query; listing: Listing } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const request = useRef(0);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    async function fetchPage() {
-      setLoading(true);
-      setListError(false);
-      try {
-        const { data, error } = await supabase.rpc('list_admin_audit_entries', {
-          p_before: cursor, p_from: fromManilaDate(filters.from), p_until: fromManilaDate(filters.until, true),
-          p_action: filters.action || null, p_actor: filters.actor || null,
-        }).abortSignal(controller.signal);
-        if (controller.signal.aborted) return;
-        if (error) throw error;
-        setRows((data ?? []) as AuditEntry[]);
-      } catch {
-        if (!controller.signal.aborted) setListError(true);
-      } finally {
-        if (!controller.signal.aborted) setLoading(false);
-      }
-    }
-    void fetchPage();
-    return () => controller.abort();
-  }, [cursor, filters]);
+  const listing = loaded?.listing;
+  const wrongDates = Boolean(query.from && query.until && query.from > query.until);
+  const filtered = Boolean(query.kind || query.person || query.from || query.until);
+  const change = (next: Partial<Query>) => setQuery(current => ({ ...current, page: 1, ...next }));
 
-  useEffect(() => {
-    const controller = new AbortController();
-    async function verify() {
-      setChecking(true);
-      setCheckError(false);
-      try {
-        const { data, error } = await supabase.rpc('verify_admin_audit_chain').abortSignal(controller.signal);
-        if (controller.signal.aborted) return;
-        if (error) throw error;
-        setIntegrity(data as Integrity);
-      } catch {
-        if (!controller.signal.aborted) setCheckError(true);
-      } finally {
-        if (!controller.signal.aborted) setChecking(false);
-      }
-    }
-    void verify();
-    return () => controller.abort();
-  }, [checkSequence]);
+  const load = useCallback(async () => {
+    if (wrongDates) return;
+    const id = ++request.current;
+    const { data, error: failure } = await supabase.rpc('list_admin_audit', {
+      p_page: query.page,
+      p_kinds: AUDIT_KINDS.find(kind => kind.id === query.kind)?.actions ?? null,
+      p_actor: query.person || null,
+      p_from: fromManilaDate(query.from),
+      p_until: fromManilaDate(query.until, true),
+    });
+    if (id !== request.current) return;
+    setError(failure ? actionError(failure, 'The log could not be loaded.') : null);
+    if (!failure) setLoaded({ query, listing: data as Listing });
+  }, [query, wrongDates]);
 
-  function filter(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const actor = draft.actor.trim();
-    if (actor && !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(actor)) {
-      setFilterError('Enter a valid actor ID.');
-      return;
-    }
-    if (draft.from && draft.until && draft.from > draft.until) {
-      setFilterError('The end date must be on or after the start date.');
-      return;
-    }
-    setFilterError(null);
-    setPages([]);
-    setFilters({ ...draft, actor });
-  }
+  useEffect(() => { void load(); }, [load]);
 
-  const status = checking ? 'Checking log integrity…' : checkError ? 'Integrity check unavailable'
-    : integrity?.valid ? `Chain verified · ${integrity.checked.toLocaleString()} entries` : 'Audit chain mismatch';
-  const StatusIcon = integrity?.valid && !checkError ? ShieldCheck : ShieldAlert;
+  const total = listing?.total ?? 0;
+  const first = ((loaded?.query.page ?? 1) - 1) * PAGE_SIZE + 1;
 
   return (
-    <section className="space-y-5" aria-labelledby="audit-heading">
-      <h1 id="audit-heading" className="text-2xl font-bold text-admin-text">Audit Logs</h1>
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#123524]/20 bg-white p-4">
-        <div role="status" className={`flex items-start gap-2 text-sm ${integrity?.valid !== false ? 'text-[#123524]' : 'text-rose-800'}`}>
-          <StatusIcon size={19} aria-hidden="true" />
-          <div>
-            <p className="font-bold">{status}</p>
-            {!checking && !checkError && integrity && (
-              <p className="mt-1 text-xs">
-                {integrity.broken_at ? `First mismatch at entry ${integrity.broken_at}. ` : ''}
-                Last checked {timeFormat.format(new Date(integrity.checked_at))} (PHT)
-              </p>
-            )}
-          </div>
-        </div>
-        <button type="button" onClick={() => setCheckSequence(value => value + 1)} disabled={checking} className={buttonClass}>Verify chain</button>
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-x-2 gap-y-3 lg:grid-cols-4">
+        <Field label="What">
+          {id => (
+            <select id={id} className={`${controlClass} cursor-pointer`} value={query.kind} onChange={event => change({ kind: event.target.value })}>
+              <option value="">Everything</option>
+              {AUDIT_KINDS.map(kind => <option key={kind.id} value={kind.id}>{kind.label}</option>)}
+            </select>
+          )}
+        </Field>
+        <Field label="Who">
+          {id => (
+            <select id={id} className={`${controlClass} cursor-pointer`} value={query.person} onChange={event => change({ person: event.target.value })}>
+              <option value="">Everyone</option>
+              {listing?.people.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
+            </select>
+          )}
+        </Field>
+        <Field label="From">
+          {id => <input id={id} type="date" className={controlClass} value={query.from} max={query.until || undefined} onChange={event => change({ from: event.target.value })} />}
+        </Field>
+        <Field label="To">
+          {id => <input id={id} type="date" className={controlClass} value={query.until} min={query.from || undefined} onChange={event => change({ until: event.target.value })} />}
+        </Field>
       </div>
 
-      <form onSubmit={filter} className="grid items-end gap-3 rounded-xl border border-[#123524]/20 bg-white p-4 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_1.5fr_1.5fr_auto]">
-        <label className="space-y-1 text-xs font-bold text-admin-text">Start date (PHT)
-          <input className={fieldClass} type="date" value={draft.from} onChange={e => setDraft({ ...draft, from: e.target.value })} />
-        </label>
-        <label className="space-y-1 text-xs font-bold text-admin-text">End date (PHT)
-          <input className={fieldClass} type="date" value={draft.until} onChange={e => setDraft({ ...draft, until: e.target.value })} />
-        </label>
-        <div className="space-y-1 text-xs font-bold text-admin-text">
-          <label htmlFor={actionId}>Action</label>
-          <select id={actionId} className={fieldClass} value={draft.action} onChange={e => setDraft({ ...draft, action: e.target.value })}>
-            <option value="">All actions</option>
-            {Object.entries(ACTIONS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        </div>
-        <label className="space-y-1 text-xs font-bold text-admin-text">Actor ID
-          <input className={fieldClass} value={draft.actor} maxLength={36} onChange={e => setDraft({ ...draft, actor: e.target.value })} />
-        </label>
-        <button type="submit" className={buttonClass}>Apply filters</button>
-        {filterError && <p role="alert" className="text-sm text-rose-800 sm:col-span-full">{filterError}</p>}
-      </form>
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 md:min-h-9">
+        <p role="status" className="text-sm text-ink-soft">
+          {wrongDates ? 'The end date must be on or after the start date.'
+            : !listing ? 'Loading the log'
+              : total === 0 ? 'No actions'
+                : `${first.toLocaleString()} to ${Math.min(total, first + PAGE_SIZE - 1).toLocaleString()} of ${total.toLocaleString()} ${total === 1 ? 'action' : 'actions'}`}
+        </p>
+        {filtered && <Button size="sm" variant="ghost" onClick={() => setQuery(START)}>Clear filters</Button>}
+      </div>
 
-      {loading && <p role="status" className="text-sm text-admin-text">Loading audit entries…</p>}
-      {!loading && listError && (
-        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-800">
-          Audit entries could not be loaded.
-          <button type="button" onClick={() => setFilters({ ...filters })} className={buttonClass}>Retry</button>
+      {error ? <LoadError onRetry={load}>{error}</LoadError> : (
+        <div className={`overflow-hidden rounded-xl border border-line bg-card transition-opacity ${loaded && loaded.query !== query ? 'opacity-60' : ''}`}>
+          {!listing ? <SkeletonRows rows={8} label="Loading the log" /> : listing.rows.length === 0 ? (
+            <EmptyNote icon={ScrollText} title={filtered ? 'Nothing matches' : 'Nothing recorded yet'}>{filtered ? 'Try other dates or clear the filters.' : 'What the team does in the admin shows up here.'}</EmptyNote>
+          ) : byDay(listing.rows).map(({ day, entries }) => (
+            <section key={day} aria-label={day} className="border-b border-line last:border-b-0">
+              <h2 className="border-b border-line bg-admin-bg px-4 py-2 text-sm font-bold text-ink">{day}</h2>
+              <ol className="divide-y divide-line">
+                {entries.map(entry => <EntryRow key={entry.sequence} entry={entry} />)}
+              </ol>
+            </section>
+          ))}
         </div>
       )}
-      {!loading && !listError && (rows.length === 0 ? (
-        <p className="rounded-xl border border-[#123524]/20 bg-white p-4 text-sm text-admin-text">No audit entries match these filters.</p>
-      ) : (
-        <ol className="divide-y divide-gray-200 overflow-hidden rounded-xl border border-[#123524]/20 bg-white">
-          {rows.slice(0, PAGE_SIZE).map(entry => (
-            <li key={entry.sequence} className="space-y-2 p-4 text-sm text-admin-text">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <p className="font-bold">{ACTIONS[entry.action] ?? entry.action}</p>
-                <time dateTime={entry.occurred_at} className="text-xs text-gray-600">{timeFormat.format(new Date(entry.occurred_at))} PHT</time>
-              </div>
-              <p className="break-all text-xs text-gray-700">Actor {entry.actor_id} · {ROLE_LABELS[entry.actor_role] ?? entry.actor_role}</p>
-              <p className="break-all text-xs text-gray-700">Target {entry.target_id}</p>
-              {Object.entries(entry.details).map(([name, value]) => (
-                <p key={name} className="break-all text-xs text-gray-700">{DETAIL_LABELS[name] ?? name} · {detailsValue(value)}</p>
-              ))}
-              <details className="text-xs text-[#123524]">
-                <summary className="w-fit cursor-pointer font-semibold">Entry #{entry.sequence} hashes</summary>
-                <p className="mt-1 break-all font-mono">Hash {entry.entry_hash}</p>
-                <p className="mt-1 break-all font-mono">Previous {entry.previous_hash}</p>
-              </details>
-            </li>
-          ))}
-        </ol>
-      ))}
-      {!listError && (rows.length > PAGE_SIZE || pages.length > 0) && (
-        <nav aria-label="Audit log pages" className="flex flex-wrap items-center justify-between gap-3">
-          <button type="button" disabled={loading || pages.length === 0} onClick={() => setPages(current => current.slice(0, -1))} className={buttonClass}>Newer</button>
-          <span className="text-sm text-admin-text">Page {pages.length + 1}</span>
-          <button type="button" disabled={loading || rows.length <= PAGE_SIZE} onClick={() => setPages(current => [...current, rows[PAGE_SIZE - 1].sequence])} className={buttonClass}>Older</button>
-        </nav>
-      )}
-    </section>
+
+      <Pagination currentPage={query.page} totalPages={Math.max(1, Math.ceil(total / PAGE_SIZE))} onPageChange={page => { change({ page }); window.scrollTo({ top: 0 }); }} />
+
+      <IntegrityCheck />
+    </div>
+  );
+}
+
+function EntryRow({ entry }: { entry: Entry }) {
+  const [open, setOpen] = useState(false);
+  const recordId = useId();
+  const sentence = auditSentence(entry);
+  const record: [string, string][] = [
+    ['Entry', `${entry.sequence}, ${entry.action}`],
+    ['By', `${entry.actor_id} (${ROLE_LABELS[entry.actor_role] ?? entry.actor_role})`],
+    ['On', entry.target_id],
+    ['Details', JSON.stringify(entry.details)],
+    ['Seal', entry.entry_hash],
+    ['Seal before it', entry.previous_hash],
+  ];
+  return (
+    <li className="grid grid-cols-[4.25rem_minmax(0,1fr)_auto] items-start gap-x-3 py-1 pr-2 pl-4 text-sm">
+      <time dateTime={entry.occurred_at} className="pt-3 text-ink-soft tabular-nums md:pt-2">{timeFormat.format(new Date(entry.occurred_at))}</time>
+      <p className="min-w-0 py-3 font-medium break-words text-ink md:py-2">{sentence}</p>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={recordId}
+        aria-label={`Technical record: ${sentence}`}
+        title="Technical record"
+        onClick={() => setOpen(value => !value)}
+        className="grid size-11 cursor-pointer place-items-center rounded-lg text-ink-soft hover:bg-forest/8 hover:text-ink focus-visible:outline-2 focus-visible:outline-forest md:size-9"
+      >
+        <ChevronDown size={16} aria-hidden="true" className={`transition-transform motion-reduce:transition-none ${open ? 'rotate-180' : ''}`} />
+      </button>
+      <dl id={recordId} hidden={!open} className="col-span-full space-y-1 pr-2 pb-3 break-all text-ink-soft sm:col-span-1 sm:col-start-2">
+        {record.map(([label, value]) => (
+          <div key={label}><dt className="inline font-semibold">{label}: </dt><dd className="inline">{value}</dd></div>
+        ))}
+      </dl>
+    </li>
+  );
+}
+
+/** Each entry is sealed with the one before it. Reading the whole chain is slow, so it runs when asked. */
+function IntegrityCheck() {
+  const [checking, setChecking] = useState(false);
+  const [result, setResult] = useState<Integrity | 'failed' | null>(null);
+
+  const check = async () => {
+    setChecking(true);
+    const { data, error } = await supabase.rpc('verify_admin_audit_chain');
+    setChecking(false);
+    setResult(error ? 'failed' : data as Integrity);
+  };
+
+  const bad = result === 'failed' || (result !== null && !result.valid);
+  const Icon = bad ? ShieldAlert : ShieldCheck;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-card px-4 py-3">
+      <div role="status" className="flex min-w-0 items-start gap-2.5 text-sm">
+        <Icon size={18} aria-hidden="true" className={`mt-0.5 shrink-0 ${bad ? 'text-admin-danger' : 'text-leaf'}`} />
+        <p className="text-ink">
+          {result === null ? 'This log cannot be edited. Check that nobody has tampered with it.'
+            : result === 'failed' ? 'The check could not run. Try again.'
+              : result.valid ? `All ${result.checked.toLocaleString()} entries are intact.`
+                : `The log was changed outside the portal${result.broken_at ? `, starting at entry ${result.broken_at}` : ''}. Tell the DevCom team.`}
+        </p>
+      </div>
+      <Button size="sm" loading={checking} onClick={() => void check()}>Check the log</Button>
+    </div>
   );
 }

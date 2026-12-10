@@ -45,10 +45,16 @@ test('registration screens use scoped RPCs instead of unrestricted profile reads
 });
 
 test('role settings use the server-side role management RPC', () => {
-  const settings = read('src', 'admin', 'sections', 'SettingsRoles.tsx');
+  const dialog = read('src', 'admin', 'components', 'RoleDialog.tsx');
+  const users = ['TeamRoles', 'AccountDrawer', 'TestAccountsDialog'].map(name => read('src', 'admin', 'components', `${name}.tsx`));
+  const pages = ['SettingsRoles', 'UserManager'].map(name => read('src', 'admin', 'sections', `${name}.tsx`));
 
-  assert.equal((settings.match(/rpc\('admin_update_profile_role'/g) || []).length, 3);
-  assert.doesNotMatch(settings, /from\('profiles'\)[\s\S]*?\.update\([\s\S]*?role:/);
+  // Giving (or changing) a role and taking it away, in the one dialog both pages open.
+  assert.equal((dialog.match(/rpc\('admin_update_profile_role'/g) || []).length, 2);
+  assert.match(users.join('\n'), /<RoleDialog/);
+  for (const source of [dialog, ...users, ...pages]) {
+    assert.doesNotMatch(source, /from\('profiles'\)[\s\S]{0,200}\.(?:update|insert|upsert|delete)\(/);
+  }
 });
 
 test('verification RPC runs only on the authorized verification screen', () => {

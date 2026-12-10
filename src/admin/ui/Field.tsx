@@ -9,9 +9,11 @@ interface SearchFieldProps {
   onChange: (value: string) => void;
   placeholder?: string;
   className?: string;
+  /** Puts the cursor here when the dialog around it opens. */
+  startHere?: boolean;
 }
 
-export function SearchField({ label, value, onChange, placeholder, className = '' }: SearchFieldProps) {
+export function SearchField({ label, value, onChange, placeholder, className = '', startHere }: SearchFieldProps) {
   const id = useId();
   return (
     <div className={`relative ${className}`}>
@@ -20,6 +22,7 @@ export function SearchField({ label, value, onChange, placeholder, className = '
       <input
         id={id}
         type="search"
+        data-autofocus={startHere || undefined}
         value={value}
         maxLength={100}
         onChange={event => onChange(event.target.value)}
@@ -52,6 +55,26 @@ export function SelectField({ label, value, onChange, children, className = '' }
       <select id={id} value={value} onChange={event => onChange(event.target.value)} className={`${controlClass} cursor-pointer`}>
         {children}
       </select>
+    </div>
+  );
+}
+
+interface FieldProps {
+  label: string;
+  hint?: ReactNode;
+  className?: string;
+  /** Receives the id that ties the control to its label. */
+  children: (id: string) => ReactNode;
+}
+
+/** A labelled form control. */
+export function Field({ label, hint, className = '', children }: FieldProps) {
+  const id = useId();
+  return (
+    <div className={className}>
+      <label htmlFor={id} className="block pb-1.5 text-sm font-semibold text-ink">{label}</label>
+      {children(id)}
+      {hint && <p className="pt-1.5 text-sm text-ink-soft">{hint}</p>}
     </div>
   );
 }

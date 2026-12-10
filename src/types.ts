@@ -36,7 +36,8 @@ export interface Committee {
   head: string;
   responsibilities: string[];
   icon?: string;
-  memberCount?: number;
+  teams?: { id: string; name: string; description: string }[];
+  members?: { id: string; name: string; role: string; teamId: string | null }[];
 }
 
 export interface CalendarEvent {

@@ -172,6 +172,10 @@ p, span:not(.font-marcellus):not(.font-display), label, input, button, select, t
   html { scrollbar-color: color-mix(in srgb, var(--color-primary-green) 55%, transparent) transparent; scrollbar-gutter: stable; }
 }
 
+/* The strip kept for the scrollbar takes the admin's ground. Outside the layers, because the
+   splash styles in index.html are too. */
+html:has(#admin-root) { background: var(--color-admin-bg); }
+
 @layer utilities {
   /* Hero entrance: each part rises once into place on load, staggered by inline animation-delay. */
   @keyframes rise {

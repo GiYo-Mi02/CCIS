@@ -7,7 +7,24 @@ export interface AuditSentence {
   details: Record<string, string | number | boolean | null>;
 }
 
+/** The log's filter. `actions` holds the part of an action before its dot. */
+export const AUDIT_KINDS: { id: string; label: string; actions: string[] }[] = [
+  { id: 'verification', label: 'Verifications', actions: ['verification'] },
+  { id: 'account', label: 'Accounts and roles', actions: ['account'] },
+  { id: 'concern', label: 'Concern Inbox', actions: ['concern'] },
+  { id: 'event', label: 'Events', actions: ['event'] },
+  { id: 'announcement', label: 'Announcements', actions: ['announcement'] },
+  { id: 'people', label: 'Officers and committees', actions: ['officer', 'committee'] },
+  { id: 'content', label: 'FAQ and home photos', actions: ['faq', 'hero'] },
+  { id: 'showcase', label: 'Showcase', actions: ['showcase'] },
+  { id: 'settings', label: 'Colors and season', actions: ['settings'] },
+];
+
 const role = (value: unknown): string => ROLE_LABELS[value as UserRole] ?? String(value ?? 'none');
+const showcaseTitle = (title: string | null): string => (title ? `the project “${title}”` : 'a Showcase project');
+
+const THINGS: Record<string, string> = { event: 'the event', announcement: 'the announcement', officer: 'the officer', committee: 'the', faq: 'the question', hero: 'the home photo' };
+const VERBS: Record<string, string> = { created: 'added', updated: 'edited', deleted: 'deleted', published: 'published' };
 
 /** One audit entry as a sentence staff can read: "Ana approved Juan's verification". */
 export function auditSentence({ action, actor_name, target_name, details }: AuditSentence): string {
@@ -28,9 +45,26 @@ export function auditSentence({ action, actor_name, target_name, details }: Audi
     case 'account.completion_changed': return `${actor} ${details.to ? 'locked' : 'unlocked'} ${target}'s profile`;
     case 'account.ban_changed': return `${actor} ${details.to ? 'banned' : 'lifted the ban on'} ${target}`;
     case 'account.deleted': return `${actor} deleted an account`;
-    case 'showcase.approved': return `${actor} published a Showcase project`;
-    case 'showcase.rejected': return `${actor} asked for changes to a Showcase project`;
-    case 'showcase.hidden': return `${actor} hid a Showcase project`;
-    default: return `${actor}: ${action}`;
+    case 'showcase.approved': return `${actor} published ${showcaseTitle(target_name)}`;
+    case 'showcase.rejected': return `${actor} asked for changes to ${showcaseTitle(target_name)}`;
+    case 'showcase.hidden': return `${actor} hid ${showcaseTitle(target_name)}`;
+    case 'officer.resigned': return `${actor} marked ${details.name} as resigned`;
+    case 'officer.restored': return `${actor} restored ${details.name} as an officer`;
+    case 'committee.members_added':
+    case 'committee.members_removed': {
+      const count = Number(details.count ?? 0);
+      const people = `${count} ${count === 1 ? 'member' : 'members'}`;
+      return action.endsWith('added') ? `${actor} added ${people} to the ${details.name}` : `${actor} removed ${people} from the ${details.name}`;
+    }
+    case 'settings.theme_changed': return `${actor} changed the website's colors`;
+    case 'settings.season_changed': return `${actor} changed the season from ${details.from} to ${details.to}`;
   }
+
+  // Website content: Ana edited the announcement “Enlistment schedule”.
+  const [kind, verb] = action.split('.');
+  if (THINGS[kind] && VERBS[verb]) {
+    const name = String(details.name ?? '');
+    return `${actor} ${VERBS[verb]} ${THINGS[kind]} ${kind === 'officer' || kind === 'committee' ? name : `“${name}”`}`;
+  }
+  return `${actor}: ${action}`;
 }

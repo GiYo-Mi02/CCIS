@@ -76,6 +76,17 @@ export interface Officer {
   committees?: { name: string } | null;
   term?: string | null;
   organization?: string | null;
+  /** false once they resigned: hidden from the website. */
+  is_active?: boolean;
+}
+
+export interface CommitteeMember {
+  id: string;
+  committee_id: string;
+  subteam_id: string | null;
+  full_name: string;
+  role: string;
+  display_order: number;
 }
 
 export interface Announcement {
