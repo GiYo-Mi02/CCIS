@@ -36,7 +36,8 @@ export interface Committee {
   head: string;
   responsibilities: string[];
   icon?: string;
-  memberCount?: number;
+  teams?: { id: string; name: string; description: string }[];
+  members?: { id: string; name: string; role: string; teamId: string | null }[];
 }
 
 export interface CalendarEvent {
@@ -62,6 +63,8 @@ export interface EventItem {
   category: 'general' | 'priority';
   event_type?: 'competition' | 'general';
   banner_url?: string | null;
+  /** Students sign up first. Otherwise the event is open to all. */
+  registration_required: boolean;
 }
 
 export interface Registration {

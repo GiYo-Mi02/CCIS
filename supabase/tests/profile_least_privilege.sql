@@ -7,8 +7,8 @@ INSERT INTO auth.users (
   (
     '00000000-0000-0000-0000-000000000000',
     '20000000-0000-0000-0000-000000000001',
-    'authenticated', 'authenticated', 'registration-test@umak.edu.ph', '', now(),
-    '{}'::JSONB, '{"full_name":"Registration Coordinator"}'::JSONB, now(), now()
+    'authenticated', 'authenticated', 'welfare-test@umak.edu.ph', '', now(),
+    '{}'::JSONB, '{"full_name":"Welfare Coordinator"}'::JSONB, now(), now()
   ),
   (
     '00000000-0000-0000-0000-000000000000',
@@ -18,7 +18,7 @@ INSERT INTO auth.users (
   );
 
 UPDATE public.profiles
-SET role = 'comm_registration', status = 'approved', profile_complete = true
+SET role = 'comm_welfare', status = 'approved', profile_complete = true
 WHERE id = '20000000-0000-0000-0000-000000000001';
 
 UPDATE public.profiles
@@ -49,7 +49,7 @@ BEGIN
   FROM public.profiles
   WHERE id = '20000000-0000-0000-0000-000000000002';
   IF v_count <> 0 THEN
-    RAISE EXCEPTION 'registration role can select a full student profile row';
+    RAISE EXCEPTION 'welfare role can select a full student profile row';
   END IF;
 
   v_result := public.list_pending_verifications(NULL, 10, 0);
@@ -67,7 +67,7 @@ BEGIN
 
   BEGIN
     PERFORM public.search_users('Pending', 10);
-    RAISE EXCEPTION 'registration role can search users for officer creation';
+    RAISE EXCEPTION 'welfare role can search users for officer creation';
   EXCEPTION
     WHEN OTHERS THEN
       IF SQLERRM <> 'FORBIDDEN' THEN

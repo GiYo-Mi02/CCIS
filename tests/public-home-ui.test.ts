@@ -334,7 +334,9 @@ test('event priority is separate from entry type and registration returns can lo
   assert.match(registration, /const competition = event\.event_type === 'competition'/);
   assert.match(registration, /if \(loading \|\| !preselectedEventId \|\| listedEvent \|\| matchingResult\) return;/);
   assert.match(registration, /\.from\('events_with_slots'\)\s*\.select\('\*'\)\s*\.eq\('id', id\)/);
-  assert.match(registration, /if \(!matchedEvent \|\| matchedEvent\.event_type !== 'competition'\) return;/);
+  // The badge follows the kind of event; joining follows "registration needed".
+  assert.match(registration, /selectedEvent\?\.registration_required && !alreadyRegistered && !isFull/);
+  assert.match(registration, /\{event\.registration_required \? \(/);
 });
 
 test('My Account opens the combined Profile by default and the registration action opens My Tickets', () => {

@@ -1,11 +1,13 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Ticket, Calendar, MapPin, Clock, ArrowRight, Shield, X, Lock, CheckCircle2, Info, Trophy, QrCode, GraduationCap } from 'lucide-react';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { Ticket, Calendar, MapPin, Clock, X, CheckCircle2, Info, Trophy, QrCode, GraduationCap } from 'lucide-react';
 import type { EventItem, Registration } from '../types';
-import type { EventItem as EventRow } from '../types/database';
+import type { EventItem as EventRow, EventRegistration } from '../types/database';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../context/AuthContext';
+import { eventTimeLabel } from '../lib/eventTime';
 import Pagination from '../admin/components/Pagination';
 import PublicDialog from './common/PublicDialog';
+import EventRegistrationForm from './events/EventRegistrationForm';
 import { RegistrationCardsSkeleton, RegistrationGridSkeleton } from './common/Skeleton';
 import { FloatingDecor, IconDisc, PillButton, type FloatItem } from './home/Decor';
 import { HOME_MEDIA } from './home/media';
@@ -14,21 +16,6 @@ const EVENTS_PAGE_DECOR: readonly FloatItem[] = [
   { kind: 'doodle', icon: Ticket, size: 36, rotate: -14, className: 'left-[2%] top-52', from: 'wide' },
   { kind: 'logo', tool: 'figma', size: 'sm', className: 'right-[2%] top-[36rem]', delay: '0.5s', from: 'wide' },
 ];
-
-const YEAR_LEVELS: Record<number, string> = {
-  1: '1st Year',
-  2: '2nd Year',
-  3: '3rd Year',
-  4: '4th Year',
-};
-
-const PROGRAM_NAMES: Record<string, string> = {
-  BSCS: 'B.S. in Computer Science (BSCS)',
-  BSIT: 'B.S. in Information Technology (BSIT)',
-  BSIS: 'B.S. in Information Systems (BSIS)',
-  DNA: 'Diploma in Network Administration (DNA)',
-  DAD: 'Diploma in Application Development (DAD)',
-};
 
 const getEventSlotsLeft = (ev: EventItem) => ev.slotsLeft === null ? null : ev.slotsLeft ?? ev.slots - ev.registeredCount;
 
@@ -67,8 +54,8 @@ function toEventItem(e: EventWithSlotsRow): EventItem {
     id: e.id,
     title: e.title,
     date: e.event_date,
-    time: e.event_time || 'TBA',
-    location: e.location || 'TBA',
+    time: eventTimeLabel(e.event_time) || 'Time to be announced',
+    location: e.location || 'Venue to be announced',
     slots: e.registration_cap || 100,
     slotsLeft: e.slots_left === null ? null : Number(e.slots_left),
     registeredCount: Number(e.registered_count) || 0,
@@ -78,6 +65,7 @@ function toEventItem(e: EventWithSlotsRow): EventItem {
       (e.title && (e.title.toLowerCase().includes('competition') || e.title.toLowerCase().includes('hackathon') || e.title.toLowerCase().includes('contest') || e.title.toLowerCase().includes('tournament'))) || e.registration_required ? 'competition' : 'general'
     ),
     banner_url: e.banner_url || null,
+    registration_required: e.registration_required,
   };
 }
 
@@ -139,7 +127,6 @@ export default function RegistrationSection({ onNavigate, onViewParticipantTicke
   const [eventsLoading, setEventsLoading] = useState(false);
   const [eventsLoadError, setEventsLoadError] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
-  const [registering, setRegistering] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
   
   // Grid filters & pagination state
@@ -151,23 +138,8 @@ export default function RegistrationSection({ onNavigate, onViewParticipantTicke
   const [eventDialog, setEventDialog] = useState<EventDialog | null>(null);
   const [localSelectedEventId, setLocalSelectedEventId] = useState<string>('');
   const [preselectedResult, setPreselectedResult] = useState<PreselectedEventResult | null>(null);
-  const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
-  const [studentNum, setStudentNum] = useState('');
-  const [section, setSection] = useState('');
-  
   const [registrationError, setRegistrationError] = useState<string | null>(null);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
-
-  // Prefill identity info from profile
-  useEffect(() => {
-    if (profile) {
-      setFullName(profile.full_name || '');
-      setEmail(profile.email || '');
-      setStudentNum(profile.student_number || '');
-      setSection(profile.section || '');
-    }
-  }, [profile]);
 
   const selectedEventId = preselectedEventId ?? localSelectedEventId;
   const activeEventDialog = eventDialog ?? (preselectedEventId ? 'registration' : null);
@@ -176,6 +148,8 @@ export default function RegistrationSection({ onNavigate, onViewParticipantTicke
   const selectedEvent = listedEvent ?? matchingResult?.event;
   const selectedSlots = selectedEvent ? getEventSlotsLeft(selectedEvent) : null;
   const alreadyRegistered = myRegistrations.some(reg => reg.eventId === selectedEventId && reg.status !== 'cancelled');
+  const isFull = selectedSlots !== null && selectedSlots <= 0;
+  const filling = Boolean(user && profile && activeEventDialog === 'registration' && selectedEvent?.registration_required && !alreadyRegistered && !isFull);
   const openEvent = (id: string, dialog: EventDialog) => {
     setLocalSelectedEventId(id);
     setRegistrationError(null);
@@ -330,113 +304,32 @@ export default function RegistrationSection({ onNavigate, onViewParticipantTicke
     loadMyRegistrations().catch((err: unknown) => console.error('Unexpected error loading registrations:', err));
   }, [loadMyRegistrations]);
 
-  /** After something changed on the server: forget cached pages and fetch fresh. */
-  const refreshAll = useCallback(async () => {
+  const handleRegistered = (registration: EventRegistration) => {
+    if (!profile || !selectedEvent) return;
+    const ticket: Registration = {
+      id: registration.id,
+      name: profile.full_name || 'Student',
+      email: profile.email,
+      studentNumber: profile.student_number || '',
+      courseYear: profile.program || 'CCIS',
+      college: profile.program || 'CCIS',
+      section: profile.section || '',
+      eventId: selectedEvent.id,
+      eventTitle: selectedEvent.title,
+      registeredAt: new Date(registration.registered_at).toISOString().split('T')[0],
+      status: registration.status,
+    };
+
+    // Update locally. Slot counts changed, so cached pages of other filters are dropped.
     eventsCache.clear();
-    setReloadToken((token) => token + 1);
-    await loadMyRegistrations();
-  }, [loadMyRegistrations]);
-
-  const handleRegisterSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user || !profile) return;
-    
-    if (!fullName || !studentNum) {
-      setRegistrationError('Identity details are incomplete. Please complete your profile first.');
-      return;
-    }
-
-    const matchedEvent = selectedEvent;
-    if (!matchedEvent || matchedEvent.event_type !== 'competition') return;
-
-    setRegistrationError(null);
-
-    const slotsLeft = getEventSlotsLeft(matchedEvent);
-    if (slotsLeft !== null && slotsLeft <= 0) {
-      setRegistrationError('Sorry, registration slots for this event are fully filled.');
-      return;
-    }
-
-    const exists = myRegistrations.some(reg => reg.eventId === selectedEventId && reg.status !== 'cancelled');
-    if (exists) {
-      setRegistrationError('You are already registered for this computing event!');
-      return;
-    }
-
-    setRegistering(true);
-
-    try {
-      // Register for event using database RPC (enforces atomic slots capacity gate)
-      const { data: rawData, error: regError } = await supabase.rpc('register_for_event', {
-        p_event_id: selectedEventId,
-        p_profile_id: user.id,
-      });
-
-      if (regError) {
-        if (regError.message.includes('EVENT_FULL')) {
-          setRegistrationError('Sorry, this event is already full!');
-        } else if (regError.message.includes('ALREADY_REGISTERED')) {
-          setRegistrationError('You are already registered for this computing event!');
-        } else {
-          setRegistrationError('Failed to register. Please try again.');
-        }
-        setRegistering(false);
-        return;
-      }
-
-      // Fetch the registered event details (since RPC returns raw event_registrations row)
-      const { data: regData, error: fetchError } = await supabase
-        .from('event_registrations')
-        .select('*, events(title, event_date, location)')
-        .eq('id', rawData.id)
-        .single();
-
-      if (fetchError || !regData) {
-        await refreshAll();
-        setRegistrationError('Failed to retrieve registration details. Please try again.');
-        setRegistering(false);
-        return;
-      }
-
-      // Email queue processing is handled server-side by the scheduled worker.
-
-      const ticket: Registration = {
-        id: regData.id,
-        name: fullName,
-        email: email,
-        studentNumber: studentNum,
-        courseYear: profile.program || 'Computer Science',
-        college: profile.program || 'Computer Science',
-        section: section,
-        eventId: selectedEventId,
-        eventTitle: regData.events?.title || matchedEvent.title,
-        registeredAt: new Date(regData.registered_at).toISOString().split('T')[0],
-        status: regData.status,
-      };
-
-      // Update locally. Slot counts changed, so cached pages of other filters are dropped.
-      eventsCache.clear();
-      setMyRegistrations(prev => [ticket, ...prev.filter(reg => reg.eventId !== selectedEventId)]);
-      setEvents(prev => prev.map(ev => {
-        if (ev.id === selectedEventId) {
-          return {
-            ...ev,
-            registeredCount: ev.registeredCount + 1,
-            slotsLeft: ev.slotsLeft === null ? null : (ev.slotsLeft ?? ev.slots - ev.registeredCount) - 1,
-          };
-        }
-        return ev;
-      }));
-
-      // Close modal and show custom success notice
-      closeModal();
-      setShowSuccessModal(true);
-    } catch (err) {
-      setRegistrationError('An unexpected error occurred during registration.');
-      console.error(err);
-    } finally {
-      setRegistering(false);
-    }
+    setMyRegistrations(prev => [ticket, ...prev.filter(reg => reg.eventId !== ticket.eventId)]);
+    setEvents(prev => prev.map(ev => {
+      if (ev.id !== ticket.eventId) return ev;
+      const slotsLeft = getEventSlotsLeft(ev);
+      return { ...ev, registeredCount: ev.registeredCount + 1, slotsLeft: slotsLeft === null ? null : slotsLeft - 1 };
+    }));
+    closeModal();
+    setShowSuccessModal(true);
   };
 
   if (loading) return <RegistrationGridSkeleton />;
@@ -469,17 +362,17 @@ export default function RegistrationSection({ onNavigate, onViewParticipantTicke
 
         <ul aria-label="How to join CCIS events" className="my-5 grid gap-3 sm:grid-cols-2">
           <li className="flex items-center gap-3 rounded-3xl border border-forest/25 bg-sun-soft p-3.5 sm:p-4">
-            <IconDisc icon={Trophy} tone="sun" />
+            <IconDisc icon={Ticket} tone="sun" />
             <div>
-              <h2 className="text-lg font-bold leading-tight">Competitions</h2>
-              <p className="mt-1 text-sm text-ink-soft">Register for a participant ticket.</p>
+              <h2 className="text-lg font-bold leading-tight">Events with registration</h2>
+              <p className="mt-1 text-sm text-ink-soft">Register here and get your event ticket.</p>
             </div>
           </li>
           <li className="flex items-center gap-3 rounded-3xl border border-forest/25 bg-mint p-3.5 sm:p-4">
             <IconDisc icon={QrCode} tone="forest" />
             <div>
-              <h2 className="text-lg font-bold leading-tight">General events</h2>
-              <p className="mt-1 text-sm text-ink-soft">Get your Universal Attendance QR from your account.</p>
+              <h2 className="text-lg font-bold leading-tight">Open events</h2>
+              <p className="mt-1 text-sm text-ink-soft">Show the Universal Attendance QR from your account.</p>
             </div>
           </li>
         </ul>
@@ -575,8 +468,8 @@ export default function RegistrationSection({ onNavigate, onViewParticipantTicke
             {activeEventDialog === 'attendance' ? (
               <div className="space-y-4 p-5 sm:p-6">
                 <IconDisc icon={QrCode} tone="mint" />
-                <h2 id="event-registration-title" className="pr-8 text-2xl font-bold">How general event attendance works</h2>
-                <p className="text-sm leading-relaxed text-ink-soft">Eligible students can attend general events without signing up in advance. Open My Account and go to Profile to get or view your Universal Attendance QR.</p>
+                <h2 id="event-registration-title" className="pr-8 text-2xl font-bold">How open event attendance works</h2>
+                <p className="text-sm leading-relaxed text-ink-soft">Verified students can attend open events without signing up in advance. Open My Account and go to Profile to get or view your Universal Attendance QR.</p>
                 <p className="text-sm leading-relaxed text-ink-soft">Show the QR to staff when you arrive. Staff record your attendance when they scan it.</p>
                 <PillButton onClick={openAttendanceProfile} tone="sun">Go to My Account</PillButton>
               </div>
@@ -608,13 +501,13 @@ export default function RegistrationSection({ onNavigate, onViewParticipantTicke
                           <dd className="break-words text-ink-soft">{selectedEvent.location}</dd>
                         </div>
                       </div>
-                      {selectedEvent.event_type === 'competition' && (
+                      {selectedEvent.registration_required && (
                         <div className="flex items-start gap-3">
                           <IconDisc icon={Ticket} tone="sun" size="sm" />
                           <div>
                             <dt className="font-bold">Capacity</dt>
                             <dd className="text-ink-soft">
-                              {selectedSlots === null ? 'Open registration' : `${Math.max(0, selectedSlots)} of ${selectedEvent.slots} slots left`}
+                              {selectedSlots === null ? 'No limit on slots' : `${Math.max(0, selectedSlots)} of ${selectedEvent.slots} slots left`}
                             </dd>
                           </div>
                         </div>
@@ -624,206 +517,52 @@ export default function RegistrationSection({ onNavigate, onViewParticipantTicke
                 )}
               </div>
 
-              <div className="min-w-0 space-y-5 bg-forest p-5 text-paper sm:p-8 md:pt-15">
+              <div className={`min-w-0 space-y-5 p-5 sm:p-8 md:pt-15 ${filling ? 'bg-card' : 'bg-forest text-paper'}`}>
                 {!selectedEvent ? (
                   <div role="status">
                     <p>{matchingResult?.failed ? 'We couldn’t load this event. Close this window and try again.' :
                       matchingResult ? 'This event is unavailable.' : 'Loading event details…'}</p>
                   </div>
-                ) : selectedEvent.event_type !== 'competition' ? (
+                ) : !selectedEvent.registration_required ? (
                   <>
                     <h3 className="text-2xl font-bold">Open entry</h3>
                     <p className="text-sm text-paper/90">Present your Universal Attendance QR when you arrive.</p>
                     <PillButton onClick={() => setEventDialog('attendance')} tone="sun">Get Universal Attendance QR</PillButton>
                   </>
-                ) : alreadyRegistered || (selectedSlots !== null && selectedSlots <= 0) ? (
-                  <p className="text-lg font-bold" role="status">{alreadyRegistered ? 'Participant registered' : 'Competitor slots full'}</p>
+                ) : alreadyRegistered || isFull ? (
+                  <p className="text-lg font-bold" role="status">{alreadyRegistered ? 'You are registered' : 'Slots are full'}</p>
                 ) : activeEventDialog === 'details' ? (
                   <>
-                    <h3 className="text-2xl font-bold">Participant registration</h3>
-                    <PillButton onClick={() => setEventDialog('registration')} tone="sun">Register as Participant</PillButton>
+                    <h3 className="text-2xl font-bold">Registration</h3>
+                    <PillButton onClick={() => setEventDialog('registration')} tone="sun">Register</PillButton>
                   </>
                 ) : (
                   <>
-                    <h3 className="text-2xl font-bold">Participant registration</h3>
-
-                    {!user ? (
-                      <div className="text-center py-8 px-2 space-y-5">
-                        <div className="w-14 h-14 bg-[#F5B400]/10 text-[#F5B400] rounded-full flex items-center justify-center mx-auto border border-[#F5B400]/20 shadow-inner">
-                          <Shield size={26} />
-                        </div>
-                        <div className="space-y-1.5">
-                          <h3 className="font-sans font-black text-base text-white">Authentication Required</h3>
-                          <p className="text-stone-300 text-xs max-w-xs mx-auto leading-relaxed">
-                            Sign in with your official university Google account (<span className="text-[#F5B400] font-mono">@umak.edu.ph</span>) to register for this event.
-                          </p>
-                        </div>
-
-                        {registrationError && (
-                          <div className="bg-rose-950/40 border border-rose-500/30 text-rose-200 p-3.5 rounded-2xl text-xs flex items-center gap-2 animate-fade-in font-sans text-left">
-                            <Info size={16} className="shrink-0" aria-hidden="true" />
-                            <span>{registrationError}</span>
-                          </div>
-                        )}
-
+                    <h3 className="text-2xl font-bold">Registration</h3>
+                    {user && profile ? (
+                      <EventRegistrationForm key={selectedEvent.id} eventId={selectedEvent.id} profile={profile} onRegistered={handleRegistered} onOpenAccount={openAttendanceProfile} />
+                    ) : user ? (
+                      <p role="status" className="text-sm">Loading your profile…</p>
+                    ) : (
+                      <>
+                        <p className="max-w-sm text-sm leading-relaxed text-paper/90">Sign in with your UMak Google account to register. You will come straight back to this event.</p>
+                        {registrationError && <p role="alert" className="rounded-2xl bg-card px-4 py-3 text-sm text-rose-900">{registrationError}</p>}
                         <button
+                          type="button"
                           onClick={handleGoogleSignIn}
                           disabled={signingIn}
-                          type="button"
-                           className="w-full bg-white hover:bg-stone-100 text-zinc-900 py-3.5 px-4 rounded-2xl font-sans font-bold text-xs uppercase tracking-wider shadow-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun transition-[background-color,transform,opacity] motion-safe:hover:scale-[1.01] motion-safe:active:scale-[0.99] disabled:opacity-60 flex items-center justify-center gap-3 cursor-pointer mt-2"
+                          className="flex min-h-12 w-full items-center justify-center gap-3 rounded-full bg-card px-5 text-base font-bold text-ink hover:bg-sun-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun disabled:opacity-60"
                         >
-                          {signingIn ? (
-                            <span className="flex items-center gap-2 text-zinc-900 font-bold">
-                              <span className="w-4 h-4 border-2 border-stone-400 border-t-stone-700 rounded-full animate-spin motion-reduce:animate-none" />
-                              Connecting with Google...
-                            </span>
-                          ) : (
-                            <>
-                              <svg width="18" height="18" viewBox="0 0 24 24" className="shrink-0">
-                                <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/>
-                                <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                                <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-                                <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-                              </svg>
-                              <span className="text-zinc-900 font-bold">Continue with Google</span>
-                            </>
-                          )}
+                          <svg width="18" height="18" viewBox="0 0 24 24" className="shrink-0">
+                            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/>
+                            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                          </svg>
+                          {signingIn ? 'Connecting to Google…' : 'Continue with Google'}
                         </button>
-
-                        <div className="pt-2 border-t border-white/10 text-center">
-                          <p className="text-stone-400 text-[10px] font-mono">
-                            You will be returned directly to this event registration after login.
-                          </p>
-                        </div>
-                      </div>
-                    ) : (
-                      <form onSubmit={handleRegisterSubmit} className="space-y-4 text-ink" id="registration-modal-form">
-                        {registrationError && (
-                          <div className="bg-rose-950/40 border border-rose-500/30 text-rose-200 p-3.5 rounded-2xl text-xs flex items-center gap-2 animate-fade-in font-sans shrink-0">
-                            <Info size={16} className="shrink-0" aria-hidden="true" />
-                            <span>{registrationError}</span>
-                          </div>
-                        )}
-                        {/* Read-Only Prefilled Profile Form */}
-                        <div className="space-y-4 text-left">
-                          {/* Full Student Name */}
-                          <div className="space-y-1">
-                            <label htmlFor="registration-full-name" className="block text-[10px] font-bold text-stone-300 uppercase tracking-widest">
-                              Full Student Name
-                            </label>
-                            <div className="relative font-sans">
-                              <input
-                                id="registration-full-name"
-                                type="text"
-                                disabled
-                                value={fullName}
-                                className="w-full bg-black/35 opacity-70 border border-white/10 text-xs rounded-xl px-3.5 py-2.5 text-stone-300 cursor-not-allowed font-semibold pl-9 outline-none"
-                              />
-                              <Lock size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 select-none" />
-                            </div>
-                          </div>
-
-                          {/* CCIS Institutional Email */}
-                          <div className="space-y-1">
-                            <label htmlFor="registration-email" className="block text-[10px] font-bold text-stone-300 uppercase tracking-widest">
-                              CCIS Institutional Email
-                            </label>
-                            <div className="relative font-sans">
-                              <input
-                                id="registration-email"
-                                type="text"
-                                disabled
-                                value={email}
-                                className="w-full bg-black/35 opacity-70 border border-white/10 text-xs rounded-xl px-3.5 py-2.5 text-stone-300 cursor-not-allowed font-semibold pl-9 outline-none"
-                              />
-                              <Lock size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 select-none" />
-                            </div>
-                          </div>
-
-                          {/* Student ID Number */}
-                          <div className="space-y-1">
-                            <label htmlFor="registration-student-number" className="block text-[10px] font-bold text-stone-300 uppercase tracking-widest">
-                              Student ID Number
-                            </label>
-                            <div className="relative font-sans">
-                              <input
-                                id="registration-student-number"
-                                type="text"
-                                disabled
-                                value={studentNum}
-                                className="w-full bg-black/35 opacity-70 border border-white/10 text-xs rounded-xl px-3.5 py-2.5 text-stone-300 cursor-not-allowed font-semibold pl-9 outline-none"
-                              />
-                              <Lock size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 select-none" />
-                            </div>
-                          </div>
-
-                          {/* Academic Computer Program */}
-                          <div className="space-y-1">
-                            <label htmlFor="registration-program" className="block text-[10px] font-bold text-stone-300 uppercase tracking-widest">
-                              Academic Computer Program
-                            </label>
-                            <div className="relative font-sans">
-                              <input
-                                id="registration-program"
-                                type="text"
-                                disabled
-                                value={PROGRAM_NAMES[profile?.program || ''] || profile?.program || '—'}
-                                className="w-full bg-black/35 opacity-70 border border-white/10 text-xs rounded-xl px-3.5 py-2.5 text-stone-300 cursor-not-allowed font-semibold pl-9 outline-none"
-                              />
-                              <Lock size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 select-none" />
-                            </div>
-                          </div>
-
-                          {/* Year Level */}
-                          <div className="space-y-1">
-                            <label htmlFor="registration-year-level" className="block text-[10px] font-bold text-stone-300 uppercase tracking-widest">
-                              Year Level
-                            </label>
-                            <div className="relative font-sans">
-                              <input
-                                id="registration-year-level"
-                                type="text"
-                                disabled
-                                value={YEAR_LEVELS[profile?.year_level || 0] || '—'}
-                                className="w-full bg-black/35 opacity-70 border border-white/10 text-xs rounded-xl px-3.5 py-2.5 text-stone-300 cursor-not-allowed font-semibold pl-9 outline-none"
-                              />
-                              <Lock size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 select-none" />
-                            </div>
-                          </div>
-
-                          {/* Class Section */}
-                          <div className="space-y-1">
-                            <label htmlFor="registration-section" className="block text-[10px] font-bold text-stone-300 uppercase tracking-widest">
-                              Class Section
-                            </label>
-                            <div className="relative font-sans">
-                              <input
-                                id="registration-section"
-                                type="text"
-                                disabled
-                                value={section}
-                                className="w-full bg-black/35 opacity-70 border border-white/10 text-xs rounded-xl px-3.5 py-2.5 text-stone-300 cursor-not-allowed font-semibold pl-9 outline-none"
-                              />
-                              <Lock size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400 select-none" />
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="pt-2 text-[9px] text-stone-300 italic text-center flex items-center justify-center gap-1">
-                          <Info size={10} className="shrink-0" />
-                          <span>All details are pulled from your locked profile. For updates, please contact admin support.</span>
-                        </div>
-
-                        <button
-                          type="submit"
-                          disabled={registering}
-                          className="w-full bg-[#F5B400] hover:bg-[#ffc522] text-[#1A3C2E] py-3 rounded-full font-bold text-xs uppercase tracking-wider shadow-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sun transition-transform transform motion-safe:hover:-translate-y-0.5 mt-2 flex items-center justify-center gap-1.5 disabled:opacity-60 cursor-pointer"
-                        >
-                          {registering ? 'Securing Seat...' : 'Generate Official Ticket'}
-                        </button>
-                      </form>
+                      </>
                     )}
-
                   </>
                 )}
               </div>
@@ -947,21 +686,21 @@ function EventCard({ event, isRegistered, onDetails, onRegister, onGetQr }: {
       <div className="relative space-y-2 border-t border-dashed border-forest/35 px-4 pb-4 pt-3.5 sm:px-5">
         <span aria-hidden="true" className="absolute -left-2 -top-2 h-4 w-4 rounded-full border border-forest/25 bg-paper" />
         <span aria-hidden="true" className="absolute -right-2 -top-2 h-4 w-4 rounded-full border border-forest/25 bg-paper" />
-        {competition ? (
+        {event.registration_required ? (
           isRegistered ? (
             <div className="flex min-h-11 items-center justify-center gap-2 rounded-full border border-forest/25 bg-mint px-3 text-center text-sm font-bold text-forest">
-              <CheckCircle2 size={16} className="shrink-0" aria-hidden="true" /> Participant registered
+              <CheckCircle2 size={16} className="shrink-0" aria-hidden="true" /> You’re registered
             </div>
           ) : isFull ? (
             <button disabled type="button" className="min-h-11 w-full rounded-full border border-forest/25 bg-stone-100 px-3 text-sm font-bold text-ink-soft">
-              Competitor slots full
+              Slots full
             </button>
           ) : (
             <>
               <p className="text-sm font-semibold text-ink-soft">
-                {slotsLeft === null ? 'Open registration' : `${slotsLeft} of ${event.slots} competitor slots left`}
+                {slotsLeft === null ? 'Open registration' : `${slotsLeft} of ${event.slots} slots left`}
               </p>
-              <PillButton onClick={onRegister} tone="sun" className="w-full justify-between text-left">Register as Participant</PillButton>
+              <PillButton onClick={onRegister} tone="sun" className="w-full justify-between text-left">Register</PillButton>
             </>
           )
         ) : (

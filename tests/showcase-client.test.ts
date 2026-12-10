@@ -137,7 +137,7 @@ test('every showcase entry point is behind the development flag', () => {
     ['src/components/NavBar.tsx', /SHOWCASE_ENABLED \? \[\{ id: 'showcase'/],
     ['src/components/NavBar.tsx', /SHOWCASE_ENABLED \? lazy\(\(\) => import\('\.\/showcase\/NotificationBell'\)\) : null/],
     ['src/components/Directory.tsx', /SHOWCASE_ENABLED\s*\?\s*\[\{ id: 'showcase'/],
-    ['src/admin/components/AdminSidebar.tsx', /SHOWCASE_ENABLED \? \[\{ id: 'showcase'/],
+    ['src/admin/navigation.ts', /SHOWCASE_ENABLED \? \[\{ id: 'showcase'/],
   ];
   for (const [file, pattern] of gated) {
     assert.match(readFileSync(file, 'utf8'), pattern, `${file} gates the showcase`);

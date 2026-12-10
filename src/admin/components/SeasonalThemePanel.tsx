@@ -1,8 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 import { CalendarClock, CircleOff, Flower2, Leaf, Snowflake, Sun, type LucideIcon } from 'lucide-react';
-import { useAdmin } from '../AdminContext';
-import { supabase } from '../../lib/supabase';
-import type { SiteSeasonSetting } from '../../types/database';
 import {
   isSeasonSetting,
   resolveSeason,
@@ -11,6 +8,13 @@ import {
   type SeasonSetting,
 } from '../../components/seasonal/seasons';
 import { setSeasonSettingCache } from '../../components/seasonal/seasonStore';
+import { supabase } from '../../lib/supabase';
+import type { SiteSeasonSetting } from '../../types/database';
+import { useAdmin } from '../AdminContext';
+import Button from '../ui/Button';
+import { LoadError, SkeletonRows } from '../ui/Feedback';
+import { fullTime } from '../ui/format';
+import Tag from '../ui/Tag';
 
 const ICONS: Record<SeasonSetting, LucideIcon> = {
   off: CircleOff,
@@ -22,9 +26,9 @@ const ICONS: Record<SeasonSetting, LucideIcon> = {
 };
 
 /**
- * Settings > Seasonal Theme: which seasonal decorations the public site shows. The admin console
- * itself is never decorated. Saving updates the one row in public.site_season_settings (DevCom
- * Head only, enforced by RLS).
+ * Settings > Season: which seasonal decorations the public site shows. The admin console itself is
+ * never decorated. Saving updates the one row in public.site_season_settings (DevCom Head only,
+ * enforced by RLS).
  */
 export default function SeasonalThemePanel() {
   const { showToast } = useAdmin();
@@ -33,11 +37,9 @@ export default function SeasonalThemePanel() {
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
-    setLoadError(null);
     const { data, error } = await supabase
       .from('site_season_settings')
       .select('season, updated_at')
@@ -45,7 +47,6 @@ export default function SeasonalThemePanel() {
       .maybeSingle();
     const row = data as Pick<SiteSeasonSetting, 'season' | 'updated_at'> | null;
     if (error || !row || !isSeasonSetting(row.season)) {
-      setLoadError(error?.message ?? 'The season setting was not found.');
       setSaved(null);
     } else {
       setSaved(row.season);
@@ -70,120 +71,51 @@ export default function SeasonalThemePanel() {
     const row = data as Pick<SiteSeasonSetting, 'season' | 'updated_at'> | null;
     setSaving(false);
     if (error || !row || !isSeasonSetting(row.season)) {
-      showToast(error ? 'Could not save the season. Please try again.' : 'You do not have permission to change the season.', 'error');
+      showToast(error ? 'The season could not be saved. Try again.' : 'Your role cannot change the season.', 'error');
       return;
     }
     setSaved(row.season);
     setUpdatedAt(row.updated_at);
     // The public site reads the same cache, so it changes without a reload in this browser.
     setSeasonSettingCache(row.season);
-    showToast(`Seasonal theme set to ${SEASON_SETTING_META[row.season].label}.`, 'success');
+    showToast(`The season is now ${SEASON_SETTING_META[row.season].label}`);
   };
 
   const autoNow = resolveSeason('auto');
   const autoLabel = autoNow ? SEASON_SETTING_META[autoNow].label : SEASON_SETTING_META.off.label;
 
+  if (loading) return <div className="rounded-xl border border-line bg-card"><SkeletonRows rows={4} label="Loading the season" /></div>;
+  if (!saved) return <LoadError onRetry={load}>The season could not be loaded. Until then the website follows the calendar, which is {autoLabel} now.</LoadError>;
+
   return (
-    <div className="grid gap-6 md:grid-cols-3">
-      <div className="space-y-4 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm md:col-span-2">
-        <div>
-          <h2 className="text-base font-bold text-[#1A3C2E]">Seasonal Decorations</h2>
-          <p className="mt-0.5 text-xs text-stone-400">
-            Choose what the public and student pages wear. The admin console is never decorated.
-          </p>
-        </div>
-
-        {loading ? (
-          <div className="flex justify-center py-6">
-            <div className="h-6 w-6 animate-spin rounded-full border-2 border-[#F5B400] border-t-transparent" />
-          </div>
-        ) : loadError ? (
-          <div role="alert" className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-            <p>
-              {loadError} If this is a new setup, the site_season_settings migration may not be applied yet. Until
-              then the public site follows Auto (currently {autoLabel}).
-            </p>
-            <button
-              type="button"
-              onClick={() => void load()}
-              className="rounded-lg bg-[#1A3C2E] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#1A3C2E]/90"
-            >
-              Try again
-            </button>
-          </div>
-        ) : (
-          <fieldset className="space-y-4">
-            <legend className="sr-only">Seasonal theme</legend>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {SEASON_SETTINGS.map(option => {
-                const Icon = ICONS[option];
-                const meta = SEASON_SETTING_META[option];
-                const isSelected = selected === option;
-                return (
-                  <label
-                    key={option}
-                    className={`relative flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors has-focus-visible:ring-2 has-focus-visible:ring-[#F5B400] ${
-                      isSelected
-                        ? 'border-2 border-[#F5B400] bg-amber-50/40'
-                        : 'border-stone-200 bg-white hover:border-[#1A3C2E]/30'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="site-season"
-                      value={option}
-                      checked={isSelected}
-                      onChange={() => setSelected(option)}
-                      className="sr-only"
-                    />
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1A3C2E]/5 text-[#1A3C2E]">
-                      <Icon size={18} />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="flex items-center gap-2 text-sm font-bold text-stone-800">
-                        {meta.label}
-                        {saved === option && (
-                          <span className="rounded-full bg-[#F5B400]/20 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#B38600]">
-                            Live
-                          </span>
-                        )}
-                      </span>
-                      <span className="mt-0.5 block text-xs text-stone-500">
-                        {option === 'auto' ? `${meta.blurb} Showing now: ${autoLabel}.` : meta.blurb}
-                      </span>
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-100 pt-4">
-              <p className="text-xs text-stone-400">
-                {updatedAt ? `Last changed ${new Date(updatedAt).toLocaleString('en-PH')}` : null}
-              </p>
-              <button
-                type="button"
-                onClick={() => void save()}
-                disabled={saving || selected === saved}
-                className="rounded-lg bg-[#1A3C2E] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#1A3C2E]/90 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {saving ? 'Saving…' : 'Save season'}
-              </button>
-            </div>
-          </fieldset>
-        )}
+    <fieldset className="rounded-xl border border-line bg-card p-4 sm:p-5">
+      <legend className="sr-only">Season</legend>
+      <p className="max-w-2xl text-sm leading-relaxed text-ink-soft">
+        Decorations for the public pages: falling leaves or snow, and a garland under the menu. Visitors can turn the movement off. The admin is never decorated.
+      </p>
+      <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        {SEASON_SETTINGS.map(option => {
+          const Icon = ICONS[option];
+          const meta = SEASON_SETTING_META[option];
+          const checked = selected === option;
+          return (
+            <label key={option} className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 has-focus-visible:outline-2 has-focus-visible:outline-forest ${checked ? 'border-forest bg-mint' : 'border-forest/25 hover:bg-admin-bg'}`}>
+              <input type="radio" name="site-season" value={option} checked={checked} onChange={() => setSelected(option)} className="mt-0.5 size-4.5 shrink-0 accent-forest" />
+              <span className="min-w-0 flex-1 text-sm">
+                <span className="flex items-center gap-2 font-semibold text-ink">{meta.label}{saved === option && <Tag tone="strong">On now</Tag>}</span>
+                <span className="mt-0.5 block leading-relaxed text-ink-soft">
+                  {option === 'auto' ? `${meta.blurb} Showing now: ${autoLabel}.` : meta.blurb}
+                </span>
+              </span>
+              <Icon size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-leaf" />
+            </label>
+          );
+        })}
       </div>
-
-      <div className="space-y-3 rounded-xl border border-zinc-200 bg-white p-5 text-xs text-stone-500 shadow-sm">
-        <h2 className="text-base font-bold text-[#1A3C2E]">How it shows</h2>
-        <ul className="list-disc space-y-1.5 pl-4">
-          <li>Every public page gets the falling particles and a garland under the navigation bar.</li>
-          <li>The home hero adds the season&apos;s moment: at Christmas, a snowman, a parol and Santa&apos;s sleigh with a robot reindeer.</li>
-          <li>Visitors can turn the moving effects off with the season button in the navigation bar. People who ask their device for reduced motion never see them move.</li>
-          <li>All art is drawn in code, so it adds no image downloads.</li>
-          <li>Visitors see a new choice on their next page load.</li>
-        </ul>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-ink-soft">{updatedAt && `Last changed ${fullTime(updatedAt)}`}</p>
+        <Button variant="primary" loading={saving} disabled={selected === saved} onClick={() => void save()}>Save season</Button>
       </div>
-    </div>
+    </fieldset>
   );
 }

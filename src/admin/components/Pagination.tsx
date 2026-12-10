@@ -1,4 +1,3 @@
-import React from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface PaginationProps {
@@ -7,141 +6,43 @@ interface PaginationProps {
   onPageChange: (page: number) => void;
 }
 
+const cell = 'grid size-11 place-items-center rounded-lg text-sm font-semibold tabular-nums focus-visible:outline-2 focus-visible:outline-forest disabled:cursor-not-allowed disabled:opacity-40 md:size-9';
+
+/** First, last and the pages around the current one; null marks a gap. */
+function pageNumbers(current: number, total: number): (number | null)[] {
+  const shown = [1, current - 1, current, current + 1, total].filter(page => page >= 1 && page <= total);
+  const unique = [...new Set(shown)].sort((a, b) => a - b);
+  return unique.flatMap((page, index) => {
+    const gap = page - (unique[index - 1] ?? page);
+    return gap === 2 ? [page - 1, page] : gap > 2 ? [null, page] : [page];
+  });
+}
+
 export default function Pagination({ currentPage, totalPages, onPageChange }: PaginationProps) {
   if (totalPages <= 1) return null;
-
-  // Generate range of page numbers to show
-  const getPageNumbers = () => {
-    const pages = [];
-    const maxVisible = 5;
-    
-    if (totalPages <= maxVisible) {
-      for (let i = 1; i <= totalPages; i++) pages.push(i);
-    } else {
-      let start = Math.max(1, currentPage - 2);
-      let end = Math.min(totalPages, currentPage + 2);
-      
-      if (start === 1) {
-        end = maxVisible;
-      } else if (end === totalPages) {
-        start = totalPages - maxVisible + 1;
-      }
-      
-      for (let i = start; i <= end; i++) {
-        pages.push(i);
-      }
-    }
-    return pages;
-  };
-
-  const pages = getPageNumbers();
-
   return (
-    <div className="flex items-center justify-between border-t border-gray-100 bg-white px-4 py-3 sm:px-6 rounded-xl shadow-sm mt-4">
-      {/* Mobile view */}
-      <div className="flex flex-1 justify-between sm:hidden">
-        <button
-          onClick={() => onPageChange(currentPage - 1)}
-          disabled={currentPage === 1}
-          className="relative inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          Previous
-        </button>
-        <button
-          onClick={() => onPageChange(currentPage + 1)}
-          disabled={currentPage === totalPages}
-          className="relative ml-3 inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          Next
-        </button>
-      </div>
-
-      {/* Desktop view */}
-      <div className="hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
-        <div>
-          <p className="text-xs text-gray-700">
-            Page <span className="font-semibold">{currentPage}</span> of{' '}
-            <span className="font-semibold">{totalPages}</span>
-          </p>
-        </div>
-        <div>
-          <nav className="isolate inline-flex -space-x-px rounded-md shadow-xs" aria-label="Pagination">
-            <button
-              onClick={() => onPageChange(currentPage - 1)}
-              disabled={currentPage === 1}
-              aria-label="Previous page"
-              className="relative inline-flex items-center rounded-l-md p-1.5 text-gray-400 ring-1 ring-inset ring-gray-200 hover:bg-gray-50 focus:z-20 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
-              <ChevronLeft size={16} />
-            </button>
-            {pages[0] > 1 && (
-              <>
-                <button
-                  onClick={() => onPageChange(1)}
-                  aria-current={currentPage === 1 ? 'page' : undefined}
-                  className={`relative inline-flex items-center px-3 py-1.5 text-xs font-semibold ring-1 ring-inset ring-gray-200 focus:z-20 ${
-                    currentPage === 1
-                      ? 'z-10 bg-[#1A3C2E] text-white'
-                      : 'text-gray-900 hover:bg-gray-50'
-                  }`}
-                >
-                  1
-                </button>
-                {pages[0] > 2 && (
-                  <span className="relative inline-flex items-center px-3 py-1.5 text-xs font-semibold text-gray-400 ring-1 ring-inset ring-gray-200">
-                    ...
-                  </span>
-                )}
-              </>
-            )}
-            
-            {pages.map((p) => (
-              <button
-                key={p}
-                onClick={() => onPageChange(p)}
-                aria-current={currentPage === p ? 'page' : undefined}
-                className={`relative inline-flex items-center px-3 py-1.5 text-xs font-semibold ring-1 ring-inset ring-gray-200 focus:z-20 ${
-                  currentPage === p
-                    ? 'z-10 bg-[#1A3C2E] text-white'
-                    : 'text-gray-950 hover:bg-gray-50'
-                }`}
-              >
-                {p}
-              </button>
-            ))}
-
-            {pages[pages.length - 1] < totalPages && (
-              <>
-                {pages[pages.length - 1] < totalPages - 1 && (
-                  <span className="relative inline-flex items-center px-3 py-1.5 text-xs font-semibold text-gray-400 ring-1 ring-inset ring-gray-200">
-                    ...
-                  </span>
-                )}
-                <button
-                  onClick={() => onPageChange(totalPages)}
-                  aria-current={currentPage === totalPages ? 'page' : undefined}
-                  className={`relative inline-flex items-center px-3 py-1.5 text-xs font-semibold ring-1 ring-inset ring-gray-200 focus:z-20 ${
-                    currentPage === totalPages
-                      ? 'z-10 bg-[#1A3C2E] text-white'
-                      : 'text-gray-900 hover:bg-gray-50'
-                  }`}
-                >
-                  {totalPages}
-                </button>
-              </>
-            )}
-
-            <button
-              onClick={() => onPageChange(currentPage + 1)}
-              disabled={currentPage === totalPages}
-              aria-label="Next page"
-              className="relative inline-flex items-center rounded-r-md p-1.5 text-gray-400 ring-1 ring-inset ring-gray-200 hover:bg-gray-50 focus:z-20 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
-              <ChevronRight size={16} />
-            </button>
-          </nav>
-        </div>
-      </div>
-    </div>
+    <nav aria-label="Pages" className="mt-4 flex items-center justify-center gap-1">
+      <button type="button" onClick={() => onPageChange(currentPage - 1)} disabled={currentPage === 1} aria-label="Previous page" className={`${cell} text-ink hover:bg-forest/8`}>
+        <ChevronLeft size={18} aria-hidden="true" />
+      </button>
+      <span className="px-2 text-sm text-ink sm:hidden">Page {currentPage} of {totalPages}</span>
+      {pageNumbers(currentPage, totalPages).map((page, index) => page === null
+        ? <span key={`gap-${index}`} aria-hidden="true" className="hidden w-6 text-center text-ink-soft sm:block">…</span>
+        : (
+          <button
+            key={page}
+            type="button"
+            onClick={() => onPageChange(page)}
+            aria-label={`Page ${page}`}
+            aria-current={page === currentPage ? 'page' : undefined}
+            className={`${cell} hidden! sm:grid! ${page === currentPage ? 'bg-forest text-white' : 'text-ink hover:bg-forest/8'}`}
+          >
+            {page}
+          </button>
+        ))}
+      <button type="button" onClick={() => onPageChange(currentPage + 1)} disabled={currentPage === totalPages} aria-label="Next page" className={`${cell} text-ink hover:bg-forest/8`}>
+        <ChevronRight size={18} aria-hidden="true" />
+      </button>
+    </nav>
   );
 }

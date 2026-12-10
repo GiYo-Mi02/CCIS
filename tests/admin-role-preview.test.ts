@@ -8,8 +8,9 @@ const allowedSections: Record<UserRole, string[]> = {
   student: [],
   devcom_head: [...ADMIN_SECTIONS],
   officer: ['dashboard', 'messages', 'showcase'],
-  comm_content: ['dashboard', 'announcements', 'calendar', 'faqs', 'hero'],
-  comm_registration: ['dashboard', 'registration', 'scanner', 'verification'],
+  comm_content: ['dashboard', 'announcements', 'events', 'calendar', 'faqs', 'hero'],
+  comm_registration: ['dashboard', 'registration', 'scanner'],
+  comm_welfare: ['dashboard', 'verification', 'messages'],
   comm_photobooth: ['dashboard'],
 };
 

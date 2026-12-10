@@ -25,6 +25,7 @@ interface EventItemDB {
   description: string | null;
   category: 'general' | 'priority';
   event_type?: 'competition' | 'general';
+  registration_required?: boolean;
   event_date: string;
   event_time: string | null;
   location: string | null;
@@ -45,7 +46,7 @@ export function UpcomingEventsList({ onNavigate }: UpcomingEventsListProps) {
       try {
         const { data, error } = await supabase
           .from('events')
-          .select('id, title, description, category, event_type, event_date, event_time, location, banner_url')
+          .select('id, title, description, category, event_type, event_date, event_time, location, banner_url, registration_required')
           .gte('event_date', today)
           .order('event_date', { ascending: true })
           .limit(5);
@@ -81,7 +82,7 @@ export function UpcomingEventsList({ onNavigate }: UpcomingEventsListProps) {
       </h3>
       <div className="space-y-3">
         {upcoming.map(evt => {
-          const isComp = evt.event_type === 'competition' || evt.title?.toLowerCase().includes('competition') || evt.title?.toLowerCase().includes('hackathon') || evt.title?.toLowerCase().includes('contest');
+          const isComp = evt.event_type === 'competition';
 
           return (
             <div key={evt.id} className="bg-white p-4 rounded-2xl border-2 border-stone-200 shadow-sm hover:shadow-md transition-[background-color,border-color,color,box-shadow] duration-300 flex items-center justify-between gap-4">
@@ -130,7 +131,7 @@ export function UpcomingEventsList({ onNavigate }: UpcomingEventsListProps) {
                 <span className="text-[10px] font-bold text-stone-400 bg-stone-100 border border-stone-200 px-2.5 py-1 rounded-lg cursor-not-allowed select-none shrink-0 animate-fade-in">
                   Event Ended
                 </span>
-              ) : isComp ? (
+              ) : evt.registration_required ? (
                 <button
                   onClick={() => onNavigate && onNavigate('registration', evt.id)}
                   className="text-[10px] font-bold text-[#123524] hover:text-[#FFBC00] hover:bg-[#123524] border border-[#123524]/20 hover:border-transparent px-3 py-1.5 rounded-lg transition-colors shrink-0 cursor-pointer"
@@ -214,7 +215,7 @@ export default function PublicEventCalendar({ onNavigate }: { onNavigate?: (tab:
       try {
         const { data, error } = await supabase
           .from('events')
-          .select('id, title, description, category, event_date, event_time, location, banner_url')
+          .select('id, title, description, category, event_date, event_time, location, banner_url, registration_required')
           .gte('event_date', startOfMonth)
           .lte('event_date', endOfMonth)
           .order('event_date');
@@ -362,7 +363,7 @@ export default function PublicEventCalendar({ onNavigate }: { onNavigate?: (tab:
                   onClick={() => onNavigate && onNavigate('registration', evt.id)}
                   className="text-[10px] font-bold bg-[#123524] hover:bg-[#FFBC00] text-white hover:text-[#123524] px-3 py-1.5 rounded-lg transition-colors shadow-xs"
                 >
-                  Register
+                  {evt.registration_required ? 'Register' : 'See details'}
                 </button>
               )}
             </div>

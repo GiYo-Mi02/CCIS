@@ -3,12 +3,15 @@ import { ToastMessage } from '../types/database';
 import { useAuth } from '../context/AuthContext';
 import { useRolePreview } from '../context/RolePreviewContext';
 import { useAdminActivity } from './adminActivity';
+import { adminPage, itemForPath, sectionForPath } from './navigation';
 import { canAccessAdminSection } from './roleAccess';
 
 interface AdminContextType {
   // Navigation
   activeSection: string;
-  setActiveSection: (s: string) => void;
+  /** The event a page shows, for the pages that open one at a time. */
+  activeItem: string | null;
+  setActiveSection: (section: string, item?: string) => void;
   activity: ReturnType<typeof useAdminActivity>;
 
   // Toast
@@ -25,51 +28,10 @@ export function useAdmin(): AdminContextType {
   return ctx;
 }
 
-const sectionToPathMap: Record<string, string> = {
-  dashboard: '/admin/dashboard',
-  announcements: '/admin/announcements',
-  registration: '/admin/events',
-  scanner: '/admin/scanner',
-  officers: '/admin/officers',
-  messages: '/admin/messages',
-  calendar: '/admin/calendar',
-  settings: '/admin/settings',
-  users: '/admin/users',
-  verification: '/admin/verification',
-  faqs: '/admin/faqs',
-  showcase: '/admin/showcase',
-  audit: '/admin/audit-logs',
-};
-
-const pathToSectionMap: Record<string, string> = {
-  '/admin': 'dashboard',
-  '/admin/': 'dashboard',
-  '/admin/dashboard': 'dashboard',
-  '/admin/announcements': 'announcements',
-  '/admin/events': 'registration',
-  '/admin/registration': 'registration',
-  '/admin/scanner': 'scanner',
-  '/admin/officers': 'officers',
-  '/admin/messages': 'messages',
-  '/admin/inbox': 'messages',
-  '/admin/calendar': 'calendar',
-  '/admin/settings': 'settings',
-  '/admin/roles': 'settings',
-  '/admin/users': 'users',
-  '/admin/verification': 'verification',
-  '/admin/faqs': 'faqs',
-  '/admin/showcase': 'showcase',
-  '/admin/audit-logs': 'audit',
-};
-
-function getInitialSection() {
-  const path = window.location.pathname.toLowerCase();
-  return pathToSectionMap[path] || 'dashboard';
-}
-
 export function AdminProvider({ children }: { children: React.ReactNode }) {
   // Navigation
-  const [activeSection, setActiveSectionState] = useState(getInitialSection);
+  const [activeSection, setActiveSectionState] = useState<string>(() => sectionForPath(window.location.pathname));
+  const [activeItem, setActiveItem] = useState<string | null>(() => itemForPath(window.location.pathname));
   const { isAdmin, profile, session } = useAuth();
   const { isRolePreviewing } = useRolePreview();
   const onDashboard = activeSection === 'dashboard' || !canAccessAdminSection(profile?.role, activeSection);
@@ -78,19 +40,19 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   // Listen to browser back/forward navigation within admin
   React.useEffect(() => {
     const handlePopState = () => {
-      const path = window.location.pathname.toLowerCase();
-      if (path.startsWith('/admin')) {
-        const section = pathToSectionMap[path] || 'dashboard';
-        setActiveSectionState(section);
-      }
+      const path = window.location.pathname;
+      if (!path.toLowerCase().startsWith('/admin')) return;
+      setActiveSectionState(sectionForPath(path));
+      setActiveItem(itemForPath(path));
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  const setActiveSection = useCallback((section: string) => {
+  const setActiveSection = useCallback((section: string, item?: string) => {
     setActiveSectionState(section);
-    const targetPath = sectionToPathMap[section] || '/admin/dashboard';
+    setActiveItem(item ?? null);
+    const targetPath = item ? `${adminPage(section).path}/${item}` : adminPage(section).path;
     if (window.location.pathname !== targetPath) {
       window.history.pushState({ section }, '', targetPath);
     }
@@ -104,7 +66,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
     setToasts(prev => [...prev, { id, message, type }]);
     setTimeout(() => {
       setToasts(prev => prev.filter(t => t.id !== id));
-    }, 3500);
+    }, 5000);
   }, []);
 
   const dismissToast = useCallback((id: string) => {
@@ -112,9 +74,9 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(() => ({
-    activeSection, setActiveSection, activity,
+    activeSection, activeItem, setActiveSection, activity,
     toasts, showToast, dismissToast,
-  }), [activeSection, setActiveSection, activity, toasts, showToast, dismissToast]);
+  }), [activeSection, activeItem, setActiveSection, activity, toasts, showToast, dismissToast]);
 
   return (
     <AdminContext.Provider value={value}>

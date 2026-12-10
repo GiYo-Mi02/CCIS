@@ -1,420 +1,356 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Search, Download, ClipboardList, Eye, CheckCircle, Trash } from 'lucide-react';
-import { useAdmin } from '../AdminContext';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ClipboardList, Download, SearchX } from 'lucide-react';
+import type { EventForm, FormQuestion } from '../../lib/eventForms';
+import { manilaToday } from '../../lib/eventTime';
 import { supabase } from '../../lib/supabase';
-import { EventRegistration, EventItem } from '../../types/database';
-import StatusBadge from '../components/StatusBadge';
-import { getRegistrationBadge } from '../components/statusBadges';
-import Modal from '../components/Modal';
-import EmptyState from '../components/EmptyState';
+import { useAdmin } from '../AdminContext';
+import EventPicker from '../components/events/EventPicker';
+import RegistrantDrawer, { FileButton } from '../components/events/RegistrantDrawer';
 import Pagination from '../components/Pagination';
-import { withSessionRefreshRetry } from '../../lib/supabaseRequest';
-import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts';
+import { eventLine, likelyEvent, type AdminEvent } from '../eventData';
+import { listRegistrants } from '../listRegistrants';
+import {
+  registrantAnswer, registrantName, registrantsCsv, registrantTag,
+  type FileNames, type Registrant, type RegistrantList, type RegistrantQuery, type RegistrantSort, type RegistrantState,
+} from '../registrants';
+import Avatar from '../ui/Avatar';
+import Button from '../ui/Button';
+import { ConfirmDialog } from '../ui/Dialog';
+import { EmptyNote, LoadError, SkeletonRows } from '../ui/Feedback';
+import { SearchField, SelectField } from '../ui/Field';
+import { actionError, classLabel, fullTime, shortTime } from '../ui/format';
+import Tabs from '../ui/Tabs';
+import Tag from '../ui/Tag';
+import { useEvents } from '../useEvents';
 
+const PAGE_SIZE = 50;
+
+/** Who signed up for an event, who came, and what they answered. */
 export default function RegistrationManager() {
-  const { showToast } = useAdmin();
-  const [registrations, setRegistrations] = useState<EventRegistration[]>([]);
-  const [events, setEvents] = useState<EventItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [eventFilter, setEventFilter] = useState('ALL');
-  const [selectedReg, setSelectedReg] = useState<EventRegistration | null>(null);
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [deletingAll, setDeletingAll] = useState(false);
-  const deletingAllRef = useRef(false);
+  const { activeItem, setActiveSection } = useAdmin();
+  const { events, failed, retry } = useEvents();
 
-  // Pagination states
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalCount, setTotalCount] = useState(0);
-  const pageSize = 50;
-
-  // Stats states
-  const [stats, setStats] = useState({ total: 0, confirmed: 0, pending: 0, attended: 0, cancelled: 0 });
-
-  const fetchData = useCallback(async () => {
-    setLoading(true);
-
-    try {
-      // 1. Fetch events list once
-      if (events.length === 0) {
-        const { data: eventsData, error: eventsError } = await withSessionRefreshRetry(() =>
-          supabase.from('events').select('id, title').order('event_date')
-        );
-        if (eventsError) throw eventsError;
-        if (eventsData) setEvents(eventsData as EventItem[]);
-      }
-
-      // 2. Fetch the purpose-limited registration projection and aggregate
-      // counts from a role-checked server function.
-      const offset = (page - 1) * pageSize;
-      const { data, error } = await withSessionRefreshRetry(() =>
-        supabase.rpc('list_registration_admin_rows', {
-          p_search: search.trim() || null,
-          p_event_id: eventFilter === 'ALL' ? null : eventFilter,
-          p_limit: pageSize,
-          p_offset: offset,
-        })
-      );
-
-      if (error) throw error;
-
-      const result = data as {
-        rows?: EventRegistration[];
-        total?: number;
-        confirmed?: number;
-        pending?: number;
-        attended?: number;
-        cancelled?: number;
-      } | null;
-      const totalMatched = Number(result?.total || 0);
-      setTotalCount(totalMatched);
-      setTotalPages(Math.max(1, Math.ceil(totalMatched / pageSize)));
-
-      setStats({
-        total: totalMatched,
-        confirmed: Number(result?.confirmed || 0),
-        pending: Number(result?.pending || 0),
-        attended: Number(result?.attended || 0),
-        cancelled: Number(result?.cancelled || 0),
-      });
-      setRegistrations(result?.rows || []);
-    } catch (err: any) {
-      console.error(err);
-      showToast('Failed to load registrations: ' + (err?.message || 'Unknown error'), 'error');
-    } finally {
-      setLoading(false);
-    }
-  }, [eventFilter, events.length, page, search, showToast]);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
-
-  const handleSearchChange = (val: string) => {
-    setSearch(val);
-    setPage(1);
-  };
-
-  const handleEventFilterChange = (val: string) => {
-    setEventFilter(val);
-    setPage(1);
-  };
-
-  const toggleSelect = (id: string) => {
-    setSelectedIds(prev => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
-      return next;
-    });
-  };
-
-  const toggleSelectAll = () => {
-    if (selectedIds.size === registrations.length) {
-      setSelectedIds(new Set());
-    } else {
-      setSelectedIds(new Set(registrations.map(r => r.id)));
-    }
-  };
-
-  const markAttended = async () => {
-    const ids = Array.from(selectedIds);
-    const { error } = await supabase.from('event_registrations').update({ status: 'attended' }).in('id', ids);
-    if (error) { showToast('Failed to update status', 'error'); return; }
-    showToast(`${ids.length} registrants marked as attended`, 'success');
-    setSelectedIds(new Set());
-    fetchData();
-  };
-
-  const handleDelete = async (id: string) => {
-    if (!window.confirm('Are you sure you want to delete this registration? This action cannot be undone.')) return;
-    
-    const { error } = await supabase
-      .from('event_registrations')
-      .delete()
-      .eq('id', id);
-
-    if (error) {
-      showToast('Failed to delete registration: ' + error.message, 'error');
-      return;
-    }
-
-    showToast('Registration deleted.', 'success');
-    // Adjust page if we deleted the last item on a page
-    if (registrations.length === 1 && page > 1) {
-      setPage(prev => prev - 1);
-    } else {
-      fetchData();
-    }
-  };
-
-  const handleDeleteAll = async () => {
-    if (deletingAllRef.current || !window.confirm('WARNING: Are you sure you want to delete ALL registrations? This cannot be undone.')) return;
-    deletingAllRef.current = true;
-    setDeletingAll(true);
-    try {
-      const { error } = await supabase.from('event_registrations').delete().not('id', 'is', null);
-      if (error) { showToast('Failed to delete all', 'error'); return; }
-      showToast('All registrations deleted', 'success');
-      setPage(1);
-      fetchData();
-    } finally {
-      deletingAllRef.current = false;
-      setDeletingAll(false);
-    }
-  };
-
-  const exportCsv = () => {
-    const toExport = selectedIds.size > 0 ? registrations.filter(r => selectedIds.has(r.id)) : registrations;
-    if (toExport.length === 0) {
-      showToast('No registrations to export', 'warning');
-      return;
-    }
-    const csvCell = (value: unknown) => {
-      const text = String(value ?? '');
-      const safeText = /^[\s\x00-\x1F\x7F\uFEFF]*[=+\-@]/.test(text) ? `'${text}` : text;
-      return `"${safeText.replace(/"/g, '""')}"`;
-    };
-    const csvRow = (values: unknown[]) => values.map(csvCell).join(',');
-    const csv = [
-      csvRow(['Name', 'Email', 'Student Number', 'Section', 'Event', 'Registration Type', 'Status', 'Registered At']),
-      ...toExport.map(r => csvRow([
-        r.profiles?.full_name,
-        r.profiles?.email,
-        r.profiles?.student_number,
-        r.profiles?.section,
-        r.events?.title,
-        r.attendance_origin === 'walk_in' ? 'Walk-in / Non-registrant' : 'Registrant',
-        r.status === 'confirmed' || r.status === 'pending' ? 'Not Attended' : r.status === 'attended' ? 'Attended' : r.status,
-        r.registered_at,
-      ])),
-    ].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = 'registrations.csv'; a.click();
-    URL.revokeObjectURL(url);
-    showToast('CSV exported!', 'success');
-  };
-
-  // Recharts Pie Chart configuration
-  const chartData = [
-    { name: 'Not Attended', value: stats.confirmed + stats.pending, color: '#E0A100' },
-    { name: 'Attended', value: stats.attended, color: '#0D9488' },
-    { name: 'Cancelled', value: stats.cancelled, color: '#9CA3AF' }
-  ].filter(d => d.value > 0);
-
-  if (loading && registrations.length === 0) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <div className="w-8 h-8 border-3 border-[#F5B400] border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
-  }
+  if (failed) return <LoadError onRetry={retry}>The events could not load.</LoadError>;
+  if (!events) return <div className="rounded-xl border border-line bg-card"><SkeletonRows label="Loading events" /></div>;
+  const event = events.find(item => item.id === activeItem) ?? likelyEvent(events, manilaToday());
+  if (!event) return <div className="rounded-xl border border-line bg-card"><EmptyNote icon={ClipboardList} title="No events yet">Registrations show up here once there is an event.</EmptyNote></div>;
 
   return (
-    <div className="space-y-5 animate-fade-in">
-      {/* Toolbar */}
-      <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3 w-full">
-        <div className="flex flex-wrap items-center gap-2">
-          <label htmlFor="registration-event-filter" className="sr-only">Filter registrations by event</label>
-          <select id="registration-event-filter" value={eventFilter} onChange={(e) => handleEventFilterChange(e.target.value)}
-            className="bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#F5B400] text-admin-text flex-1 sm:flex-initial">
-            <option value="ALL">All Events</option>
-            {events.map(ev => (<option key={ev.id} value={ev.id}>{ev.title}</option>))}
-          </select>
-          <button onClick={exportCsv}
-            className="border border-admin-success text-admin-success hover:bg-admin-success/5 px-4 py-2 rounded-lg font-bold text-xs uppercase tracking-wider flex items-center gap-2 transition-colors cursor-pointer flex-1 sm:flex-initial justify-center">
-            <Download size={14} /> Export CSV
-          </button>
-          {totalCount > 0 && (
-            <button onClick={handleDeleteAll} disabled={deletingAll}
-              className="bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 px-3 py-2 rounded-lg font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer flex-1 sm:flex-initial justify-center disabled:opacity-40 disabled:cursor-not-allowed">
-              <Trash size={13} /> Delete All
-            </button>
-          )}
-        </div>
-        <div className="hidden md:block flex-1" />
-        <div className="relative w-full md:w-64">
-          <label htmlFor="registration-search" className="sr-only">Search registrations by name or email</label>
-          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-          <input id="registration-search" type="text" value={search} onChange={(e) => handleSearchChange(e.target.value)}
-            placeholder="Search by name or email..."
-            className="w-full bg-white border border-gray-200 rounded-lg pl-9 pr-4 py-2 text-sm outline-none focus:border-[#F5B400] focus:ring-1 focus:ring-[#F5B400] transition-colors" />
-        </div>
+    <div className="space-y-4">
+      <div>
+        <EventPicker events={events} value={event.id} onChange={id => setActiveSection('registration', id)} className="max-w-xl" />
+        <p className="pt-1.5 text-sm text-ink-soft">{eventLine(event)}</p>
+      </div>
+      <Registrants key={event.id} event={event} />
+    </div>
+  );
+}
+
+type Status = 'confirmed' | 'attended' | 'cancelled';
+
+const NOBODY: Record<RegistrantState | '', string> = {
+  '': 'No one yet',
+  going: 'No one is waiting to arrive',
+  attended: 'No one has arrived yet',
+  walk_in: 'No walk-ins',
+  cancelled: 'No cancelled registrations',
+};
+
+const DONE: Record<Status, string> = { confirmed: 'back on the list', attended: 'marked as attended', cancelled: 'cancelled' };
+
+function Registrants({ event }: { event: AdminEvent }) {
+  const { showToast } = useAdmin();
+  const [view, setView] = useState<'people' | 'answers'>('people');
+  const [query, setQuery] = useState<RegistrantQuery>({ search: '', state: '', sort: 'newest' });
+  const [searchText, setSearchText] = useState('');
+  const [page, setPage] = useState(1);
+  const [list, setList] = useState<RegistrantList | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [questions, setQuestions] = useState<FormQuestion[]>([]);
+  const [files, setFiles] = useState<FileNames>(new Map());
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState<Registrant[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const request = useRef(0);
+
+  const change = useCallback((next: Partial<RegistrantQuery>) => {
+    setSelected(new Set());
+    setPage(1);
+    setQuery(current => ({ ...current, ...next }));
+  }, []);
+
+  useEffect(() => {
+    const search = searchText.trim();
+    if (search === query.search) return;
+    const timer = setTimeout(() => change({ search }), 300);
+    return () => clearTimeout(timer);
+  }, [change, query.search, searchText]);
+
+  const load = useCallback(async () => {
+    const id = ++request.current;
+    try {
+      const found = await listRegistrants(event.id, query, PAGE_SIZE, (page - 1) * PAGE_SIZE);
+      if (id !== request.current) return;
+      setList(found);
+      setFailed(false);
+      if (found.rows.length === 0 && found.total > 0) setPage(Math.ceil(found.total / PAGE_SIZE));
+    } catch {
+      if (id === request.current) setFailed(true);
+    }
+  }, [event.id, page, query]);
+  useEffect(() => {
+    void load();
+    // Scans and sign-ups keep arriving while the page is open.
+    const refresh = () => { if (document.visibilityState === 'visible') void load(); };
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      request.current += 1;
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [load]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const { data: form } = await supabase.from('event_forms').select('questions').eq('event_id', event.id).eq('kind', 'registration').maybeSingle<Pick<EventForm, 'questions'>>();
+      const asked = form?.questions.filter(question => question.type !== 'heading') ?? [];
+      if (cancelled) return;
+      setQuestions(asked);
+      if (!asked.some(question => question.type === 'file')) return;
+      const { data: attached } = await supabase.from('event_form_files').select('id, file_name').eq('event_id', event.id).not('registration_id', 'is', null).limit(5000).returns<{ id: string; file_name: string }[]>();
+      if (!cancelled) setFiles(new Map(attached?.map(file => [file.id, file.file_name])));
+    })();
+    return () => { cancelled = true; };
+  }, [event.id]);
+
+  const rows = list?.rows ?? [];
+  const counts = list?.counts;
+  const everyone = counts ? counts.going + counts.attended + counts.cancelled : 0;
+  const chosen = rows.filter(row => selected.has(row.id));
+  const opened = rows.find(row => row.id === openId);
+  const pages = Math.max(1, Math.ceil((list?.total ?? 0) / PAGE_SIZE));
+  const filtered = Boolean(query.search || query.state);
+
+  async function setStatus(people: Registrant[], status: Status) {
+    setBusy(true);
+    const { data, error } = await supabase.rpc('set_registration_status', { p_ids: people.map(person => person.id), p_status: status });
+    setBusy(false);
+    setCancelling(null);
+    if (error) {
+      showToast(error.message === 'EVENT_FULL' ? 'This event is full. Raise its slots in Events & Forms first.' : actionError(error, 'Nothing was changed. Try again.'), 'error');
+      return;
+    }
+    const changed = Number(data);
+    const who = people.length === 1 ? registrantName(people[0]) : `${changed} ${changed === 1 ? 'student' : 'students'}`;
+    showToast(changed === 0 ? 'Nothing to change' : `${who} ${people.length === 1 ? 'is' : changed === 1 ? 'is' : 'are'} ${DONE[status]}`);
+    setSelected(new Set());
+    setOpenId(null);
+    void load();
+  }
+
+  const ask = (people: Registrant[], status: Status) => {
+    if (status === 'cancelled') setCancelling(people);
+    else void setStatus(people, status);
+  };
+
+  async function download() {
+    setExporting(true);
+    try {
+      const all: Registrant[] = [];
+      for (let total = Infinity; all.length < total;) {
+        const part = await listRegistrants(event.id, { ...query, sort: 'name' }, 5000, all.length);
+        all.push(...part.rows);
+        total = part.rows.length === 0 ? all.length : part.total;
+      }
+      // The mark at the start tells Excel the file is UTF-8.
+      const url = URL.createObjectURL(new Blob(['\uFEFF', registrantsCsv(all, questions, files)], { type: 'text/csv;charset=utf-8' }));
+      const name = event.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'event';
+      Object.assign(document.createElement('a'), { href: url, download: `${name}-registrants.csv` }).click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } catch {
+      showToast('The list was not downloaded. Try again.', 'error');
+    } finally {
+      setExporting(false);
+    }
+  }
+
+  const toggle = (id: string) => setSelected(current => {
+    const next = new Set(current);
+    if (!next.delete(id)) next.add(id);
+    return next;
+  });
+  const allChosen = rows.length > 0 && chosen.length === rows.length;
+  const arriving = chosen.filter(row => row.status === 'confirmed' || row.status === 'pending');
+  const active = chosen.filter(row => row.status !== 'cancelled');
+  const gone = chosen.filter(row => row.status === 'cancelled');
+
+  return (
+    <div className="space-y-4">
+      {counts && (
+        <dl className="flex flex-wrap gap-x-6 gap-y-2 sm:gap-x-8">
+          <Count label="Registered" value={counts.going + counts.attended - counts.walk_in} of={event.registration_required ? event.registration_cap : null} />
+          <Count label="Attended" value={counts.attended} />
+          {counts.walk_in > 0 && <Count label="Walk-ins" value={counts.walk_in} />}
+          {counts.cancelled > 0 && <Count label="Cancelled" value={counts.cancelled} />}
+        </dl>
+      )}
+      {questions.length > 0 && (
+        <Tabs<'people' | 'answers'> label="View" value={view} onChange={setView} tabs={[{ id: 'people', label: 'Registrants' }, { id: 'answers', label: 'Answers' }]} />
+      )}
+
+      <div className="grid grid-cols-2 gap-2 lg:flex">
+        <SearchField className="col-span-2 lg:flex-1" label="Search registrants" value={searchText} onChange={setSearchText} placeholder="Name, student number, email or section" />
+        <SelectField className="lg:w-44" label="Status" value={query.state} onChange={state => change({ state: state as RegistrantQuery['state'] })}>
+          <option value="">Everyone</option>
+          <option value="going">Not yet arrived</option>
+          <option value="attended">Attended</option>
+          <option value="walk_in">Walk-ins</option>
+          <option value="cancelled">Cancelled</option>
+        </SelectField>
+        <SelectField className="lg:w-44" label="Sort by" value={query.sort} onChange={sort => change({ sort: sort as RegistrantSort })}>
+          <option value="newest">Newest first</option>
+          <option value="name">Name, A to Z</option>
+          <option value="section">Program and section</option>
+        </SelectField>
+        <Button variant="primary" className="col-span-2" onClick={() => void download()} loading={exporting} disabled={!list?.total}>
+          {!exporting && <Download size={16} aria-hidden="true" />}Download list
+        </Button>
       </div>
 
-      {/* Stats Cards + Pie Chart Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {/* Left Column: Stats Cards (8 columns) */}
-        <div className="lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {[
-            { label: 'Total', value: stats.total, color: 'text-[#1A3C2E]' },
-            { label: 'Not Attended', value: stats.confirmed + stats.pending, color: 'text-admin-warning' },
-            { label: 'Attended', value: stats.attended, color: 'text-[#0D9488]' },
-            { label: 'Cancelled', value: stats.cancelled, color: 'text-gray-400' },
-          ].map(s => (
-            <div key={s.label} className="bg-white rounded-xl border border-gray-100 px-4 py-4 shadow-sm flex flex-col justify-center">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">{s.label}</p>
-              <p className={`font-black text-2xl mt-1 ${s.color}`}>{s.value}</p>
-            </div>
-          ))}
-        </div>
-
-        {/* Right Column: Donut Breakdown Chart (4 columns) */}
-        <div className="lg:col-span-4 bg-white rounded-xl border border-gray-100 p-4 shadow-sm flex flex-col items-start justify-center min-h-30">
-          <h4 className="text-[10px] font-bold uppercase tracking-wider text-gray-400 w-full mb-1 text-left">Status Breakdown</h4>
-          {stats.total === 0 ? (
-            <p className="text-xs text-gray-400 py-6 text-center w-full">No records found</p>
+      {failed ? <LoadError onRetry={() => void load()}>The registrants could not load.</LoadError> : (
+        <div className="overflow-hidden rounded-xl border border-line bg-card">
+          {!list ? <SkeletonRows rows={6} label="Loading registrants" /> : rows.length === 0 ? (
+            filtered && everyone > 0
+              ? <EmptyNote icon={SearchX} title={query.search ? 'No one matches' : NOBODY[query.state]} />
+              : <EmptyNote icon={ClipboardList} title="No one yet">{event.registration_required ? 'Students appear here as they register.' : 'This event is open to all. Students appear here when they are scanned in.'}</EmptyNote>
+          ) : view === 'answers' && questions.length > 0 ? (
+            <AnswerTable rows={rows} questions={questions} files={files} onOpen={setOpenId} />
           ) : (
-            <div className="w-full h-24 min-h-0 min-w-0">
-              <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
-                <PieChart>
-                  <Pie
-                    data={chartData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={18}
-                    outerRadius={32}
-                    paddingAngle={3}
-                    dataKey="value"
-                  >
-                    {chartData.map(entry => (
-                      <Cell key={entry.name} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    contentStyle={{ fontSize: '10px', borderRadius: '8px', padding: '4px 8px' }}
-                    itemStyle={{ padding: 0 }}
-                  />
-                  <Legend
-                    verticalAlign="middle"
-                    align="right"
-                    layout="vertical"
-                    iconSize={6}
-                    wrapperStyle={{ fontSize: '9px', paddingLeft: '8px' }}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
+            <>
+              <label className="flex min-h-11 cursor-pointer items-center gap-3 border-b border-line bg-admin-bg px-4 text-sm font-medium text-ink-soft">
+                <input
+                  type="checkbox"
+                  className="size-5 accent-forest"
+                  checked={allChosen}
+                  ref={box => { if (box) box.indeterminate = chosen.length > 0 && !allChosen; }}
+                  onChange={() => setSelected(allChosen ? new Set() : new Set(rows.map(row => row.id)))}
+                />
+                Select the {rows.length} shown
+              </label>
+              <ul className="divide-y divide-line">
+                {rows.map(row => <RegistrantRow key={row.id} row={row} chosen={selected.has(row.id)} onToggle={() => toggle(row.id)} onOpen={() => setOpenId(row.id)} />)}
+              </ul>
+            </>
           )}
         </div>
-      </div>
+      )}
+      <Pagination currentPage={page} totalPages={pages} onPageChange={next => { setSelected(new Set()); setPage(next); window.scrollTo({ top: 0 }); }} />
 
-      {/* Bulk actions */}
-      {selectedIds.size > 0 && (
-        <div className="bg-[#F5B400]/10 border border-[#F5B400]/20 rounded-lg px-4 py-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 animate-fade-in w-full">
-          <div className="flex items-center justify-between sm:justify-start gap-4">
-            <span className="text-xs font-bold text-[#1A3C2E]">{selectedIds.size} selected</span>
-            <button onClick={() => setSelectedIds(new Set())} className="sm:hidden text-xs text-gray-400 hover:text-gray-600 font-bold uppercase tracking-wider">Clear</button>
+      {chosen.length > 0 && view === 'people' && (
+        <div className="sticky bottom-3 z-20 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl bg-forest px-4 py-2.5 text-white shadow-lift">
+          <p role="status" className="text-sm font-semibold">{chosen.length} selected</p>
+          <div className="flex flex-wrap gap-2">
+            <BarButton onClick={() => setSelected(new Set())}>Clear</BarButton>
+            {active.length > 0 && <BarButton disabled={busy} onClick={() => ask(active, 'cancelled')}>Cancel {active.length}</BarButton>}
+            {gone.length > 0 && <BarButton disabled={busy} onClick={() => ask(gone, 'confirmed')}>Restore {gone.length}</BarButton>}
+            {arriving.length > 0 && <BarButton strong disabled={busy} onClick={() => ask(arriving, 'attended')}>Mark {arriving.length} attended</BarButton>}
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <button onClick={markAttended} className="text-xs font-bold text-admin-success hover:underline flex items-center gap-1 cursor-pointer">
-              <CheckCircle size={13} /> Mark Attended
-            </button>
-            <button onClick={exportCsv} className="text-xs font-bold text-[#1A3C2E] hover:underline flex items-center gap-1 cursor-pointer">
-              <Download size={13} /> Export Selected
-            </button>
-          </div>
-          <button onClick={() => setSelectedIds(new Set())} className="hidden sm:block ml-auto text-xs text-gray-400 hover:text-gray-600 font-bold uppercase tracking-wider">Clear</button>
         </div>
       )}
 
-      {/* Table */}
-      {registrations.length === 0 ? (
-        <EmptyState icon={ClipboardList} title="No registrations found" description="Registrations will appear here when students sign up." />
-      ) : (
-        <>
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="bg-gray-50 border-b border-gray-100">
-                    <th className="px-4 py-3 w-10">
-                      <input type="checkbox" aria-label="Select all registrations" checked={selectedIds.size === registrations.length && registrations.length > 0}
-                        onChange={toggleSelectAll} className="w-4 h-4 rounded border-gray-300 text-[#F5B400] focus:ring-[#F5B400] cursor-pointer" />
-                    </th>
-                    <th className="text-left px-4 py-3 font-bold text-[10px] uppercase tracking-wider text-gray-400">Name</th>
-                    <th className="text-left px-4 py-3 font-bold text-[10px] uppercase tracking-wider text-gray-400">Email</th>
-                    <th className="text-left px-4 py-3 font-bold text-[10px] uppercase tracking-wider text-gray-400">Section</th>
-                    <th className="text-left px-4 py-3 font-bold text-[10px] uppercase tracking-wider text-gray-400">Event</th>
-                    <th className="text-left px-4 py-3 font-bold text-[10px] uppercase tracking-wider text-gray-400">Registration</th>
-                    <th className="text-left px-4 py-3 font-bold text-[10px] uppercase tracking-wider text-gray-400">Status</th>
-                    <th className="text-left px-4 py-3 font-bold text-[10px] uppercase tracking-wider text-gray-400">Registered</th>
-                    <th className="text-right px-5 py-3 font-bold text-[10px] uppercase tracking-wider text-gray-400">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-50">
-                  {registrations.map(reg => {
-                    const badge = getRegistrationBadge(reg.status);
-                    return (
-                      <tr key={reg.id} className="hover:bg-[#1A3C2E]/2 transition-colors cursor-pointer" onClick={() => setSelectedReg(reg)}>
-                        <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
-                          <input type="checkbox" aria-label={`Select ${reg.profiles?.full_name || 'student registration'}`} checked={selectedIds.has(reg.id)} onChange={() => toggleSelect(reg.id)}
-                            className="w-4 h-4 rounded border-gray-300 text-[#F5B400] focus:ring-[#F5B400] cursor-pointer" />
-                        </td>
-                        <td className="px-4 py-3 font-semibold text-admin-text">{reg.profiles?.full_name || 'Student'}</td>
-                        <td className="px-4 py-3 text-gray-500 font-mono text-xs">{reg.profiles?.email || ''}</td>
-                        <td className="px-4 py-3 text-gray-500 font-mono text-xs">{reg.profiles?.section || '—'}</td>
-                        <td className="px-4 py-3 text-gray-500 text-xs">{reg.events?.title || 'Event'}</td>
-                        <td className="px-4 py-3">
-                          <StatusBadge
-                            variant={reg.attendance_origin === 'walk_in' ? 'warning' : 'success'}
-                            label={reg.attendance_origin === 'walk_in' ? 'Walk-in / Non-registrant' : 'Registrant'}
-                          />
-                        </td>
-                        <td className="px-4 py-3"><StatusBadge variant={badge.variant} label={badge.label} /></td>
-                        <td className="px-4 py-3 text-gray-400 font-mono text-xs">
-                          {new Date(reg.registered_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                        </td>
-                        <td className="px-5 py-3 text-right space-x-1" onClick={(e) => e.stopPropagation()}>
-                          <button onClick={() => setSelectedReg(reg)} className="p-1.5 rounded-lg text-gray-400 hover:text-[#1A3C2E] hover:bg-gray-100 transition-colors" title="View Details" aria-label="View registration details">
-                            <Eye size={14} />
-                          </button>
-                          <button onClick={() => handleDelete(reg.id)} className="p-1.5 rounded-lg text-gray-400 hover:text-rose-600 hover:bg-rose-50 transition-colors" title="Delete Registration" aria-label="Delete registration">
-                            <Trash size={14} />
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Dynamic pagination component */}
-          <Pagination
-            currentPage={page}
-            totalPages={totalPages}
-            onPageChange={(p) => setPage(p)}
-          />
-        </>
+      {opened && !cancelling && (
+        <RegistrantDrawer registrant={opened} questions={questions} files={files} busy={busy} onStatus={status => ask([opened], status)} onClose={() => setOpenId(null)} />
       )}
-
-      {/* Detail slide-over */}
-      {selectedReg && (
-        <Modal isOpen={true} onClose={() => setSelectedReg(null)} title="Registration Details">
-          <div className="space-y-4">
-            {[
-              { label: 'Name', value: selectedReg.profiles?.full_name || 'Student' },
-              { label: 'Email', value: selectedReg.profiles?.email || '' },
-              { label: 'Student Number', value: selectedReg.profiles?.student_number || '—' },
-              { label: 'Section', value: selectedReg.profiles?.section || '—' },
-              { label: 'Event', value: selectedReg.events?.title || 'Event' },
-              { label: 'Registration', value: selectedReg.attendance_origin === 'walk_in' ? 'Walk-in / Non-registrant' : 'Registrant' },
-              { label: 'Event Date', value: selectedReg.events?.event_date || '' },
-              { label: 'Registered At', value: new Date(selectedReg.registered_at).toLocaleString() },
-              { label: 'Status', value: selectedReg.status === 'confirmed' || selectedReg.status === 'pending' ? 'Not Attended' : selectedReg.status === 'attended' ? 'Attended' : selectedReg.status },
-            ].map(item => (
-              <div key={item.label}>
-                <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400 mb-0.5">{item.label}</p>
-                <p className="text-sm font-medium text-admin-text">{item.value}</p>
-              </div>
-            ))}
-          </div>
-        </Modal>
+      {cancelling && (
+        <ConfirmDialog
+          title={cancelling.length === 1 ? 'Cancel this registration?' : `Cancel ${cancelling.length} registrations?`}
+          confirmLabel={cancelling.length === 1 ? 'Cancel registration' : `Cancel ${cancelling.length}`}
+          danger
+          busy={busy}
+          onConfirm={() => void setStatus(cancelling, 'cancelled')}
+          onClose={() => setCancelling(null)}
+        >
+          <p>{cancelling.length === 1 ? <><strong>{registrantName(cancelling[0])}</strong> loses their place and their ticket stops working.</> : 'These students lose their places and their tickets stop working.'}</p>
+          <p className="pt-2">Nothing is deleted. You can restore a registration later.</p>
+        </ConfirmDialog>
       )}
+    </div>
+  );
+}
+
+function Count({ label, value, of }: { label: string; value: number; of?: number | null }) {
+  return (
+    <div className="flex flex-col-reverse">
+      <dt className="text-sm text-ink-soft">{label}</dt>
+      <dd className="text-2xl font-bold">{value}{of ? <span className="text-base font-medium text-ink-soft"> of {of}</span> : null}</dd>
+    </div>
+  );
+}
+
+function BarButton({ strong, children, ...rest }: { strong?: boolean; children: React.ReactNode; onClick: () => void; disabled?: boolean }) {
+  return (
+    <button type="button" {...rest} className={`min-h-11 rounded-lg px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-60 md:min-h-10 ${strong ? 'bg-white text-forest hover:bg-white/90' : 'hover:bg-white/12'}`}>{children}</button>
+  );
+}
+
+function RegistrantRow({ row, chosen, onToggle, onOpen }: { row: Registrant; chosen: boolean; onToggle: () => void; onOpen: () => void }) {
+  const tag = registrantTag(row);
+  const name = registrantName(row);
+  const time = row.status === 'attended' && row.attended_at ? row.attended_at : row.registered_at;
+  return (
+    <li className={`flex items-center ${chosen ? 'bg-mint' : ''}`}>
+      <label className="grid size-12 shrink-0 cursor-pointer place-items-center">
+        <span className="sr-only">Select {name}</span>
+        <input type="checkbox" className="size-5 accent-forest" checked={chosen} onChange={onToggle} />
+      </label>
+      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-3 py-3 pr-4 text-left hover:bg-forest/4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest">
+        <span className="hidden sm:block"><Avatar name={name} url={row.avatar_url} /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-bold">{name}</span>
+          <span className="block truncate text-sm text-ink-soft">{[row.student_number, classLabel(row)].filter(Boolean).join(', ')}</span>
+        </span>
+        <span className="flex shrink-0 flex-col items-end gap-1">
+          <Tag tone={tag.tone}>{tag.label}</Tag>
+          <time dateTime={time} title={fullTime(time)} className="text-xs text-ink-soft">{shortTime(time)}</time>
+        </span>
+      </button>
+    </li>
+  );
+}
+
+function AnswerTable({ rows, questions, files, onOpen }: { rows: Registrant[]; questions: FormQuestion[]; files: FileNames; onOpen: (id: string) => void }) {
+  const asked = questions.filter(question => !question.archived || rows.some(row => row.answers && question.id in row.answers));
+  return (
+    <div className="overflow-x-auto" role="region" aria-label="Answers" tabIndex={0}>
+      <table className="w-full border-separate border-spacing-0 text-left text-sm">
+        <thead>
+          <tr>
+            <th scope="col" className="sticky left-0 z-10 border-r border-b border-line bg-admin-bg px-4 py-2.5 font-semibold">Student</th>
+            {asked.map(question => <th key={question.id} scope="col" className="max-w-72 min-w-44 border-b border-line bg-admin-bg px-4 py-2.5 align-bottom font-semibold">{question.label}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(row => (
+            <tr key={row.id}>
+              <th scope="row" className="sticky left-0 z-10 max-w-40 min-w-32 border-r border-b border-line bg-card px-4 py-2.5 align-top font-normal sm:max-w-64 sm:min-w-52">
+                <button type="button" onClick={() => onOpen(row.id)} className="text-left font-bold hover:underline focus-visible:outline-2 focus-visible:outline-forest">{registrantName(row)}</button>
+              </th>
+              {asked.map(question => {
+                const answer = row.answers?.[question.id];
+                return (
+                  <td key={question.id} className="max-w-72 min-w-44 border-b border-line px-4 py-2.5 align-top break-words">
+                    {question.type === 'file' && typeof answer === 'string'
+                      ? <FileButton id={answer} name={files.get(answer) ?? 'file'} />
+                      : <span className="line-clamp-4">{registrantAnswer(question, row, files) || <span className="text-ink-soft">–</span>}</span>}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

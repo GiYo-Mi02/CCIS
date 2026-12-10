@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useEffect, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { AdminProvider, useAdmin } from './AdminContext';
 import AdminLogin from './AdminLogin';
 import AdminSidebar from './components/AdminSidebar';
@@ -6,7 +6,11 @@ import AdminTopbar from './components/AdminTopbar';
 import ToastContainer from './components/Toast';
 import { useAuth } from '../context/AuthContext';
 import { useRolePreview } from '../context/RolePreviewContext';
+import { ROLE_LABELS } from '../types/database';
+import { adminNotices } from './navigation';
 import { canAccessAdminSection } from './roleAccess';
+import Button from './ui/Button';
+import { ModalShell } from './ui/Dialog';
 import { SHOWCASE_ENABLED } from '../lib/features';
 
 const Dashboard = lazy(() => import('./sections/Dashboard'));
@@ -15,6 +19,7 @@ const RegistrationManager = lazy(() => import('./sections/RegistrationManager'))
 const TicketScanner = lazy(() => import('./sections/TicketScanner'));
 const OfficersManager = lazy(() => import('./sections/OfficersManager'));
 const MessagesInbox = lazy(() => import('./sections/MessagesInbox'));
+const EventsManager = lazy(() => import('./sections/EventsManager'));
 const EventCalendar = lazy(() => import('./sections/EventCalendar'));
 const SettingsRoles = lazy(() => import('./sections/SettingsRoles'));
 const UserManager = lazy(() => import('./sections/UserManager'));
@@ -40,9 +45,10 @@ export default function AdminApp({ onExitAdmin }: AdminAppProps) {
 function AdminAppInner({ onExitAdmin }: AdminAppProps) {
   const { isAdmin, loading } = useAuth();
   const { activeSection, setActiveSection } = useAdmin();
-  const { effectiveRole, isRolePreviewing } = useRolePreview();
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const { effectiveRole, isRolePreviewing, exitRolePreview } = useRolePreview();
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => window.innerWidth < 1024);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  useArrivalToasts();
   const blockPreviewInteraction = (event: React.SyntheticEvent) => {
     if (!isRolePreviewing) return;
     event.preventDefault();
@@ -57,8 +63,8 @@ function AdminAppInner({ onExitAdmin }: AdminAppProps) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#1A3C2E] flex items-center justify-center">
-        <div className="w-8 h-8 border-3 border-[#F5B400] border-t-transparent rounded-full animate-spin" />
+      <div role="status" aria-label="Loading" className="flex min-h-dvh items-center justify-center bg-forest">
+        <div className="size-8 border-3 border-sun border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
@@ -74,15 +80,16 @@ function AdminAppInner({ onExitAdmin }: AdminAppProps) {
     if (!canAccessAdminSection(effectiveRole, activeSection)) {
       if (!isRolePreviewing) return <Dashboard />;
       return (
-        <div className="rounded-xl border border-[#123524]/25 bg-white p-8 text-center text-sm text-[#5E6E64]">
-          Student view: this role does not have access to the admin portal.
-        </div>
+        <p className="rounded-xl border border-line bg-card p-8 text-center text-sm text-ink-soft">
+          Students cannot open the admin portal.
+        </p>
       );
     }
 
     switch (activeSection) {
       case 'dashboard': return <Dashboard />;
       case 'announcements': return <AnnouncementsManager />;
+      case 'events': return <EventsManager />;
       case 'registration': return <RegistrationManager />;
       case 'scanner': return <TicketScanner />;
       case 'officers': return <OfficersManager />;
@@ -99,66 +106,65 @@ function AdminAppInner({ onExitAdmin }: AdminAppProps) {
     }
   };
 
-  return (
-    <div className="min-h-screen bg-admin-bg flex" id="admin-root">
-      {/* Sidebar — desktop */}
-      <div className="hidden md:block">
-        <AdminSidebar
-          collapsed={sidebarCollapsed}
-          onToggle={() => setSidebarCollapsed(!sidebarCollapsed)}
-          onExitAdmin={onExitAdmin}
-        />
-      </div>
+  const previewedRole = effectiveRole ? ROLE_LABELS[effectiveRole] : '';
 
-      {/* Mobile sidebar drawer */}
+  return (
+    <div className="flex min-h-dvh bg-admin-bg text-ink" id="admin-root">
+      <aside className={`fixed inset-y-0 left-0 z-40 hidden transition-[width] duration-200 motion-reduce:transition-none md:block ${sidebarCollapsed ? 'w-18' : 'w-64'}`}>
+        <AdminSidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} onExitAdmin={onExitAdmin} />
+      </aside>
+
       {mobileMenuOpen && (
-        <div className="md:hidden fixed inset-0 z-50">
-          <button
-            type="button"
-            aria-label="Close mobile navigation"
-            className="absolute inset-0 bg-black/40"
-            onClick={() => setMobileMenuOpen(false)}
-          />
+        <ModalShell label="Menu" side="left" className="border-0!" onClose={() => setMobileMenuOpen(false)}>
           <AdminSidebar
-            collapsed={false}
-            onToggle={() => setMobileMenuOpen(false)}
+            onNavigate={() => setMobileMenuOpen(false)}
             onExitAdmin={() => { setMobileMenuOpen(false); onExitAdmin(); }}
           />
-        </div>
+        </ModalShell>
       )}
 
-      {/* Main content area */}
-      <div className={`flex-1 min-w-0 w-full flex flex-col min-h-screen transition-all duration-300 ${
-        sidebarCollapsed ? 'md:ml-18' : 'md:ml-65'
-      }`}>
-        <AdminTopbar
-          sidebarCollapsed={sidebarCollapsed}
-          onMobileMenuToggle={() => setMobileMenuOpen(!mobileMenuOpen)}
-          mobileMenuOpen={mobileMenuOpen}
-        />
+      <div className={`flex min-w-0 flex-1 flex-col transition-[margin] duration-200 motion-reduce:transition-none ${sidebarCollapsed ? 'md:ml-18' : 'md:ml-64'}`}>
+        <AdminTopbar onOpenMenu={() => setMobileMenuOpen(true)} />
 
         {isRolePreviewing && (
-          <div role="status" aria-live="polite" className="border-b border-[#123524]/25 bg-amber-50 px-4 py-2 text-center text-xs font-semibold text-amber-900">
-            Role preview only. Content uses your DevCom access; admin controls are disabled and no changes can be saved.
+          <div role="status" aria-live="polite" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 border-b border-line bg-sun-soft px-4 py-1.5 text-sm text-ink">
+            <p>You are seeing the admin as <strong>{previewedRole}</strong>. Nothing here can be changed.</p>
+            <Button size="sm" onClick={exitRolePreview}>Stop preview</Button>
           </div>
         )}
 
-        {/* Page content */}
         <main
           inert={isRolePreviewing}
           onClickCapture={blockPreviewInteraction}
           onKeyDownCapture={blockPreviewInteraction}
           onSubmitCapture={blockPreviewInteraction}
-          className="flex-1 min-h-0 w-full p-4 md:p-6 overflow-y-auto admin-scrollbar"
+          className="mx-auto w-full max-w-screen-2xl flex-1 p-4 sm:p-5 lg:p-6"
         >
-          <Suspense fallback={<div className="p-8 text-sm text-[#5E6E64]">Loading section...</div>}>
+          <Suspense fallback={<p role="status" className="p-8 text-sm text-ink-soft">Loading…</p>}>
             {renderSection()}
           </Suspense>
         </main>
       </div>
 
-      {/* Toast container */}
       <ToastContainer />
     </div>
   );
+}
+
+/** Says when something new starts waiting, unless that page is already open. */
+function useArrivalToasts() {
+  const { activity, activeSection, showToast } = useAdmin();
+  const data = activity?.data;
+  const seen = useRef<Map<string, number> | null>(null);
+
+  useEffect(() => {
+    if (!data) return;
+    const notices = adminNotices(data);
+    const before = seen.current;
+    seen.current = new Map(notices.map(notice => [notice.key, notice.count]));
+    if (!before) return;
+    for (const notice of notices) {
+      if (notice.count > (before.get(notice.key) ?? 0) && notice.section !== activeSection) showToast(notice.arrived, 'info');
+    }
+  }, [activeSection, data, showToast]);
 }

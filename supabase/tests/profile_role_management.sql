@@ -15,7 +15,7 @@ INSERT INTO auth.users (
 
 UPDATE public.profiles SET role = 'devcom_head', status = 'approved' WHERE id = '30000000-0000-0000-0000-000000000001';
 UPDATE public.profiles SET role = 'officer', status = 'approved' WHERE id = '30000000-0000-0000-0000-000000000002';
-UPDATE public.profiles SET role = 'comm_registration', status = 'approved' WHERE id = '30000000-0000-0000-0000-000000000003';
+UPDATE public.profiles SET role = 'comm_welfare', status = 'approved' WHERE id = '30000000-0000-0000-0000-000000000003';
 
 DO $$
 DECLARE
@@ -69,7 +69,7 @@ BEGIN
     PERFORM public.admin_update_profile_role(
       '30000000-0000-0000-0000-000000000002', 'devcom_head', 'Escalated'
     );
-    RAISE EXCEPTION 'Registration role could invoke profile role management';
+    RAISE EXCEPTION 'Welfare role could invoke profile role management';
   EXCEPTION WHEN OTHERS THEN
     IF SQLERRM <> 'FORBIDDEN' THEN RAISE; END IF;
   END;

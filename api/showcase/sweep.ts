@@ -1,10 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { Buffer } from 'node:buffer';
-import { timingSafeEqual } from 'node:crypto';
 import { MediaRequestError } from '../_lib/media-policy.js';
 import { createR2Store } from '../_lib/r2.js';
-import { sendError, sendJson } from '../_lib/request-auth.js';
+import { isCronRequest, sendError, sendJson } from '../_lib/request-auth.js';
 import { sweepShowcasePhotos, type ShowcaseSweepSource } from '../_lib/showcase-upload.js';
 
 /**
@@ -18,15 +16,6 @@ import { sweepShowcasePhotos, type ShowcaseSweepSource } from '../_lib/showcase-
  * (server-side only: this is the one showcase path that uses it, for the two service-role-only
  * clean-up functions) and the R2_* variables.
  */
-
-function isCronRequest(request: IncomingMessage): boolean {
-  const secret = process.env.CRON_SECRET;
-  const header = request.headers.authorization ?? '';
-  if (!secret || secret.length < 16) return false;
-  const expected = Buffer.from(`Bearer ${secret}`);
-  const received = Buffer.from(header);
-  return expected.length === received.length && timingSafeEqual(expected, received);
-}
 
 function createSweepSource(): ShowcaseSweepSource {
   const url = process.env.SUPABASE_URL ?? process.env.VITE_SUPABASE_URL;

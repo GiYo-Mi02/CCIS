@@ -30,17 +30,21 @@ interface CommitteeRow {
   description: string | null;
   responsibilities: string[] | null;
   head_name: string | null;
+  committee_subteams: { id: string; name: string; description: string | null; display_order: number | null }[];
+  committee_members: { id: string; full_name: string; role: string; subteam_id: string | null; display_order: number }[];
 }
 
 const fetchOrgData = () => Promise.all([
   supabase
     .from('officers')
     .select('id, name, position, photo_url, email, display_order, quote, term, organization, committees(name, slug)')
+    // Resigned officers stay on record; only the DevCom Head's account can still read them.
+    .eq('is_active', true)
     .order('display_order')
     .returns<OfficerRow[]>(),
   supabase
     .from('committees')
-    .select('id, name, slug, description, responsibilities, display_order, head_name')
+    .select('id, name, slug, description, responsibilities, display_order, head_name, committee_subteams(id, name, description, display_order), committee_members(id, full_name, role, subteam_id, display_order)')
     .order('display_order')
     .returns<CommitteeRow[]>(),
 ]);
@@ -87,8 +91,14 @@ export default function AboutPage({ activeSubTab, onSubTabChange }: AboutPagePro
           name: c.name,
           slug: c.slug,
           description: c.description || '',
-          head: c.head_name || 'Committee Head',
+          head: c.head_name || '',
           responsibilities: c.responsibilities || [],
+          teams: [...c.committee_subteams]
+            .sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0))
+            .map(team => ({ id: team.id, name: team.name, description: team.description || '' })),
+          members: [...c.committee_members]
+            .sort((a, b) => a.display_order - b.display_order || a.full_name.localeCompare(b.full_name))
+            .map(member => ({ id: member.id, name: member.full_name, role: member.role, teamId: member.subteam_id })),
         })));
       }
       if (offRes.data) {

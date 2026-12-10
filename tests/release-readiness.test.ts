@@ -28,15 +28,14 @@ test('public anonymous policies do not invoke authenticated role helpers', () =>
 });
 
 test('registration screens use scoped RPCs instead of unrestricted profile reads', () => {
-  const registration = read('src', 'admin', 'sections', 'RegistrationManager.tsx');
+  const registration = read('src', 'admin', 'sections', 'RegistrationManager.tsx') + read('src', 'admin', 'listRegistrants.ts');
   const scanner = read('src', 'admin', 'sections', 'TicketScanner.tsx');
   const verification = read('src', 'admin', 'sections', 'VerificationManager.tsx');
 
-  assert.match(registration, /rpc\('list_registration_admin_rows'/);
-  assert.match(scanner, /rpc\('lookup_attendance_profile'/);
-  assert.match(scanner, /rpc\('check_in_audience'/);
-  assert.match(scanner, /rpc\('check_in_event_registration'/);
-  assert.match(verification, /rpc\('list_pending_verifications'/);
+  assert.match(registration, /rpc\('list_event_registrants'/);
+  assert.match(registration, /rpc\('set_registration_status'/);
+  assert.match(scanner, /rpc\('check_in_pass'/);
+  assert.match(verification, /rpc\('list_verifications'/);
 
   for (const source of [registration, scanner, verification]) {
     assert.doesNotMatch(source, /from\('profiles'\)/);
@@ -45,10 +44,16 @@ test('registration screens use scoped RPCs instead of unrestricted profile reads
 });
 
 test('role settings use the server-side role management RPC', () => {
-  const settings = read('src', 'admin', 'sections', 'SettingsRoles.tsx');
+  const dialog = read('src', 'admin', 'components', 'RoleDialog.tsx');
+  const users = ['TeamRoles', 'AccountDrawer', 'TestAccountsDialog'].map(name => read('src', 'admin', 'components', `${name}.tsx`));
+  const pages = ['SettingsRoles', 'UserManager'].map(name => read('src', 'admin', 'sections', `${name}.tsx`));
 
-  assert.equal((settings.match(/rpc\('admin_update_profile_role'/g) || []).length, 3);
-  assert.doesNotMatch(settings, /from\('profiles'\)[\s\S]*?\.update\([\s\S]*?role:/);
+  // Giving (or changing) a role and taking it away, in the one dialog both pages open.
+  assert.equal((dialog.match(/rpc\('admin_update_profile_role'/g) || []).length, 2);
+  assert.match(users.join('\n'), /<RoleDialog/);
+  for (const source of [dialog, ...users, ...pages]) {
+    assert.doesNotMatch(source, /from\('profiles'\)[\s\S]{0,200}\.(?:update|insert|upsert|delete)\(/);
+  }
 });
 
 test('verification RPC runs only on the authorized verification screen', () => {
@@ -67,8 +72,8 @@ test('verification RPC runs only on the authorized verification screen', () => {
   assert.match(repairMigration, /GRANT EXECUTE ON FUNCTION[\s\S]*TO authenticated/);
   assert.match(repairMigration, /NOTIFY pgrst, 'reload schema'/);
 
-  assert.doesNotMatch(sidebar, /rpc\('list_pending_verifications'|setInterval|postgres_changes/);
-  assert.match(verification, /rpc\('list_pending_verifications'/);
+  assert.doesNotMatch(sidebar, /rpc\('list_(?:pending_)?verifications'|setInterval|postgres_changes/);
+  assert.match(verification, /rpc\('list_verifications'/);
 });
 
 test('registration RPC repair is scoped and admin reads retry invalid sessions once', () => {
@@ -77,7 +82,7 @@ test('registration RPC repair is scoped and admin reads retry invalid sessions o
     'migrations',
     '20260826050836_repair_registration_admin_rpc.sql',
   );
-  const registration = read('src', 'admin', 'sections', 'RegistrationManager.tsx');
+  const registration = read('src', 'admin', 'listRegistrants.ts');
   const scanner = read('src', 'admin', 'sections', 'TicketScanner.tsx');
   const requestHelper = read('src', 'lib', 'supabaseRequest.ts');
 
@@ -93,14 +98,6 @@ test('registration RPC repair is scoped and admin reads retry invalid sessions o
   assert.match(requestHelper, /supabase\.auth\.refreshSession\(\)/);
   assert.match(registration, /withSessionRefreshRetry/);
   assert.match(scanner, /withSessionRefreshRetry/);
-});
-
-test('registration chart keeps Recharts components in one synchronous tree', () => {
-  const registration = read('src', 'admin', 'sections', 'RegistrationManager.tsx');
-
-  assert.match(registration, /import \{ PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip \} from 'recharts';/);
-  assert.doesNotMatch(registration, /lazy\(\(\) => import\('recharts'\)/);
-  assert.doesNotMatch(registration, /<Suspense fallback=\{null\}>/);
 });
 
 test('release configuration is pinned and excludes the retired IP service', () => {

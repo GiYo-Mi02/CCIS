@@ -34,6 +34,11 @@ function localMediaApi(env: Record<string, string>): Plugin {
           await handler(request, response);
           return;
         }
+        if (pathname === '/api/event-forms/file') {
+          const { default: handler } = await import('./api/event-forms/file.ts');
+          await handler(request, response);
+          return;
+        }
         if (pathname === '/api/activity') {
           await (await devActivity).heartbeat(request, response);
           return;
@@ -124,7 +129,6 @@ export default defineConfig(({ mode, command }) => {
           manualChunks(id) {
             if (!id.includes('node_modules')) return undefined;
             if (id.includes('pdfjs-dist')) return 'vendor-pdf';
-            if (id.includes('recharts')) return 'vendor-charts';
             if (id.includes('html5-qrcode')) return 'vendor-scanner';
             if (id.includes('html2canvas-pro') || id.includes('qrcode.react')) return 'vendor-export';
             if (id.includes('@supabase')) return 'vendor-supabase';
