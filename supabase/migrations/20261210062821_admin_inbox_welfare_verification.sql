@@ -17,7 +17,7 @@
 -- of a message RLS already accepted, and it ignores the (caller-supplied) created_at.
 -- ---------------------------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.update_conversation_last_message_at() RETURNS trigger
-  LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+  LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $$
 BEGIN
   UPDATE public.conversations
@@ -51,7 +51,7 @@ ALTER TABLE public.profiles ADD CONSTRAINT profiles_role_check CHECK (role IN (
 ));
 
 CREATE OR REPLACE FUNCTION public.admin_update_profile_role(p_user_id uuid, p_role text, p_position text DEFAULT NULL)
-  RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+  RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $$
 DECLARE
   v_updated public.profiles;
@@ -124,7 +124,7 @@ ALTER POLICY messages_scoped_insert ON public.messages WITH CHECK (
 );
 
 CREATE OR REPLACE FUNCTION public.get_dashboard_unread_counts() RETURNS TABLE(conversation_id uuid, unread_count bigint)
-  LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+  LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $$
 BEGIN
   IF public.get_user_role() NOT IN ('devcom_head', 'officer', 'comm_welfare') THEN
@@ -140,7 +140,7 @@ END;
 $$;
 
 CREATE OR REPLACE FUNCTION public.mark_messages_read_by_admin(p_message_ids uuid[]) RETURNS integer
-  LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+  LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $$
 DECLARE
   v_role text := public.get_user_role();
@@ -169,7 +169,7 @@ END;
 $$;
 
 CREATE OR REPLACE FUNCTION internal.audit_concern_reply() RETURNS trigger
-  LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+  LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $$
 DECLARE
   v_role text := public.get_user_role();
@@ -183,7 +183,7 @@ END;
 $$;
 
 CREATE OR REPLACE FUNCTION internal.audit_profile_admin_change() RETURNS trigger
-  LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+  LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $$
 DECLARE
   v_role text := public.get_user_role();
@@ -222,7 +222,7 @@ $$;
 -- hold back event tickets. Staff now see the count in the admin. Students still get their own email.
 -- ---------------------------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION internal.enqueue_verification_emails(p_profile_id uuid, p_submission_key text) RETURNS integer
-  LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+  LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $$
 DECLARE
   v_profile public.profiles%ROWTYPE;
@@ -258,7 +258,7 @@ $$;
 
 -- The approval itself, shared by the single and the bulk action. Callers check the role first.
 CREATE FUNCTION internal.approve_verification(p_user_id uuid, p_actor uuid, p_actor_role text) RETURNS jsonb
-  LANGUAGE plpgsql SET search_path TO ''
+  LANGUAGE plpgsql SET search_path = ''
 AS $$
 DECLARE
   v_target public.profiles%ROWTYPE;
@@ -293,7 +293,7 @@ $$;
 REVOKE ALL ON FUNCTION internal.approve_verification(uuid, uuid, text) FROM PUBLIC, anon, authenticated;
 
 CREATE OR REPLACE FUNCTION public.admin_approve_user(p_user_id uuid) RETURNS jsonb
-  LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+  LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $$
 DECLARE
   v_role text := public.get_user_role();
@@ -307,7 +307,7 @@ END;
 $$;
 
 CREATE OR REPLACE FUNCTION public.admin_reject_user(p_user_id uuid, p_reason text) RETURNS jsonb
-  LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+  LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $$
 DECLARE
   v_role text := public.get_user_role();
@@ -350,7 +350,7 @@ $$;
 
 -- Kept for pages still open on the previous release.
 CREATE OR REPLACE FUNCTION public.list_pending_verifications(p_search text DEFAULT NULL, p_limit integer DEFAULT 10, p_offset integer DEFAULT 0)
-  RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO ''
+  RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
 AS $$
 DECLARE
   v_result JSONB;
@@ -395,7 +395,7 @@ CREATE FUNCTION public.list_verifications(
   p_status text DEFAULT 'pending', p_search text DEFAULT NULL, p_program text DEFAULT NULL,
   p_year integer DEFAULT NULL, p_section text DEFAULT NULL, p_sort text DEFAULT 'oldest',
   p_limit integer DEFAULT 25, p_offset integer DEFAULT 0
-) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO ''
+) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
 AS $$
 DECLARE
   v_search text := lower(btrim(COALESCE(p_search, '')));
@@ -472,7 +472,7 @@ END;
 $$;
 
 CREATE FUNCTION public.admin_approve_users(p_user_ids uuid[]) RETURNS jsonb
-  LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+  LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $$
 DECLARE
   v_role text := public.get_user_role();
@@ -506,7 +506,7 @@ $$;
 
 CREATE FUNCTION public.list_concern_conversations(
   p_search text DEFAULT NULL, p_unread_only boolean DEFAULT false, p_limit integer DEFAULT 30, p_offset integer DEFAULT 0
-) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO ''
+) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
 AS $$
 DECLARE
   v_search text := lower(btrim(COALESCE(p_search, '')));
@@ -556,7 +556,7 @@ END;
 $$;
 
 CREATE FUNCTION public.list_account_concerns(p_resolved boolean DEFAULT false, p_limit integer DEFAULT 30, p_offset integer DEFAULT 0)
-  RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO ''
+  RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
 AS $$
 DECLARE
   v_result jsonb;
@@ -588,7 +588,7 @@ $$;
 
 -- Lets staff write first, for example to answer a student's account-help note.
 CREATE FUNCTION public.start_concern_conversation(p_profile_id uuid) RETURNS uuid
-  LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+  LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $$
 DECLARE
   v_id uuid;
@@ -608,7 +608,7 @@ $$;
 -- 4. Counts and dashboard
 -- ---------------------------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.get_admin_activity_summary(p_include_showcase boolean DEFAULT false, p_include_active boolean DEFAULT false)
-  RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO ''
+  RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
 AS $$
 DECLARE
   v_role text := public.get_user_role();
@@ -648,7 +648,7 @@ END;
 $$;
 
 CREATE FUNCTION public.get_admin_dashboard() RETURNS jsonb
-  LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO ''
+  LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = ''
 AS $$
 DECLARE
   v_role text := public.get_user_role();

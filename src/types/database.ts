@@ -39,7 +39,8 @@ export type UserRole =
   | 'devcom_head'
   | 'comm_content'
   | 'comm_registration'
-  | 'comm_photobooth';
+  | 'comm_photobooth'
+  | 'comm_welfare';
 
 export interface Committee {
   id: string;
@@ -226,18 +227,20 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   student: 'Student',
   officer: 'Officer',
   devcom_head: 'DevCom Head',
-  comm_content: 'Comm — Content',
-  comm_registration: 'Comm — Registration',
-  comm_photobooth: 'Comm — Photobooth',
+  comm_welfare: 'Welfare Committee',
+  comm_registration: 'Registration Committee',
+  comm_content: 'Content Committee',
+  comm_photobooth: 'Photobooth Committee',
 };
 
 export const ROLE_COLORS: Record<UserRole, string> = {
-  student: 'bg-[#78909C]/15 text-[#78909C] border-[#78909C]/30',
-  officer: 'bg-[#546E7A]/15 text-[#546E7A] border-[#546E7A]/30',
-  devcom_head: 'bg-[#F5B400]/15 text-[#F5B400] border-[#F5B400]/30',
-  comm_content: 'bg-admin-success/15 text-admin-success border-admin-success/30',
-  comm_registration: 'bg-[#1565C0]/15 text-[#1565C0] border-[#1565C0]/30',
-  comm_photobooth: 'bg-[#7B1FA2]/15 text-[#7B1FA2] border-[#7B1FA2]/30',
+  student: 'bg-admin-bg text-ink-soft border-line',
+  officer: 'bg-mint text-forest border-forest/20',
+  devcom_head: 'bg-forest text-white border-forest',
+  comm_welfare: 'bg-mint text-forest border-forest/20',
+  comm_registration: 'bg-mint text-forest border-forest/20',
+  comm_content: 'bg-mint text-forest border-forest/20',
+  comm_photobooth: 'bg-mint text-forest border-forest/20',
 };
 
 // Admin roles that can access the admin portal
@@ -246,6 +249,7 @@ export const ADMIN_ROLES: UserRole[] = [
   'comm_content',
   'comm_registration',
   'comm_photobooth',
+  'comm_welfare',
   'officer',
 ];
 

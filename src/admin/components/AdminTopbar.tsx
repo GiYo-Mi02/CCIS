@@ -1,173 +1,119 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Search, Bell, LogOut, Menu, X } from 'lucide-react';
-import { useAdmin } from '../AdminContext';
+import { useEffect, useState } from 'react';
+import { ChevronDown, LogOut, Menu, Search } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useRolePreview } from '../../context/RolePreviewContext';
 import { ROLE_LABELS, type UserRole } from '../../types/database';
-import { SHOWCASE_ENABLED } from '../../lib/features';
+import { useAdmin } from '../AdminContext';
+import { adminPage } from '../navigation';
+import Avatar from '../ui/Avatar';
+import { controlClass } from '../ui/Field';
+import { usePopover } from '../ui/usePopover';
+import NotificationBell from './NotificationBell';
+import PageSearch from './PageSearch';
 
-interface AdminTopbarProps {
-  sidebarCollapsed: boolean;
-  onMobileMenuToggle: () => void;
-  mobileMenuOpen: boolean;
-}
+const iconButton = 'grid size-11 shrink-0 place-items-center rounded-lg text-ink-soft hover:bg-forest/8 hover:text-ink focus-visible:outline-2 focus-visible:outline-forest';
 
-const SECTION_TITLES: Record<string, string> = {
-  dashboard: 'Dashboard',
-  announcements: 'Announcements Manager',
-  registration: 'Registration Manager',
-  scanner: 'Ticket Scanner',
-  verification: 'Verifications',
-  officers: 'Officers & Committees',
-  messages: 'Concern Inbox',
-  calendar: 'Event Calendar',
-  faqs: 'FAQ Manager',
-  hero: 'Home Hero Moments',
-  users: 'User Management',
-  settings: 'Settings & Roles',
-  // Students Showcase is development only (VITE_ENABLE_SHOWCASE).
-  ...(SHOWCASE_ENABLED ? { showcase: 'Showcase Review' } : {}),
-};
+export default function AdminTopbar({ onOpenMenu }: { onOpenMenu: () => void }) {
+  const { activeSection } = useAdmin();
+  const [searching, setSearching] = useState(false);
 
-export default function AdminTopbar({ sidebarCollapsed, onMobileMenuToggle, mobileMenuOpen }: AdminTopbarProps) {
-  const { profile, signOut } = useAuth();
-  const { activeSection, setActiveSection } = useAdmin();
-  const { previewRole, effectiveRole, isRolePreviewing, startRolePreview, exitRolePreview } = useRolePreview();
-  const [showNotifs, setShowNotifs] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const notifRef = useRef<HTMLDivElement>(null);
-
-  // Close notifications on click outside
   useEffect(() => {
-    const handleClick = (e: MouseEvent) => {
-      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
-        setShowNotifs(false);
+    const openOnShortcut = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        // Another dialog already holds the screen.
+        if (!document.querySelector('dialog[open]')) setSearching(true);
       }
     };
-    document.addEventListener('mousedown', handleClick);
-    return () => document.removeEventListener('mousedown', handleClick);
+    document.addEventListener('keydown', openOnShortcut);
+    return () => document.removeEventListener('keydown', openOnShortcut);
   }, []);
 
   return (
-    <header
-      className={`sticky top-0 z-30 bg-white border-b border-gray-200 h-16 flex items-center px-4 md:px-6 gap-4`}
-      id="admin-topbar"
-    >
-      {/* Mobile menu toggle */}
+    <header id="admin-topbar" className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-1 border-b border-line bg-card px-2 sm:px-4 lg:px-6">
+      <button type="button" id="admin-mobile-menu-toggle" onClick={onOpenMenu} aria-label="Open the menu" className={`${iconButton} md:hidden`}>
+        <Menu size={22} aria-hidden="true" />
+      </button>
+      <h1 id="admin-page-title" className="min-w-0 flex-1 truncate text-lg font-bold text-ink sm:text-xl">{adminPage(activeSection).label}</h1>
+
       <button
-        onClick={onMobileMenuToggle}
-        aria-label={mobileMenuOpen ? 'Close admin menu' : 'Open admin menu'}
-        aria-expanded={mobileMenuOpen}
-        className="md:hidden p-2 rounded-lg text-gray-500 hover:bg-gray-100 transition-colors"
-        id="admin-mobile-menu-toggle"
+        type="button"
+        id="admin-page-search"
+        onClick={() => setSearching(true)}
+        aria-label="Find a page"
+        className="flex size-11 items-center justify-center gap-2 rounded-lg text-sm text-ink-soft hover:bg-forest/8 hover:text-ink focus-visible:outline-2 focus-visible:outline-forest lg:mr-2 lg:h-10 lg:w-56 lg:justify-start lg:border lg:border-forest/25 lg:px-3"
       >
-        {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+        <Search size={18} aria-hidden="true" className="shrink-0" />
+        <span className="hidden flex-1 text-left lg:block">Find a page</span>
+        <kbd className="hidden rounded bg-forest/8 px-1.5 py-0.5 font-sans text-xs lg:block">Ctrl K</kbd>
+      </button>
+      <NotificationBell />
+      <AccountMenu />
+      {searching && <PageSearch onClose={() => setSearching(false)} />}
+    </header>
+  );
+}
+
+function AccountMenu() {
+  const { profile, signOut } = useAuth();
+  const { setActiveSection } = useAdmin();
+  const { previewRole, effectiveRole, isRolePreviewing, startRolePreview, exitRolePreview } = useRolePreview();
+  const { open, setOpen, ref } = usePopover<HTMLDivElement>();
+  const role = effectiveRole ? ROLE_LABELS[effectiveRole] : '';
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-label="Your account"
+        onClick={() => setOpen(!open)}
+        className="flex min-h-11 items-center gap-2 rounded-lg px-1.5 hover:bg-forest/8 focus-visible:outline-2 focus-visible:outline-forest"
+      >
+        <Avatar name={profile?.full_name} url={profile?.avatar_url} size="sm" />
+        <span className="hidden max-w-44 min-w-0 text-left leading-tight xl:block">
+          <span className="block truncate text-sm font-semibold text-ink">{profile?.full_name || 'Staff'}</span>
+          <span className="block truncate text-xs text-ink-soft">{isRolePreviewing ? `Previewing ${role}` : role}</span>
+        </span>
+        <ChevronDown size={16} aria-hidden="true" className="hidden text-ink-soft sm:block" />
       </button>
 
-      {/* Page title */}
-      <h1 className="font-sans font-bold text-lg text-[#1A3C2E] tracking-tight hidden sm:block" id="admin-page-title">
-        {SECTION_TITLES[activeSection] || 'Dashboard'}
-      </h1>
-
-      {/* Spacer */}
-      <div className="flex-1" />
-
-      {/* Search */}
-      <div className="relative hidden md:block w-64">
-        <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-        <input
-          type="text"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          aria-label="Search admin content"
-          placeholder="Search..."
-          className="w-full bg-gray-50 border border-gray-200 rounded-lg pl-9 pr-4 py-2 text-sm text-gray-700 outline-none focus:border-[#F5B400] focus:ring-1 focus:ring-[#F5B400] transition-colors"
-          id="admin-global-search"
-        />
-      </div>
-
-      {profile?.role === 'devcom_head' && (
-        <div className="flex items-center gap-2">
-          <label className="sr-only" htmlFor="admin-role-preview">Preview admin role</label>
-          <select
-            id="admin-role-preview"
-            value={previewRole ?? ''}
-            onChange={(event) => {
-              const role = event.target.value as UserRole;
-              if (role) {
-                startRolePreview(role);
-                setActiveSection('dashboard');
-              }
-              else exitRolePreview();
-            }}
-            className="max-w-36 rounded-lg border border-[#123524]/25 bg-stone-50 px-2 py-1.5 text-xs font-semibold text-[#123524]"
-          >
-            <option value="">Preview role</option>
-            {(Object.keys(ROLE_LABELS) as UserRole[]).map(role => (
-              <option key={role} value={role}>{ROLE_LABELS[role]}</option>
-            ))}
-          </select>
-          {isRolePreviewing && (
-            <button
-              type="button"
-              onClick={exitRolePreview}
-              className="rounded-lg border border-[#123524]/25 px-2 py-1.5 text-xs font-bold text-[#123524] hover:bg-stone-100"
-            >
-              Exit
-            </button>
+      {open && (
+        <div className="absolute top-13 right-0 z-50 w-72 rounded-xl border border-forest/20 bg-card p-2 shadow-lift">
+          <div className="px-3 py-2">
+            <p className="truncate text-sm font-bold">{profile?.full_name || 'Staff'}</p>
+            <p className="truncate text-sm text-ink-soft">{profile ? ROLE_LABELS[profile.role] : ''}</p>
+          </div>
+          {profile?.role === 'devcom_head' && (
+            <div className="border-t border-line px-3 py-3">
+              <label htmlFor="admin-role-preview" className="block pb-1.5 text-sm font-semibold">See the admin as</label>
+              <select
+                id="admin-role-preview"
+                value={previewRole ?? ''}
+                onChange={event => {
+                  const next = event.target.value as UserRole | '';
+                  if (next) {
+                    startRolePreview(next);
+                    setActiveSection('dashboard');
+                  } else exitRolePreview();
+                  setOpen(false);
+                }}
+                className={controlClass}
+              >
+                <option value="">Myself</option>
+                {(Object.keys(ROLE_LABELS) as UserRole[]).filter(key => key !== 'devcom_head').map(key => (
+                  <option key={key} value={key}>{ROLE_LABELS[key]}</option>
+                ))}
+              </select>
+            </div>
           )}
+          <div className="border-t border-line pt-2">
+            <button type="button" id="admin-logout-btn" onClick={() => signOut()} className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium text-admin-danger hover:bg-admin-danger/8 focus-visible:outline-2 focus-visible:outline-forest">
+              <LogOut size={18} aria-hidden="true" /> Sign out
+            </button>
+          </div>
         </div>
       )}
-
-      {/* Notifications (lightweight placeholder — no DB table for notifs) */}
-      <div className="relative" ref={notifRef}>
-        <button
-          onClick={() => setShowNotifs(!showNotifs)}
-          aria-label="Notifications"
-          aria-expanded={showNotifs}
-          className="relative p-2 rounded-lg text-gray-500 hover:bg-gray-100 transition-colors"
-          id="admin-notifications-btn"
-        >
-          <Bell size={19} />
-        </button>
-
-        {showNotifs && (
-          <div className="absolute right-0 top-12 w-80 bg-white rounded-xl shadow-2xl border border-gray-200 overflow-hidden animate-slide-in-up z-50" id="admin-notif-dropdown">
-            <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100">
-              <span className="font-sans font-bold text-sm text-[#1A3C2E]">Notifications</span>
-            </div>
-            <div className="p-6 text-center text-sm text-gray-400">
-              No new notifications
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Profile */}
-      <div className="flex items-center gap-3 pl-3 border-l border-gray-200">
-        <div className="w-8 h-8 rounded-full overflow-hidden bg-[#1A3C2E] border-2 border-[#FAF7EA] flex items-center justify-center text-[#F5B400] font-black text-xs shadow-sm">
-          {profile?.avatar_url ? (
-            <img src={profile.avatar_url} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
-          ) : (
-            (profile?.full_name || 'A')[0].toUpperCase()
-          )}
-        </div>
-        <div className="hidden lg:flex flex-col min-w-0">
-          <span className="text-xs font-bold text-admin-text truncate">{profile?.full_name || 'Admin'}</span>
-          <span className="text-[10px] text-gray-400 font-mono truncate">
-            {effectiveRole ? `${isRolePreviewing ? 'Preview: ' : ''}${ROLE_LABELS[effectiveRole]}` : 'Admin'}
-          </span>
-        </div>
-        <button
-          onClick={() => signOut()}
-          aria-label="Log out"
-          className="p-2 rounded-lg text-gray-400 hover:text-admin-danger hover:bg-red-50 transition-colors"
-          title="Logout"
-          id="admin-logout-btn"
-        >
-          <LogOut size={16} />
-        </button>
-      </div>
-    </header>
+    </div>
   );
 }

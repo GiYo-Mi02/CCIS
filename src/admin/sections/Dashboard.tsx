@@ -1,345 +1,320 @@
-import React, { useState, useEffect } from 'react';
-import { Megaphone, ClipboardList, MessageSquare, Calendar, Edit3, ArrowRight, HelpCircle, Activity } from 'lucide-react';
-import { useAdmin } from '../AdminContext';
-import { LOCAL_ACTIVITY } from '../adminActivity';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { ArrowRight, CalendarDays, CheckCircle2, ChevronRight, MapPin } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 import { useRolePreview } from '../../context/RolePreviewContext';
 import { supabase } from '../../lib/supabase';
-import StatCard from '../components/StatCard';
-import StatusBadge from '../components/StatusBadge';
+import { useAdmin } from '../AdminContext';
+import { auditSentence, type AuditSentence } from '../auditText';
+import { canAccessAdminSection, type AdminSection } from '../roleAccess';
+import Button from '../ui/Button';
+import { LoadError, SkeletonRows } from '../ui/Feedback';
+import { shortTime, waited } from '../ui/format';
 
-interface DashStats {
-  announcementsTotal: number;
-  announcementsPublished: number;
-  registrationsTotal: number;
-  registrationsPending: number;
-  messagesTotal: number;
-  messagesUnread: number;
-  faqsActive: number;
-  eventsUpcoming: number;
-}
-
-interface RecentAnnouncement {
+interface DashboardEvent {
   id: string;
   title: string;
-  status: string;
-  published_at: string | null;
-  created_at: string;
-  profiles: { full_name: string | null } | null;
-}
-
-interface RecentConversation {
-  id: string;
-  last_message_at: string;
-  profiles: { full_name: string | null; email: string } | null;
-  unread_count?: number;
-}
-
-interface UpcomingEvent {
-  id: string;
-  title: string;
-  category: string;
   event_date: string;
+  event_time: string | null;
+  location: string | null;
+  registration_required: boolean;
+  registration_cap: number | null;
+  registered: number;
+  attended: number;
+}
+
+interface DashboardData {
+  today: string;
+  events: DashboardEvent[];
+  verification?: { pending: number; oldest_at: string | null; approved_total: number; approved_week: number };
+  inbox?: { unread: number; account_help: number; recent: { id: string; last_message_at: string; full_name: string | null; preview: string }[] };
+  content?: { drafts: number; recent: { id: string; title: string; status: string; pinned: boolean }[] };
+  email?: { waiting: number; problems: number };
+  audit?: (AuditSentence & { sequence: number; occurred_at: string })[];
+}
+
+interface Task { section: AdminSection; title: string; detail?: string; action: string }
+
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
+function greeting(): string {
+  const hour = Number(new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Manila' }).format(new Date()));
+  return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+}
+
+function daysUntil(date: string, today: string): string {
+  const days = Math.round((Date.parse(date) - Date.parse(today)) / 86_400_000);
+  return days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`;
+}
+
+function eventTime(time: string | null): string {
+  if (!time) return '';
+  const [hours, minutes] = time.split(':').map(Number);
+  return new Date(2000, 0, 1, hours, minutes).toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' });
+}
+
+/** What needs this account's attention, most pressing first. */
+function tasksFor(data: DashboardData, showcase: number, can: (section: AdminSection) => boolean): Task[] {
+  const tasks: Task[] = [];
+  const { verification, inbox, content } = data;
+  const todaysEvent = data.events.find(event => event.event_date === data.today);
+  if (todaysEvent && can('scanner')) {
+    const checkedIn = todaysEvent.registration_required ? `${todaysEvent.attended} of ${todaysEvent.registered} checked in` : '';
+    tasks.push({ section: 'scanner', title: `${todaysEvent.title} is today`, detail: [eventTime(todaysEvent.event_time), todaysEvent.location, checkedIn].filter(Boolean).join(', '), action: 'Open scanner' });
+  }
+  if (verification && verification.pending > 0 && can('verification')) {
+    tasks.push({ section: 'verification', title: `${plural(verification.pending, 'student is', 'students are')} waiting for verification`, detail: verification.oldest_at ? `The longest has waited ${waited(verification.oldest_at)}` : undefined, action: 'Review' });
+  }
+  if (inbox && inbox.unread > 0 && can('messages')) {
+    const latest = inbox.recent[0];
+    tasks.push({ section: 'messages', title: `${plural(inbox.unread, 'student has', 'students have')} sent unread messages`, detail: latest ? `${latest.full_name || 'A student'}: ${latest.preview}` : undefined, action: 'Reply' });
+  }
+  if (inbox && inbox.account_help > 0 && can('messages')) {
+    tasks.push({ section: 'messages', title: `${plural(inbox.account_help, 'student needs', 'students need')} help with their account`, detail: 'In the Account help tab of the inbox', action: 'Open' });
+  }
+  if (showcase > 0 && can('showcase')) {
+    tasks.push({ section: 'showcase', title: `${plural(showcase, 'project is', 'projects are')} waiting for review`, action: 'Review' });
+  }
+  if (content && content.drafts > 0 && can('announcements')) {
+    tasks.push({ section: 'announcements', title: plural(content.drafts, 'announcement is still a draft', 'announcements are still drafts'), action: 'Open drafts' });
+  }
+  return tasks;
 }
 
 export default function Dashboard() {
-  const { setActiveSection, activity } = useAdmin();
+  const { profile } = useAuth();
   const { effectiveRole } = useRolePreview();
-  const [stats, setStats] = useState<DashStats>({
-    announcementsTotal: 0, announcementsPublished: 0,
-    registrationsTotal: 0, registrationsPending: 0,
-    messagesTotal: 0, messagesUnread: 0,
-    faqsActive: 0, eventsUpcoming: 0,
-  });
-  const [recentAnnouncements, setRecentAnnouncements] = useState<RecentAnnouncement[]>([]);
-  const [recentConversations, setRecentConversations] = useState<RecentConversation[]>([]);
-  const [upcomingEvents, setUpcomingEvents] = useState<UpcomingEvent[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { activity, setActiveSection } = useAdmin();
+  const [data, setData] = useState<DashboardData | null>(null);
+  const [failed, setFailed] = useState(false);
+  const request = useRef(0);
 
-  const hasMessageAccess = effectiveRole === 'devcom_head' || effectiveRole === 'officer';
+  const load = useCallback(async () => {
+    const id = ++request.current;
+    const { data: result, error } = await supabase.rpc('get_admin_dashboard');
+    if (id !== request.current) return;
+    setFailed(Boolean(error));
+    if (!error) setData(result as DashboardData);
+  }, []);
 
+  useEffect(() => { void load(); }, [load]);
+
+  // The counts are already checked every 30 seconds; read the rest again only when one of them moves.
+  const counts = activity?.data;
+  const queueKey = counts ? [counts.verification, counts.messages, counts.account_help].join('/') : null;
+  const lastQueueKey = useRef<string | null>(null);
   useEffect(() => {
-    let ignore = false;
+    if (queueKey === null) return;
+    if (lastQueueKey.current !== null && lastQueueKey.current !== queueKey) void load();
+    lastQueueKey.current = queueKey;
+  }, [load, queueKey]);
 
-    const fetchDashboard = async () => {
-      const today = new Date().toISOString().split('T')[0];
-
-      try {
-        const [
-          annTotal, annPublished,
-          regTotal, regPending,
-          faqActive, evtUpcoming,
-          recentAnn, upEvts
-        ] = await Promise.all([
-          supabase.from('announcements').select('*', { count: 'exact', head: true }),
-          supabase.from('announcements').select('*', { count: 'exact', head: true }).eq('status', 'published'),
-          supabase.from('event_registrations').select('*', { count: 'exact', head: true }),
-          supabase.from('event_registrations').select('*', { count: 'exact', head: true }).in('status', ['confirmed', 'pending']),
-          supabase.from('faqs').select('*', { count: 'exact', head: true }).eq('is_active', true),
-          supabase.from('events').select('*', { count: 'exact', head: true }).gte('event_date', today),
-          supabase.from('announcements').select('id, title, status, published_at, created_at, profiles(full_name)').order('created_at', { ascending: false }).limit(5),
-          supabase.from('events').select('id, title, category, event_date').gte('event_date', today).order('event_date').limit(3),
-        ]);
-
-        let msgTotalCount = 0;
-        let msgUnreadCount = 0;
-        let mappedCon: RecentConversation[] = [];
-
-        if (hasMessageAccess) {
-          const [msgTotal, msgUnread, recentConData, unreadCountsData] = await Promise.all([
-            supabase.from('messages').select('*', { count: 'exact', head: true }),
-            supabase.from('messages').select('*', { count: 'exact', head: true }).eq('read_by_admin', false).eq('sender_role', 'student'),
-            supabase.from('conversations').select('id, last_message_at, profiles(full_name, email)').order('last_message_at', { ascending: false }).limit(5),
-            supabase.rpc('get_dashboard_unread_counts'),
-          ]);
-
-          msgTotalCount = msgTotal.count || 0;
-          msgUnreadCount = msgUnread.count || 0;
-
-          if (recentConData.data) {
-            const rawConList = recentConData.data as any[];
-            const unreadByConversation = new Map<string, number>(
-              (unreadCountsData.data || []).map((row: { conversation_id: string; unread_count: number }) => [
-                row.conversation_id,
-                Number(row.unread_count) || 0,
-              ])
-            );
-            if (unreadCountsData.error) {
-              console.error('Error fetching dashboard unread counts:', unreadCountsData.error.message);
-            }
-
-            mappedCon = rawConList.map((con) => {
-              return {
-                id: con.id,
-                last_message_at: con.last_message_at,
-                profiles: con.profiles,
-                unread_count: unreadByConversation.get(con.id) || 0,
-              };
-            });
-          }
-        }
-
-        if (ignore) return;
-
-        setStats({
-          announcementsTotal: annTotal.count || 0,
-          announcementsPublished: annPublished.count || 0,
-          registrationsTotal: regTotal.count || 0,
-          registrationsPending: regPending.count || 0,
-          messagesTotal: msgTotalCount,
-          messagesUnread: msgUnreadCount,
-          faqsActive: faqActive.count || 0,
-          eventsUpcoming: evtUpcoming.count || 0,
-        });
-
-        const mappedAnn = (recentAnn.data || []).map((ann: any) => ({
-          id: ann.id,
-          title: ann.title,
-          status: ann.status,
-          published_at: ann.published_at,
-          created_at: ann.created_at,
-          profiles: Array.isArray(ann.profiles) ? ann.profiles[0] : ann.profiles,
-        }));
-
-        setRecentAnnouncements(mappedAnn);
-        setRecentConversations(mappedCon);
-        setUpcomingEvents((upEvts.data as UpcomingEvent[]) || []);
-      } catch (err) {
-        console.error('Error fetching dashboard stats:', err);
-      } finally {
-        if (!ignore) setLoading(false);
-      }
-    };
-
-    fetchDashboard();
-
-    return () => {
-      ignore = true;
-    };
-  }, [hasMessageAccess]);
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <div className="w-8 h-8 border-3 border-[#F5B400] border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
-  }
+  const can = (section: AdminSection) => canAccessAdminSection(effectiveRole, section);
+  const tasks = data ? tasksFor(data, counts?.showcase ?? 0, can) : [];
+  const firstName = profile?.full_name?.trim().split(/\s+/)[0];
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      {/* Welcome banner */}
-      <div 
-        className="rounded-2xl p-6 text-white relative overflow-hidden"
-        style={{
-          background: `linear-gradient(to right, var(--color-primary-green) 0%, rgba(var(--color-primary-green-rgb), 0.8) 100%)`
-        }}
-      >
-        <div className="absolute right-0 top-0 bottom-0 w-1/3 opacity-10">
-          <div className="absolute top-1/2 right-10 -translate-y-1/2 w-40 h-40 border-12 border-[#F5B400] rounded-full" />
-        </div>
-        <p className="text-[#F5B400] text-[10px] font-mono font-bold uppercase tracking-widest mb-1">Welcome back</p>
-        <h2 className="font-sans font-black text-xl tracking-tight">CCIS DevCom Admin Dashboard</h2>
-        <p className="text-white/60 text-xs mt-1">Here's your overview for today.</p>
-      </div>
+    <div className="space-y-5">
+      <p className="text-base text-ink">{greeting()}{firstName ? `, ${firstName}` : ''}.</p>
 
-      {/* Stat cards */}
-      <div className={`grid grid-cols-1 sm:grid-cols-2 ${hasMessageAccess ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-4`}>
-        <StatCard
-          label="Active users now"
-          value={activity?.data?.active?.toLocaleString() ?? '—'}
-          subtitle={activity?.failed ? 'Activity refresh unavailable' : LOCAL_ACTIVITY ? 'Users and guests on this preview in the last 2 minutes' : 'Users and guests seen in the last 2 minutes'}
-          icon={Activity}
-        />
-        <StatCard
-          label="Announcements"
-          value={stats.announcementsTotal}
-          subtitle={`${stats.announcementsPublished} published`}
-          icon={Megaphone}
-        />
-        <StatCard
-          label="Not Attended"
-          value={stats.registrationsPending}
-          subtitle={`${stats.registrationsTotal} total registrants`}
-          icon={ClipboardList}
-          badgeCount={stats.registrationsPending}
-          badgeColor="gold"
-        />
-        {hasMessageAccess && (
-          <StatCard
-            label="Unread Messages"
-            value={stats.messagesUnread}
-            subtitle={`${stats.messagesTotal} messages`}
-            icon={MessageSquare}
-            badgeCount={stats.messagesUnread}
-            badgeColor={stats.messagesUnread > 0 ? 'red' : 'green'}
-          />
-        )}
-        <StatCard
-          label="Active FAQs"
-          value={stats.faqsActive}
-          subtitle={`${stats.eventsUpcoming} upcoming events`}
-          icon={HelpCircle}
-        />
-      </div>
+      {failed && <LoadError onRetry={load}>The dashboard could not be loaded.</LoadError>}
+      {!data && !failed && <Panel title="Needs you"><SkeletonRows rows={3} label="Loading the dashboard" /></Panel>}
 
-      {/* Two-column layout */}
-      <div className={`grid grid-cols-1 ${hasMessageAccess ? 'lg:grid-cols-2' : 'w-full'} gap-6`}>
-        {/* Recent Announcements */}
-        <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-          <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-            <h3 className="font-sans font-bold text-sm text-[#1A3C2E]">Recent Announcements</h3>
-            <button
-              onClick={() => setActiveSection('announcements')}
-              className="text-[10px] font-bold text-[#F5B400] uppercase tracking-wider hover:underline flex items-center gap-1"
-            >
-              View All <ArrowRight size={10} />
-            </button>
-          </div>
-          <div className="divide-y divide-gray-50">
-            {recentAnnouncements.length === 0 ? (
-              <p className="p-5 text-sm text-gray-400 text-center">No announcements yet</p>
-            ) : recentAnnouncements.map(ann => (
-               <div key={ann.id} className="flex items-center gap-4 px-5 py-3.5 hover:bg-gray-50 transition-colors group">
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-admin-text truncate group-hover:text-[#1A3C2E]">{ann.title}</p>
-                  <p className="text-[11px] text-gray-400 font-mono mt-0.5">
-                    {new Date(ann.published_at || ann.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · {ann.profiles?.full_name || 'Admin'}
-                  </p>
-                </div>
-                <StatusBadge 
-                  variant={ann.status === 'published' ? 'success' : 'neutral'} 
-                  label={ann.status} 
-                />
-                <button
-                  onClick={() => setActiveSection('announcements')}
-                  className="p-1.5 rounded-lg text-gray-300 hover:text-[#F5B400] hover:bg-[#F5B400]/10 transition-[width,height,margin-top,opacity] opacity-0 group-hover:opacity-100"
-                  aria-label={`Edit announcement: ${ann.title}`}
-                >
-                  <Edit3 size={14} />
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Recent Conversations */}
-        {hasMessageAccess && (
-          <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-              <h3 className="font-sans font-bold text-sm text-[#1A3C2E]">Recent Conversations</h3>
-              <button
-                onClick={() => setActiveSection('messages')}
-                className="text-[10px] font-bold text-[#F5B400] uppercase tracking-wider hover:underline flex items-center gap-1"
-              >
-                View Inbox <ArrowRight size={10} />
-              </button>
-            </div>
-            <div className="divide-y divide-gray-50">
-              {recentConversations.length === 0 ? (
-                <p className="p-5 text-sm text-gray-400 text-center">No active student conversations</p>
-              ) : recentConversations.map(con => {
-                return (
-                   <div key={con.id} className="flex items-center gap-4 px-5 py-3.5 hover:bg-gray-50 transition-colors group">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        {(con.unread_count || 0) > 0 && <div className="w-2 h-2 rounded-full bg-[#F5B400] shrink-0" />}
-                        <p className={`text-sm truncate ${(con.unread_count || 0) > 0 ? 'font-bold text-admin-text' : 'font-medium text-gray-600'}`}>
-                          {con.profiles?.full_name || 'Anonymous Student'}
-                        </p>
-                      </div>
-                      <p className="text-[11px] text-gray-400 font-mono mt-0.5">
-                        {con.profiles?.email} · Active: {new Date(con.last_message_at).toLocaleDateString()}
-                      </p>
-                    </div>
-                    {(con.unread_count || 0) > 0 && (
-                      <span className="bg-admin-danger text-white text-[9px] font-black w-4.5 h-4.5 flex items-center justify-center rounded-full">
-                        {con.unread_count}
-                      </span>
-                    )}
-                    <button
-                      onClick={() => setActiveSection('messages')}
-                      className="px-3 py-1 rounded-lg bg-[#F5B400]/10 text-[#F5B400] text-[10px] font-bold uppercase tracking-wider hover:bg-[#F5B400]/20 transition-[width,height,margin-top,opacity] opacity-0 group-hover:opacity-100"
-                    >
-                      Open
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Upcoming events mini-bar */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="font-sans font-bold text-sm text-[#1A3C2E] flex items-center gap-2">
-            <Calendar size={16} className="text-[#F5B400]" />
-            Upcoming Events
-          </h3>
-          <button
-            onClick={() => setActiveSection('calendar')}
-            className="text-[10px] font-bold text-[#F5B400] uppercase tracking-wider hover:underline flex items-center gap-1"
-          >
-            Calendar <ArrowRight size={10} />
-          </button>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          {upcomingEvents.length === 0 ? (
-            <p className="text-sm text-gray-400 col-span-3 text-center py-4">No upcoming events</p>
-          ) : upcomingEvents.map(evt => (
-            <div key={evt.id} className="flex items-center gap-3 px-4 py-3 rounded-lg bg-gray-50 border border-gray-100">
-              <div className={`w-2 h-8 rounded-full ${evt.category === 'priority' ? 'bg-[#F5B400]' : 'bg-admin-success'}`} />
-              <div>
-                <p className="text-xs font-bold text-admin-text">{evt.title}</p>
-                <p className="text-[10px] text-gray-400 font-mono">
-                  {new Date(evt.event_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+      {data && (
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+          <div className="space-y-5">
+            <Panel title="Needs you">
+              {tasks.length === 0 ? (
+                <p className="flex items-center gap-3 px-5 py-6 text-sm text-ink-soft">
+                  <CheckCircle2 size={22} aria-hidden="true" className="shrink-0 text-leaf" /> You are all caught up. New work shows up here and in the bell.
                 </p>
-              </div>
-            </div>
-          ))}
+              ) : (
+                <ul className="divide-y divide-line">
+                  {tasks.map(task => (
+                    <li key={`${task.section}-${task.title}`}>
+                      <button
+                        type="button"
+                        onClick={() => setActiveSection(task.section)}
+                        className="group flex w-full items-center gap-4 px-5 py-4 text-left hover:bg-admin-bg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest"
+                      >
+                        <span aria-hidden="true" className="size-3 shrink-0 rounded-full bg-sun" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-base font-bold text-ink">{task.title}</span>
+                          {task.detail && <span className="mt-0.5 block truncate text-sm text-ink-soft">{task.detail}</span>}
+                        </span>
+                        <span className="flex shrink-0 items-center gap-1.5 text-sm font-semibold text-forest group-hover:underline">
+                          <span className="hidden sm:inline">{task.action}</span> <ArrowRight size={18} aria-hidden="true" />
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Panel>
+
+            <EventsPanel data={data} can={can} open={setActiveSection} />
+
+            {data.audit && can('audit') && (
+              <Panel title="Latest staff activity" action={<PanelLink onClick={() => setActiveSection('audit')}>All activity</PanelLink>}>
+                {data.audit.length === 0 ? <p className="px-5 py-6 text-sm text-ink-soft">No activity recorded yet.</p> : (
+                  <ul className="divide-y divide-line">
+                    {data.audit.map(entry => (
+                      <li key={entry.sequence} className="flex items-baseline justify-between gap-4 px-5 py-3 text-sm">
+                        <span className="min-w-0">{auditSentence(entry)}</span>
+                        <time dateTime={entry.occurred_at} className="shrink-0 text-ink-soft tabular-nums">{shortTime(entry.occurred_at)}</time>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Panel>
+            )}
+          </div>
+
+          <div className="space-y-5">
+            {data.inbox && can('messages') && data.inbox.recent.length > 0 && (
+              <Panel title="Unread messages" action={<PanelLink onClick={() => setActiveSection('messages')}>Inbox</PanelLink>}>
+                <ul className="divide-y divide-line">
+                  {data.inbox.recent.map(message => (
+                    <li key={message.id} className="px-5 py-3">
+                      <p className="flex items-baseline justify-between gap-3 text-sm">
+                        <strong className="truncate">{message.full_name || 'Student'}</strong>
+                        <time dateTime={message.last_message_at} className="shrink-0 text-ink-soft">{shortTime(message.last_message_at)}</time>
+                      </p>
+                      <p className="mt-0.5 truncate text-sm text-ink-soft">{message.preview}</p>
+                    </li>
+                  ))}
+                </ul>
+              </Panel>
+            )}
+
+            {data.content && can('announcements') && (
+              <Panel title="Announcements" action={<PanelLink onClick={() => setActiveSection('announcements')}>Manage</PanelLink>}>
+                {data.content.recent.length === 0 ? (
+                  <div className="space-y-3 px-5 py-5 text-sm text-ink-soft">
+                    <p>No announcements yet.</p>
+                    <Button onClick={() => setActiveSection('announcements')}>Write the first one</Button>
+                  </div>
+                ) : (
+                  <ul className="divide-y divide-line">
+                    {data.content.recent.map(post => (
+                      <li key={post.id} className="flex items-baseline justify-between gap-3 px-5 py-3 text-sm">
+                        <span className="min-w-0 truncate font-medium">{post.title}</span>
+                        <span className="shrink-0 text-ink-soft">{post.status === 'draft' ? 'Draft' : post.pinned ? 'Pinned' : 'Published'}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Panel>
+            )}
+
+            {effectiveRole === 'comm_photobooth' && (
+              <Panel title="Photobooth gallery">
+                <p className="px-5 py-5 text-sm leading-relaxed text-ink-soft">
+                  You add and edit photos on the public Gallery page. Choose <strong className="text-ink">Public site</strong> in the menu, then Gallery.
+                </p>
+              </Panel>
+            )}
+
+            {((data.verification && can('verification')) || (data.email && can('settings'))) && (
+              <Panel title="At a glance">
+                <dl className="divide-y divide-line text-sm">
+                  {data.email && can('settings') && counts?.active != null && <Fact term="On the site now" value={counts.active} />}
+                  {data.verification && can('verification') && <>
+                    <Fact term="Verified students" value={data.verification.approved_total} />
+                    <Fact term="Verified in the last 7 days" value={data.verification.approved_week} />
+                  </>}
+                  {data.email && can('settings') && <Fact term="Emails waiting to send" value={data.email.waiting} />}
+                  {data.email && can('settings') && data.email.problems > 0 && <Fact term="Emails that could not be sent (14 days)" value={data.email.problems} attention />}
+                </dl>
+              </Panel>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
+  );
+}
+
+function Panel({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="overflow-hidden rounded-xl border border-line bg-card">
+      <div className="flex min-h-12 items-center justify-between gap-4 border-b border-line pr-2 pl-5">
+        <h2 className="text-base font-bold text-ink">{title}</h2>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function PanelLink({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} className="flex min-h-11 items-center gap-0.5 rounded-lg px-3 text-sm font-semibold text-forest hover:underline focus-visible:outline-2 focus-visible:outline-forest">
+      {children} <ChevronRight size={16} aria-hidden="true" />
+    </button>
+  );
+}
+
+function Fact({ term, value, attention }: { term: string; value: number; attention?: boolean }) {
+  return (
+    <div className="flex items-center justify-between gap-4 px-5 py-3">
+      <dt className="text-ink-soft">{term}</dt>
+      <dd className={`text-base font-bold tabular-nums ${attention ? 'rounded-full bg-sun px-2.5' : ''}`}>{value.toLocaleString()}</dd>
+    </div>
+  );
+}
+
+interface EventsPanelProps {
+  data: DashboardData;
+  can: (section: AdminSection) => boolean;
+  open: (section: AdminSection) => void;
+}
+
+function EventsPanel({ data, can, open }: EventsPanelProps) {
+  const link = can('calendar') ? <PanelLink onClick={() => open('calendar')}>Calendar</PanelLink>
+    : can('registration') ? <PanelLink onClick={() => open('registration')}>Registration</PanelLink> : undefined;
+  return (
+    <Panel title="Coming up" action={link}>
+      {data.events.length === 0 ? (
+        <p className="flex items-center gap-3 px-5 py-6 text-sm text-ink-soft"><CalendarDays size={22} aria-hidden="true" className="shrink-0" /> No events are scheduled.</p>
+      ) : (
+        <ul className="divide-y divide-line">
+          {data.events.map(event => {
+            const date = new Date(`${event.event_date}T00:00:00`);
+            const cap = event.registration_cap;
+            return (
+              <li key={event.id} className="flex gap-4 px-5 py-4">
+                <div aria-hidden="true" className="grid size-14 shrink-0 content-center rounded-lg bg-mint text-center text-forest">
+                  <span className="text-xs font-semibold">{date.toLocaleDateString('en-PH', { month: 'short' })}</span>
+                  <span className="text-xl leading-none font-bold tabular-nums">{date.getDate()}</span>
+                </div>
+                <div className="min-w-0 flex-1 text-sm">
+                  <p className="flex flex-wrap items-baseline justify-between gap-x-4">
+                    <strong className="text-base">{event.title}</strong>
+                    <span className="text-ink-soft">{daysUntil(event.event_date, data.today)}</span>
+                  </p>
+                  <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-ink-soft">
+                    <span>{[date.toLocaleDateString('en-PH', { weekday: 'long' }), eventTime(event.event_time)].filter(Boolean).join(', ')}</span>
+                    {event.location && <span className="inline-flex items-center gap-1"><MapPin size={14} aria-hidden="true" />{event.location}</span>}
+                  </p>
+                  {event.registration_required ? (
+                    <div className="mt-2">
+                      <p>
+                        <span className="font-semibold tabular-nums">{event.registered}{cap !== null && ` of ${cap}`}</span> registered{cap !== null && event.registered >= cap && ' (full)'}
+                        {event.attended > 0 && <span className="text-ink-soft">, {event.attended} checked in</span>}
+                      </p>
+                      {cap !== null && cap > 0 && (
+                        <span aria-hidden="true" className="mt-1.5 block h-1.5 max-w-xs overflow-hidden rounded-full bg-forest/10">
+                          <span className="block h-full rounded-full bg-leaf" style={{ width: `${Math.min(100, (event.registered / cap) * 100)}%` }} />
+                        </span>
+                      )}
+                    </div>
+                  ) : <p className="mt-1 text-ink-soft">Open to all, no registration</p>}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Panel>
   );
 }

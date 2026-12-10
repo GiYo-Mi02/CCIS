@@ -36,7 +36,7 @@ test('registration screens use scoped RPCs instead of unrestricted profile reads
   assert.match(scanner, /rpc\('lookup_attendance_profile'/);
   assert.match(scanner, /rpc\('check_in_audience'/);
   assert.match(scanner, /rpc\('check_in_event_registration'/);
-  assert.match(verification, /rpc\('list_pending_verifications'/);
+  assert.match(verification, /rpc\('list_verifications'/);
 
   for (const source of [registration, scanner, verification]) {
     assert.doesNotMatch(source, /from\('profiles'\)/);
@@ -67,8 +67,8 @@ test('verification RPC runs only on the authorized verification screen', () => {
   assert.match(repairMigration, /GRANT EXECUTE ON FUNCTION[\s\S]*TO authenticated/);
   assert.match(repairMigration, /NOTIFY pgrst, 'reload schema'/);
 
-  assert.doesNotMatch(sidebar, /rpc\('list_pending_verifications'|setInterval|postgres_changes/);
-  assert.match(verification, /rpc\('list_pending_verifications'/);
+  assert.doesNotMatch(sidebar, /rpc\('list_(?:pending_)?verifications'|setInterval|postgres_changes/);
+  assert.match(verification, /rpc\('list_verifications'/);
 });
 
 test('registration RPC repair is scoped and admin reads retry invalid sessions once', () => {

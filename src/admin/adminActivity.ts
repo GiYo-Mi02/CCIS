@@ -5,6 +5,7 @@ import { SITE_ACTIVITY_RECORDED } from '../lib/siteActivity';
 
 export interface AdminActivitySummary {
   messages: number | null;
+  account_help: number | null;
   showcase: number | null;
   verification: number | null;
   active: number | null;
@@ -61,7 +62,7 @@ export function useAdminActivity(accountId: string | null, includeActive: boolea
         const localCount = local.status === 'fulfilled' ? local.value : null;
         if (!summary && localCount === null) throw new Error('Unable to read admin activity');
         const data = LOCAL_ACTIVITY
-          ? { messages: summary?.messages ?? null, showcase: summary?.showcase ?? null, verification: summary?.verification ?? null, active: localCount }
+          ? { messages: summary?.messages ?? null, account_help: summary?.account_help ?? null, showcase: summary?.showcase ?? null, verification: summary?.verification ?? null, active: localCount }
           : summary;
         if (!controller.signal.aborted) setSnapshot({ accountId, data, failed: Boolean(localToken && localCount === null) });
       } catch {
