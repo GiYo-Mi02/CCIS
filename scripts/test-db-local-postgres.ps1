@@ -80,6 +80,7 @@ try {
     'messages_rls.sql',
     'admin_activity_and_audit.sql',
     'admin_inbox_verification.sql',
+    'admin_people_audit.sql',
     'attendance_rpc.sql',
     'email_queue_recovery.sql',
     'email_worker_outcomes.sql',

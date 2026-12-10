@@ -6,7 +6,7 @@ DECLARE v_missing TEXT;
 BEGIN
   SELECT string_agg(table_name, ', ' ORDER BY table_name) INTO v_missing
   FROM (VALUES
-    ('profiles'), ('committees'), ('committee_subteams'), ('officers'), ('faqs'), ('announcements'),
+    ('profiles'), ('committees'), ('committee_subteams'), ('committee_members'), ('officers'), ('faqs'), ('announcements'),
     ('events'), ('event_registrations'), ('event_registration_counts'), ('email_queue'), ('theme_settings'),
     ('conversations'), ('messages'), ('concerns'), ('concern_replies'),
     ('gallery_items'), ('photobooth_gallery'), ('patch_videos'), ('ip_bans'),
@@ -80,6 +80,8 @@ BEGIN
       'is_account_deletion_tombstoned',
       'issue_attendance_pass',
       'list_account_concerns',
+      'list_accounts',
+      'list_admin_audit',
       'list_concern_conversations',
       'list_loadtest_account_ids',
       'list_admin_audit_entries',

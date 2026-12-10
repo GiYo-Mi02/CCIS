@@ -24,6 +24,8 @@ This allowlist documents every `public` SECURITY DEFINER function intentionally 
 - `list_account_concerns(boolean, integer, integer)` — returns account-help notes with the sender's name to the same three roles.
 - `start_concern_conversation(uuid)` — creates or returns a student's conversation for the same three roles; RLS lets only the student insert one.
 - `get_admin_dashboard()` — returns the role-filtered summary shown on the admin dashboard.
+- `list_accounts(text, text, text, text, integer, text, text, integer, integer)` — returns one filtered page of accounts to the DevCom Head only, without contact numbers, IP addresses or attendance credentials.
+- `list_admin_audit(integer, text[], uuid, timestamptz, timestamptz)` — returns 20 audit entries with names to the DevCom Head only; the log itself lives in `internal`, which no API role can read.
 - `mark_messages_read_by_admin(uuid[])` — allows the authorized message team to mark the supplied message IDs as read.
 - `get_dashboard_unread_counts()` — returns role-filtered aggregate counts without exposing message bodies or profiles.
 
