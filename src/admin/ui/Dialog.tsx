@@ -61,11 +61,11 @@ interface DialogProps {
   /** Buttons along the bottom. */
   footer?: ReactNode;
   side?: 'center' | 'right';
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg' | 'xl';
   children: ReactNode;
 }
 
-const SIZES = { sm: 'max-w-md', md: 'max-w-xl', lg: 'max-w-3xl' } as const;
+const SIZES = { sm: 'max-w-md', md: 'max-w-xl', lg: 'max-w-3xl', xl: 'max-w-6xl' } as const;
 
 export default function Dialog({ title, onClose, footer, side = 'center', size = 'md', children }: DialogProps) {
   const titleId = useId();

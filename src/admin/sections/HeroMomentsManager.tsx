@@ -1,7 +1,11 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Eye, ImageUp, Images, Loader2, RotateCcw, Save } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Eye, ImageUp, Loader2 } from 'lucide-react';
 import { useAdmin } from '../AdminContext';
-import EmptyState from '../components/EmptyState';
+import Button from '../ui/Button';
+import { LoadError } from '../ui/Feedback';
+import { Field, controlClass } from '../ui/Field';
+import { actionError } from '../ui/format';
+import Tag from '../ui/Tag';
 import { supabase } from '../../lib/supabase';
 import { deleteManagedOptimizedImage, uploadOptimizedImage } from '../../lib/media/uploadOptimizedImage';
 import type { MediaAsset } from '../../lib/media/types';
@@ -12,12 +16,13 @@ import { MomentModal } from '../../components/home/HeroMoments';
 /** The same limits as the table's CHECK constraints, so a save never fails on length. */
 const LIMITS = { title: 120, event_name: 60, location: 120, description: 1200, photo_credit: 120, image_alt: 300 } as const;
 
-const SLOT_PLACE: Record<number, string> = {
-  1: 'Left column, large',
-  2: 'Left column, small',
-  3: 'Right column, small',
-  4: 'Right column, large',
-};
+/** Where each photo sits in the picture of the hero: the same places as on the home page (Hero.tsx). */
+const SLOTS: { slot: number; name: string; place: string }[] = [
+  { slot: 1, name: 'Left, large', place: 'sm:left-[2%] sm:top-[7%] sm:w-[27%] sm:-rotate-2' },
+  { slot: 2, name: 'Left, small', place: 'sm:left-[8%] sm:top-[55%] sm:w-[21%] sm:rotate-2' },
+  { slot: 3, name: 'Right, small', place: 'sm:left-[71%] sm:top-[7%] sm:w-[21%] sm:-rotate-1' },
+  { slot: 4, name: 'Right, large', place: 'sm:left-[71%] sm:top-[46%] sm:w-[27%] sm:rotate-1' },
+];
 
 interface Draft {
   title: string;
@@ -47,9 +52,9 @@ const sameDraft = (a: Draft, b: Draft) =>
   (Object.keys(a) as (keyof Draft)[]).every(key => a[key] === b[key]);
 
 function validate(draft: Draft): string | null {
-  if (!draft.title.trim()) return 'Give the moment a title.';
-  if (!draft.event_name.trim()) return 'Add the event name for the photo tag.';
-  if (!draft.image_alt.trim()) return 'Describe the photo for screen readers (alt text).';
+  if (!draft.title.trim()) return 'Give the photo a title.';
+  if (!draft.event_name.trim()) return 'Add the event name.';
+  if (!draft.image_alt.trim()) return 'Say what the photo shows.';
   for (const [key, max] of Object.entries(LIMITS) as [keyof typeof LIMITS, number][]) {
     if (draft[key].length > max) return `One field is longer than ${max} characters.`;
   }
@@ -64,23 +69,22 @@ export default function HeroMomentsManager() {
   const { showToast } = useAdmin();
   const [moments, setMoments] = useState<HomeHeroMoment[]>([]);
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [preview, setPreview] = useState<{ moments: HomeHeroMoment[]; index: number; trigger: HTMLElement } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [selected, setSelected] = useState(1);
+  // What each slot's editor holds now, saved or not: the picture shows it as it is typed.
+  const [drafts, setDrafts] = useState<Record<number, { moment: HomeHeroMoment; dirty: boolean }>>({});
+  const [preview, setPreview] = useState<{ index: number; trigger: HTMLElement } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
-    setLoadError(null);
+    setFailed(false);
     const { data, error } = await supabase
       .from('home_hero_moments')
       .select(HERO_MOMENT_COLUMNS)
       .order('slot', { ascending: true })
       .limit(4);
-    if (error || !data || data.length === 0) {
-      setLoadError(error?.message ?? 'No hero moments were found.');
-      setMoments([]);
-    } else {
-      setMoments(normalizeHeroMoments(data));
-    }
+    if (error || !data || data.length === 0) setFailed(true);
+    else setMoments(normalizeHeroMoments(data));
     setLoading(false);
   }, []);
 
@@ -95,48 +99,64 @@ export default function HeroMomentsManager() {
     setHeroMoments(next);
   }, [moments]);
 
-  return (
-    <div className="animate-fade-in space-y-6 font-sans">
-      <div>
-        <h1 className="text-2xl font-black text-[#1A3C2E]">Home Hero Moments</h1>
-        <p className="max-w-3xl text-sm text-stone-500">
-          The four event photos on the home page. Visitors click one to see what moment it was. Edit the story,
-          swap the photo, then save: the home page updates straight away. Photos are shown whole, never cropped.
-        </p>
-      </div>
+  const onDraft = useCallback((moment: HomeHeroMoment, dirty: boolean) => {
+    setDrafts(current => ({ ...current, [moment.slot]: { moment, dirty } }));
+  }, []);
 
-      {loading ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-zinc-200 bg-white p-20 shadow-sm">
-          <div className="mb-4 h-8 w-8 animate-spin rounded-full border-3 border-[#F5B400] border-t-transparent" />
-          <p className="font-mono text-xs uppercase tracking-wider text-stone-400">Loading the hero moments...</p>
+  if (loading) return <div role="status" className="h-80 animate-pulse rounded-xl bg-forest/8 motion-reduce:animate-none"><span className="sr-only">Loading the home photos</span></div>;
+  if (failed) return <LoadError onRetry={() => void load()}>The home photos could not load.</LoadError>;
+
+  const shown = moments.map(moment => drafts[moment.slot]?.moment ?? moment);
+
+  return (
+    <div className="space-y-6">
+      <section aria-label="The home page hero" className="rounded-xl border border-line bg-paper">
+        <p className="px-4 pt-3 text-sm text-ink-soft">Choose a photo to change it. Nothing on the site changes until you save.</p>
+        <div className="relative mx-auto grid max-w-5xl grid-cols-2 gap-4 p-4 sm:block sm:aspect-[16/7] sm:p-0">
+          <div aria-hidden="true" className="absolute inset-y-0 left-[31%] hidden w-[38%] flex-col items-center justify-center gap-2 text-center sm:flex">
+            <span className="font-display text-[clamp(1.1rem,2.6vw,2.1rem)] leading-tight font-bold text-ink/40">Code. Create.<br />Connect.</span>
+            <span className="h-3 w-24 rounded-full bg-forest/10" />
+            <span className="h-5 w-28 rounded-full bg-sun/50" />
+          </div>
+          {SLOTS.map(({ slot, name, place }) => {
+            const moment = shown[slot - 1];
+            if (!moment) return null;
+            const active = slot === selected;
+            return (
+              <button
+                key={slot}
+                type="button"
+                aria-pressed={active}
+                aria-label={`Photo ${slot}, ${name.toLowerCase()}: ${moment.title}`}
+                onClick={() => setSelected(slot)}
+                className={`relative rounded-xl text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-forest sm:absolute ${place}`}
+              >
+                <img src={moment.image_thumb_url} alt="" width={640} height={360} className={`aspect-video w-full rounded-xl border-4 bg-forest object-contain shadow-soft ${active ? 'border-forest' : 'border-card'}`} />
+                <span className="absolute inset-x-2 -bottom-2 flex">
+                  <span className={`max-w-full truncate rounded-full px-2.5 py-0.5 text-xs font-bold shadow-soft ${active ? 'bg-forest text-white' : 'bg-card text-ink'}`}>{slot}. {moment.event_name || 'No event name'}</span>
+                </span>
+                {drafts[slot]?.dirty && <span className="absolute top-2 left-2 flex"><Tag tone="attention">Not saved</Tag></span>}
+              </button>
+            );
+          })}
         </div>
-      ) : loadError ? (
-        <EmptyState
-          icon={Images}
-          title="The hero moments could not be loaded"
-          description={`${loadError} If this is a new setup, the home_hero_moments migration may not be applied yet.`}
-        />
-      ) : (
-        <div className="grid grid-cols-1 gap-6 2xl:grid-cols-2">
-          {moments.map(moment => (
-            <MomentEditor
-              key={moment.slot}
-              moment={moment}
-              onSaved={onSaved}
-              onPreview={(draftMoment, trigger) => setPreview({
-                moments: moments.map(item => (item.slot === draftMoment.slot ? draftMoment : item)),
-                index: draftMoment.slot - 1,
-                trigger,
-              })}
-              showToast={showToast}
-            />
-          ))}
+      </section>
+
+      {moments.map(moment => (
+        <div key={moment.slot} hidden={moment.slot !== selected}>
+          <MomentEditor
+            moment={moment}
+            onSaved={onSaved}
+            onDraft={onDraft}
+            onPreview={trigger => setPreview({ index: moment.slot - 1, trigger })}
+            showToast={showToast}
+          />
         </div>
-      )}
+      ))}
 
       {preview && (
         <MomentModal
-          moments={preview.moments}
+          moments={shown}
           index={preview.index}
           onIndexChange={index => setPreview(current => (current ? { ...current, index } : current))}
           onClose={() => setPreview(null)}
@@ -150,12 +170,14 @@ export default function HeroMomentsManager() {
 function MomentEditor({
   moment,
   onSaved,
+  onDraft,
   onPreview,
   showToast,
 }: {
   moment: HomeHeroMoment;
   onSaved: (moment: HomeHeroMoment) => void;
-  onPreview: (moment: HomeHeroMoment, trigger: HTMLElement) => void;
+  onDraft: (moment: HomeHeroMoment, dirty: boolean) => void;
+  onPreview: (trigger: HTMLElement) => void;
   showToast: (message: string, type?: ToastMessage['type']) => void;
 }) {
   const [draft, setDraft] = useState<Draft>(() => toDraft(moment));
@@ -164,11 +186,22 @@ function MomentEditor({
   // A photo uploaded here but not saved yet: removed again if the edit is discarded or replaced.
   const [pendingAsset, setPendingAsset] = useState<MediaAsset | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const idPrefix = `hero-moment-${moment.slot}`;
+  const alive = useRef(true);
+  const pending = useRef<MediaAsset | null>(null);
+  pending.current = pendingAsset;
 
   useEffect(() => {
     setDraft(toDraft(moment));
   }, [moment]);
+
+  // Leaving the page drops a photo that was uploaded but never saved.
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      if (pending.current) void deleteManagedOptimizedImage(pending.current).catch(() => undefined);
+    };
+  }, []);
 
   const dirty = !sameDraft(draft, toDraft(moment));
   const set = <K extends keyof Draft>(key: K) =>
@@ -198,11 +231,15 @@ function MomentEditor({
         entityId: moment.id,
       });
       const { asset } = result;
+      if (!alive.current) {
+        await discardPending(asset);
+        return;
+      }
       const thumb = asset.variants.find(v => v.label === 'card') ?? asset.variants.find(v => v.label === 'mobile');
       await discardPending(pendingAsset);
       setPendingAsset(asset);
       setDraft(current => ({ ...current, image_url: asset.publicUrl, image_thumb_url: thumb?.publicUrl ?? asset.publicUrl }));
-      showToast(`Photo optimized (${result.percentageSaved}% smaller). Update the alt text, then save.`, 'info');
+      showToast('Photo ready. Check its description, then save.', 'info');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'The photo could not be uploaded.', 'error');
     } finally {
@@ -242,136 +279,83 @@ function MomentEditor({
         .select(HERO_MOMENT_COLUMNS)
         .maybeSingle();
       if (error) throw error;
-      if (!data) throw new Error('You do not have permission to edit the home hero.');
+      if (!data) throw new Error('FORBIDDEN');
+      pending.current = null;
       setPendingAsset(null);
       onSaved(normalizeHeroMoments([data])[moment.slot - 1]);
-      showToast(`Moment ${moment.slot} saved. The home page shows it now.`, 'success');
+      showToast('Saved. The home page shows it now.');
     } catch (err) {
-      showToast(err instanceof Error ? `Could not save: ${err.message}` : 'Could not save the moment.', 'error');
+      showToast(actionError(err as { message?: string }, 'The photo was not saved. Check your connection and try again.'), 'error');
     } finally {
       setSaving(false);
     }
   };
 
-  const draftMoment: HomeHeroMoment = {
+  const draftMoment = useMemo<HomeHeroMoment>(() => ({
     ...moment,
     ...draft,
     taken_on: draft.taken_on || null,
     location: draft.location.trim() || null,
     photo_credit: draft.photo_credit.trim() || null,
-  };
+  }), [moment, draft]);
+  useEffect(() => { onDraft(draftMoment, dirty); }, [draftMoment, dirty, onDraft]);
 
-  const inputClass = 'w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none transition-colors focus:border-[#F5B400]';
-  const labelClass = 'flex items-baseline justify-between text-xs font-bold uppercase tracking-wider text-stone-500';
-  const counter = (key: keyof typeof LIMITS) => (
-    <span className={`font-mono text-[10px] normal-case ${draft[key].length > LIMITS[key] ? 'text-rose-600' : 'text-stone-400'}`}>
-      {draft[key].length}/{LIMITS[key]}
-    </span>
-  );
+  // Only worth saying when the limit is near.
+  const left = (key: keyof typeof LIMITS) => {
+    const room = LIMITS[key] - draft[key].length;
+    return room <= 30 ? `${room} characters left` : undefined;
+  };
+  const busy = saving || uploading;
 
   return (
-    <form onSubmit={save} className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm" aria-labelledby={`${idPrefix}-heading`}>
-      <div className="flex items-center justify-between gap-3 border-b border-stone-100 bg-stone-50 px-5 py-3">
-        <h2 id={`${idPrefix}-heading`} className="text-sm font-black text-[#1A3C2E]">
-          Moment {moment.slot}
-          <span className="ml-2 font-mono text-[10px] font-semibold uppercase tracking-wider text-stone-400">{SLOT_PLACE[moment.slot]}</span>
-        </h2>
-        {dirty && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-700">Unsaved</span>}
-      </div>
-
-      <div className="grid gap-5 p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-        <div className="space-y-3">
-          <div className="relative overflow-hidden rounded-xl bg-[#123524]">
-            <img
-              src={draft.image_thumb_url}
-              alt={draft.image_alt}
-              width={640}
-              height={360}
-              className="block aspect-video w-full object-contain"
-            />
+    <form onSubmit={save} noValidate aria-label={`Photo ${moment.slot}`} className="rounded-xl border border-line bg-card">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 p-4 sm:p-5 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+        <div className="space-y-4">
+          <div className="relative overflow-hidden rounded-xl bg-forest">
+            <img src={draft.image_thumb_url} alt={draft.image_alt} width={640} height={360} className="block aspect-video w-full object-contain" />
             {uploading && (
-              <div className="absolute inset-0 flex items-center justify-center bg-black/50 text-sm font-bold text-white">
-                <Loader2 size={18} className="mr-2 animate-spin" /> Optimizing...
+              <div role="status" className="absolute inset-0 flex items-center justify-center gap-2 bg-black/60 text-sm font-semibold text-white">
+                <Loader2 size={18} aria-hidden="true" className="animate-spin motion-reduce:animate-none" /> Preparing the photo…
               </div>
             )}
           </div>
           <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/avif" className="hidden" onChange={onPickPhoto} />
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={uploading || saving}
-              onClick={() => fileRef.current?.click()}
-              className="flex items-center gap-1.5 rounded-lg border border-zinc-200 px-3 py-2 text-xs font-bold text-[#1A3C2E] transition-colors hover:bg-stone-50 disabled:opacity-50"
-            >
-              <ImageUp size={14} /> Replace photo
-            </button>
-            <button
-              type="button"
-              onClick={event => onPreview(draftMoment, event.currentTarget)}
-              className="flex items-center gap-1.5 rounded-lg border border-zinc-200 px-3 py-2 text-xs font-bold text-[#1A3C2E] transition-colors hover:bg-stone-50"
-            >
-              <Eye size={14} /> Preview pop-up
-            </button>
+            <Button disabled={busy} onClick={() => fileRef.current?.click()}><ImageUp size={16} aria-hidden="true" />Replace photo</Button>
+            <Button onClick={event => onPreview(event.currentTarget)}><Eye size={16} aria-hidden="true" />See it opened</Button>
           </div>
-          <p className="text-[11px] leading-relaxed text-stone-400">
-            JPG, PNG, WebP or AVIF. It is resized and converted to WebP automatically; landscape (16:9) photos fill the frame best.
-          </p>
-
-          <div className="space-y-1">
-            <label htmlFor={`${idPrefix}-alt`} className={labelClass}>Alt text {counter('image_alt')}</label>
-            <textarea id={`${idPrefix}-alt`} rows={2} value={draft.image_alt} onChange={set('image_alt')} className={inputClass}
-              placeholder="What the photo shows, for screen readers" required />
-          </div>
+          <p className="text-sm text-ink-soft">Wide photos fill the frame best. They show whole, never cropped.</p>
+          <Field label="What the photo shows" hint={left('image_alt') ?? 'Read aloud to students who cannot see it.'}>
+            {id => <textarea id={id} rows={2} maxLength={LIMITS.image_alt} value={draft.image_alt} onChange={set('image_alt')} className={`${controlClass} py-2`} />}
+          </Field>
         </div>
 
         <div className="space-y-4">
-          <div className="space-y-1">
-            <label htmlFor={`${idPrefix}-title`} className={labelClass}>Title {counter('title')}</label>
-            <input id={`${idPrefix}-title`} type="text" value={draft.title} onChange={set('title')} className={inputClass} required />
-          </div>
-          <div className="space-y-1">
-            <label htmlFor={`${idPrefix}-event`} className={labelClass}>Event name (photo tag) {counter('event_name')}</label>
-            <input id={`${idPrefix}-event`} type="text" value={draft.event_name} onChange={set('event_name')} className={inputClass} required />
-          </div>
+          <Field label="Title" hint={left('title')}>
+            {id => <input id={id} maxLength={LIMITS.title} value={draft.title} onChange={set('title')} className={controlClass} />}
+          </Field>
+          <Field label="Event name" hint={left('event_name') ?? 'The tag on the photo.'}>
+            {id => <input id={id} maxLength={LIMITS.event_name} value={draft.event_name} onChange={set('event_name')} className={controlClass} />}
+          </Field>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1">
-              <label htmlFor={`${idPrefix}-date`} className={labelClass}>Date taken</label>
-              <input id={`${idPrefix}-date`} type="date" value={draft.taken_on} onChange={set('taken_on')} className={inputClass} />
-            </div>
-            <div className="space-y-1">
-              <label htmlFor={`${idPrefix}-location`} className={labelClass}>Location {counter('location')}</label>
-              <input id={`${idPrefix}-location`} type="text" value={draft.location} onChange={set('location')} className={inputClass}
-                placeholder="e.g. UMak Auditorium" />
-            </div>
+            <Field label="Date (optional)">
+              {id => <input id={id} type="date" value={draft.taken_on} onChange={set('taken_on')} className={controlClass} />}
+            </Field>
+            <Field label="Place (optional)" hint={left('location')}>
+              {id => <input id={id} maxLength={LIMITS.location} value={draft.location} onChange={set('location')} className={controlClass} />}
+            </Field>
           </div>
-          <div className="space-y-1">
-            <label htmlFor={`${idPrefix}-description`} className={labelClass}>What happened {counter('description')}</label>
-            <textarea id={`${idPrefix}-description`} rows={4} value={draft.description} onChange={set('description')} className={inputClass} />
-          </div>
-          <div className="space-y-1">
-            <label htmlFor={`${idPrefix}-credit`} className={labelClass}>Photo credit {counter('photo_credit')}</label>
-            <input id={`${idPrefix}-credit`} type="text" value={draft.photo_credit} onChange={set('photo_credit')} className={inputClass}
-              placeholder="Photographer's name (optional)" />
-          </div>
-
-          <div className="flex items-center justify-end gap-2 pt-1">
-            <button
-              type="button"
-              disabled={!dirty || saving || uploading}
-              onClick={() => void reset()}
-              className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold text-stone-500 transition-colors hover:bg-stone-100 disabled:opacity-40"
-            >
-              <RotateCcw size={14} /> Discard
-            </button>
-            <button
-              type="submit"
-              disabled={!dirty || saving || uploading}
-              className="flex items-center gap-1.5 rounded-lg bg-[#F5B400] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#1A3C2E] shadow-xs transition-colors hover:bg-[#ffc522] disabled:opacity-40"
-            >
-              {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Save moment
-            </button>
-          </div>
+          <Field label="The story (optional)" hint={left('description')}>
+            {id => <textarea id={id} rows={5} maxLength={LIMITS.description} value={draft.description} onChange={set('description')} className={`${controlClass} py-2`} />}
+          </Field>
+          <Field label="Photo by (optional)" hint={left('photo_credit')}>
+            {id => <input id={id} maxLength={LIMITS.photo_credit} value={draft.photo_credit} onChange={set('photo_credit')} className={controlClass} />}
+          </Field>
         </div>
+      </div>
+      <div className="flex flex-wrap justify-end gap-2 border-t border-line px-4 py-3 sm:px-5">
+        <Button variant="ghost" disabled={!dirty || busy} onClick={() => void reset()}>Undo changes</Button>
+        <Button type="submit" variant="primary" loading={saving} disabled={!dirty || uploading}>Save photo {moment.slot}</Button>
       </div>
     </form>
   );

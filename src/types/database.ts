@@ -98,7 +98,11 @@ export interface Announcement {
   pinned: boolean;
   banner_url: string | null;
   author_id: string | null;
+  /** When students start to see it. In the future: scheduled. */
   published_at: string | null;
+  /** When students stop seeing it. */
+  expires_at: string | null;
+  email_subscribers: boolean;
   created_at: string;
   updated_at: string;
   // Joined fields

@@ -1,455 +1,159 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { deleteManagedOptimizedImage, deleteManagedOptimizedImageByUrl } from '../../lib/media/uploadOptimizedImage';
-import { uploadOptimizedImage } from '../../lib/media/uploadOptimizedImage';
-import type { MediaAsset } from '../../lib/media/types';
-import { Plus, Search, Edit3, Pin, Trash2, Megaphone, Trash, ImageIcon } from 'lucide-react';
-import { useAdmin } from '../AdminContext';
-import { useAuth } from '../../context/AuthContext';
+import { useCallback, useEffect, useState } from 'react';
+import { CalendarDays, Clock3, Megaphone, Newspaper, Pin, Plus, Trophy, type LucideIcon } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { Announcement } from '../../types/database';
-import StatusBadge from '../components/StatusBadge';
-import Modal from '../components/Modal';
-import EmptyState from '../components/EmptyState';
+import type { Announcement } from '../../types/database';
+import { useAdmin } from '../AdminContext';
+import { POST_CATEGORIES, postState, type PostCategory, type PostState } from '../announcementData';
+import AnnouncementEditor from '../components/AnnouncementEditor';
+import Button from '../ui/Button';
+import { EmptyNote, LoadError, SkeletonRows } from '../ui/Feedback';
+import { SearchField, SelectField } from '../ui/Field';
+import { actionError, shortTime } from '../ui/format';
+import Tabs from '../ui/Tabs';
+import Tag, { type TagTone } from '../ui/Tag';
+
+const COLUMNS = 'id, title, content, category, status, pinned, banner_url, author_id, published_at, expires_at, email_subscribers, created_at, updated_at, profiles(full_name)';
+
+const STATE: Record<PostState, { label: string; tone: TagTone }> = {
+  live: { label: 'Live', tone: 'good' },
+  scheduled: { label: 'Scheduled', tone: 'strong' },
+  draft: { label: 'Draft', tone: 'neutral' },
+  ended: { label: 'Taken down', tone: 'neutral' },
+};
+
+const ICONS: Record<PostCategory, LucideIcon> = { general: Newspaper, event: CalendarDays, deadline: Clock3, result: Trophy };
+const categoryLabel = (id: PostCategory) => POST_CATEGORIES.find(category => category.id === id)?.label ?? 'General';
+
+/** When the post appeared or will, in a few words. */
+function dateLine(post: Announcement, state: PostState): string {
+  if (state === 'draft') return `edited ${shortTime(post.updated_at)}`;
+  if (state === 'scheduled') return `appears ${shortTime(post.published_at)}`;
+  if (state === 'ended') return `came down ${shortTime(post.expires_at)}`;
+  return `posted ${shortTime(post.published_at)}${post.expires_at ? `, comes down ${shortTime(post.expires_at)}` : ''}`;
+}
 
 export default function AnnouncementsManager() {
   const { showToast } = useAdmin();
-  const { user } = useAuth();
-  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [posts, setPosts] = useState<Announcement[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [view, setView] = useState<PostState | 'all'>('all');
+  const [category, setCategory] = useState<PostCategory | ''>('');
+  const [pinnedOnly, setPinnedOnly] = useState(false);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState('ALL');
-  const [editingAnn, setEditingAnn] = useState<Announcement | null>(null);
-  const [isCreating, setIsCreating] = useState(false);
-  const [deleting, setDeleting] = useState<string | null>(null);
-  const deletingAllRef = useRef(false);
+  const [editing, setEditing] = useState<Announcement | 'new' | null>(null);
+  const [pinning, setPinning] = useState<string | null>(null);
 
-  const fetchAnnouncements = async () => {
-    const { data, error } = await supabase
-      .from('announcements')
-      .select('*, profiles(full_name)')
-      .order('pinned', { ascending: false })
-      .order('created_at', { ascending: false });
-    if (!error && data) setAnnouncements(data as Announcement[]);
-    setLoading(false);
-  };
+  const load = useCallback(async () => {
+    setFailed(false);
+    const { data, error } = await supabase.from('announcements').select(COLUMNS).order('created_at', { ascending: false }).limit(500).returns<Announcement[]>();
+    if (error) setFailed(true);
+    else setPosts(data ?? []);
+  }, []);
+  useEffect(() => { void load(); }, [load]);
 
-  useEffect(() => { fetchAnnouncements(); }, []);
+  const words = search.trim().toLowerCase();
+  const matching = (posts ?? [])
+    .filter(post => (!category || post.category === category) && (!pinnedOnly || post.pinned) && `${post.title} ${post.content}`.toLowerCase().includes(words))
+    .map(post => ({ post, state: postState(post) }));
+  const shown = matching.filter(row => view === 'all' || row.state === view);
+  const count = (state: PostState) => posts && matching.filter(row => row.state === state).length;
+  const filtering = Boolean(words || category || pinnedOnly || view !== 'all');
 
-  const filtered = announcements.filter(a => {
-    const matchStatus = statusFilter === 'ALL' || a.status === statusFilter;
-    const matchSearch = a.title.toLowerCase().includes(search.toLowerCase());
-    return matchStatus && matchSearch;
-  });
-
-  const handleDelete = async (id: string) => {
-    if (deleting || !window.confirm('Delete this announcement? This action cannot be undone.')) return;
-    const deletedAnnouncement = announcements.find(announcement => announcement.id === id);
-    setDeleting(id);
-    try {
-      const { error } = await supabase.from('announcements').delete().eq('id', id);
-      if (error) { showToast('Failed to delete', 'error'); return; }
-      await deleteManagedOptimizedImageByUrl(deletedAnnouncement?.banner_url, 'banners').catch(error =>
-        console.error('Failed to clean up managed announcement banner:', error));
-      setAnnouncements(prev => prev.filter(a => a.id !== id));
-      showToast('Announcement deleted', 'error');
-    } finally {
-      setDeleting(null);
+  async function togglePin(post: Announcement) {
+    setPinning(post.id);
+    const { error } = await supabase.from('announcements').update({ pinned: !post.pinned }).eq('id', post.id);
+    setPinning(null);
+    if (error) {
+      showToast(actionError(error, 'The pin was not changed. Try again.'), 'error');
+      return;
     }
-  };
-
-  const handleDeleteAll = async () => {
-    if (deletingAllRef.current || deleting || !window.confirm('Delete all announcements? This action cannot be undone.')) return;
-    deletingAllRef.current = true;
-    setDeleting('all');
-    try {
-      const { error } = await supabase.from('announcements').delete().not('id', 'is', null);
-      if (error) { showToast('Failed to delete all', 'error'); return; }
-      await Promise.allSettled(announcements.map(announcement =>
-        deleteManagedOptimizedImageByUrl(announcement.banner_url, 'banners')));
-      setAnnouncements([]);
-      showToast('All announcements deleted', 'error');
-    } finally {
-      deletingAllRef.current = false;
-      setDeleting(null);
-    }
-  };
-
-  const handleTogglePin = async (id: string) => {
-    const ann = announcements.find(a => a.id === id);
-    if (!ann) return;
-    const newPinned = !ann.pinned;
-    const { error } = await supabase.from('announcements').update({ pinned: newPinned }).eq('id', id);
-    if (error) { showToast('Failed to update pin', 'error'); return; }
-    setAnnouncements(prev => prev.map(a => a.id === id ? { ...a, pinned: newPinned } : a));
-    showToast('Pin status updated');
-  };
-
-  const handleSave = async (ann: Partial<Announcement>, creating: boolean) => {
-    if (creating) {
-      const { data, error } = await supabase.from('announcements').insert({
-        title: ann.title,
-        content: ann.content,
-        category: ann.category,
-        status: ann.status,
-        pinned: ann.pinned || false,
-        banner_url: ann.banner_url,
-        author_id: user?.id,
-        published_at: ann.status === 'published' ? new Date().toISOString() : null,
-      }).select('*, profiles(full_name)').single();
-      if (error) { showToast('Failed to create', 'error'); throw error; }
-      setAnnouncements(prev => [data as Announcement, ...prev]);
-      showToast('Announcement created!');
-    } else {
-      const { error } = await supabase.from('announcements').update({
-        title: ann.title,
-        content: ann.content,
-        category: ann.category,
-        status: ann.status,
-        pinned: ann.pinned,
-        banner_url: ann.banner_url,
-        published_at: ann.status === 'published' ? new Date().toISOString() : null,
-        updated_at: new Date().toISOString(),
-      }).eq('id', ann.id);
-      if (error) { showToast('Failed to update', 'error'); throw error; }
-      await fetchAnnouncements();
-      showToast('Announcement updated!');
-    }
-    setEditingAnn(null);
-    setIsCreating(false);
-  };
-
-  const openCreate = () => {
-    setIsCreating(true);
-    setEditingAnn({
-      id: '',
-      title: '',
-      content: '',
-      category: 'general',
-      status: 'draft',
-      pinned: false,
-      banner_url: null,
-      author_id: user?.id || null,
-      published_at: null,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    });
-  };
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <div className="w-8 h-8 border-3 border-[#F5B400] border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
+    setPosts(current => current?.map(item => (item.id === post.id ? { ...item, pinned: !post.pinned } : item)) ?? null);
+    showToast(post.pinned ? 'Unpinned' : 'Pinned to the top');
   }
 
   return (
-    <div className="space-y-5 animate-fade-in">
-      {/* Toolbar */}
-      <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3 w-full">
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={openCreate}
-            className="bg-[#F5B400] hover:bg-[#ffc522] text-[#1A3C2E] px-5 py-2.5 rounded-lg font-sans font-bold text-xs uppercase tracking-wider flex items-center gap-2 shadow-sm transition-colors flex-1 sm:flex-initial justify-center"
-          >
-            <Plus size={15} /> New Announcement
-          </button>
-          {announcements.length > 0 && (
-            <button
-              onClick={handleDeleteAll}
-              disabled={deleting !== null}
-              className="bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 px-4 py-2.5 rounded-lg font-bold text-xs uppercase tracking-wider flex items-center gap-2 transition-colors flex-1 sm:flex-initial justify-center"
-            >
-              <Trash size={14} /> Delete All
-            </button>
-          )}
-        </div>
-        <div className="hidden md:block flex-1" />
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full md:w-auto">
-          <div className="relative w-full md:w-64">
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input
-              type="text"
-              aria-label="Search announcements"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search announcements..."
-              className="w-full bg-white border border-gray-200 rounded-lg pl-9 pr-4 py-2 text-sm outline-none focus:border-[#F5B400] focus:ring-1 focus:ring-[#F5B400] transition-colors"
-            />
-          </div>
-          <select
-            aria-label="Filter announcements by status"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="bg-white border border-gray-200 rounded-lg px-3 py-2 text-sm outline-none focus:border-[#F5B400] text-admin-text w-full sm:w-auto"
-          >
-            <option value="ALL">All Status</option>
-            <option value="published">Published</option>
-            <option value="draft">Draft</option>
-          </select>
-        </div>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <SearchField label="Search announcements" placeholder="Search announcements" value={search} onChange={setSearch} className="min-w-40 flex-1 sm:max-w-72" />
+        <SelectField label="Category" value={category} onChange={value => setCategory(value as PostCategory | '')} className="max-sm:order-last max-sm:min-w-44 max-sm:flex-1">
+          <option value="">Every category</option>
+          {POST_CATEGORIES.map(option => <option key={option.id} value={option.id}>{option.label}</option>)}
+        </SelectField>
+        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold max-sm:order-last md:min-h-10">
+          <input type="checkbox" checked={pinnedOnly} onChange={event => setPinnedOnly(event.target.checked)} className="size-4 accent-forest" />
+          Pinned only
+        </label>
+        <Button variant="primary" className="ml-auto" onClick={() => setEditing('new')}><Plus size={16} aria-hidden="true" /><span>New<span className="max-sm:sr-only"> announcement</span></span></Button>
       </div>
 
-      {/* Table */}
-      {filtered.length === 0 ? (
-        <EmptyState
-          icon={Megaphone}
-          title="No announcements found"
-          description="Create your first announcement to get started."
-          actionLabel="Create Announcement"
-          onAction={openCreate}
-        />
-      ) : (
-        <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="bg-gray-50 border-b border-gray-100">
-                  <th className="text-left px-5 py-3 font-bold text-[10px] uppercase tracking-wider text-gray-400">Title</th>
-                  <th className="text-left px-4 py-3 font-bold text-[10px] uppercase tracking-wider text-gray-400">Category</th>
-                  <th className="text-left px-4 py-3 font-bold text-[10px] uppercase tracking-wider text-gray-400">Status</th>
-                  <th className="text-left px-4 py-3 font-bold text-[10px] uppercase tracking-wider text-gray-400">Date</th>
-                  <th className="text-left px-4 py-3 font-bold text-[10px] uppercase tracking-wider text-gray-400">Author</th>
-                  <th className="text-right px-5 py-3 font-bold text-[10px] uppercase tracking-wider text-gray-400">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-50">
-                {filtered.map(ann => (
-                  <tr key={ann.id} className="hover:bg-[#1A3C2E]/2 transition-colors">
-                    <td className="px-5 py-3.5">
-                      <p className="font-semibold text-admin-text truncate max-w-xs">{ann.title}</p>
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-gray-500 bg-gray-100 px-2 py-0.5 rounded">
-                        {ann.category}
+      <Tabs<PostState | 'all'>
+        label="Announcements"
+        value={view}
+        onChange={setView}
+        tabs={[
+          { id: 'all', label: 'All', count: posts && matching.length },
+          { id: 'live', label: 'Live', count: count('live') },
+          { id: 'scheduled', label: 'Scheduled', count: count('scheduled') },
+          { id: 'draft', label: 'Drafts', count: count('draft') },
+          { id: 'ended', label: 'Taken down', count: count('ended') },
+        ]}
+      />
+
+      {failed ? <LoadError onRetry={() => void load()}>The announcements could not load.</LoadError> : (
+        <div className="overflow-hidden rounded-xl border border-line bg-card">
+          {!posts ? <SkeletonRows label="Loading announcements" /> : shown.length === 0 ? (
+            <EmptyNote icon={Megaphone} title={filtering ? 'No announcements match' : 'No announcements yet'}>
+              {!filtering && 'Write one and it appears on the Bulletin Board.'}
+            </EmptyNote>
+          ) : (
+            <ul className="divide-y divide-line">
+              {shown.map(({ post, state }) => (
+                <li key={post.id} className="flex items-center gap-1 pr-2 hover:bg-admin-bg sm:pr-3">
+                  <button type="button" onClick={() => setEditing(post)} className="flex min-w-0 flex-1 items-center gap-4 rounded-lg py-3 pl-4 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-forest">
+                    <Thumbnail key={post.banner_url} post={post} />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span className="font-bold break-words">{post.title}</span>
+                        <Tag tone={STATE[state].tone}>{STATE[state].label}</Tag>
                       </span>
-                    </td>
-                    <td className="px-4 py-3.5">
-                      <StatusBadge variant={ann.status === 'published' ? 'success' : 'neutral'} label={ann.status} />
-                    </td>
-                    <td className="px-4 py-3.5 text-gray-500 font-mono text-xs">
-                      {new Date(ann.published_at || ann.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                    </td>
-                    <td className="px-4 py-3.5 text-gray-500 text-xs">{ann.profiles?.full_name || 'Admin'}</td>
-                    <td className="px-5 py-3.5 text-right">
-                      <div className="flex items-center justify-end gap-1">
-                        <button onClick={() => { setIsCreating(false); setEditingAnn(ann); }} className="p-1.5 rounded-lg text-gray-400 hover:text-[#1A3C2E] hover:bg-gray-100 transition-colors" title="Edit">
-                          <Edit3 size={14} />
-                        </button>
-                        <button onClick={() => handleTogglePin(ann.id)} className={`p-1.5 rounded-lg transition-colors ${ann.pinned ? 'text-[#F5B400] bg-[#F5B400]/10' : 'text-gray-400 hover:text-[#F5B400] hover:bg-[#F5B400]/10'}`} title="Toggle Pin">
-                          <Pin size={14} />
-                        </button>
-                         <button onClick={() => handleDelete(ann.id)} disabled={deleting !== null} className="p-1.5 rounded-lg text-gray-400 hover:text-admin-danger hover:bg-red-50 transition-colors disabled:opacity-40 disabled:cursor-not-allowed" title="Delete">
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                      <span className="block truncate pt-0.5 text-sm text-ink-soft">{post.content}</span>
+                      <span className="block pt-1 text-sm text-ink-soft">{categoryLabel(post.category)}, {dateLine(post, state)}{post.profiles?.full_name && <span className="max-sm:hidden">, by {post.profiles.full_name}</span>}</span>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void togglePin(post)}
+                    disabled={pinning !== null}
+                    aria-pressed={post.pinned}
+                    aria-label={`Pin ${post.title}`}
+                    title={post.pinned ? 'Unpin' : 'Pin to the top'}
+                    className={`grid size-11 shrink-0 place-items-center rounded-lg focus-visible:outline-2 focus-visible:outline-forest disabled:opacity-50 ${post.pinned ? 'bg-mint text-forest' : 'text-ink-soft hover:bg-forest/8 hover:text-ink'}`}
+                  >
+                    <Pin size={17} fill={post.pinned ? 'currentColor' : 'none'} aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
 
-      {/* Edit / Create Modal */}
-      {editingAnn && (
-        <AnnouncementForm
-          announcement={editingAnn}
-          isCreating={isCreating}
-          onSave={(ann) => handleSave(ann, isCreating)}
-          onClose={() => { setEditingAnn(null); setIsCreating(false); }}
+      {editing && (
+        <AnnouncementEditor
+          post={editing === 'new' ? null : editing}
+          onClose={() => setEditing(null)}
+          onSaved={() => { setEditing(null); void load(); }}
         />
       )}
     </div>
   );
 }
 
-function AnnouncementForm({ announcement, isCreating, onSave, onClose }: {
-  announcement: Announcement;
-  isCreating: boolean;
-  onSave: (a: Partial<Announcement>) => Promise<void>;
-  onClose: () => void;
-}) {
-  const [title, setTitle] = useState(announcement.title);
-  const [content, setContent] = useState(announcement.content);
-  const [category, setCategory] = useState(announcement.category);
-  const [bannerUrl, setBannerUrl] = useState(announcement.banner_url || '');
-  const [pinned, setPinned] = useState(announcement.pinned);
-  const [uploading, setUploading] = useState(false);
-  const [uploadSummary, setUploadSummary] = useState<string | null>(null);
-  const pendingAssetRef = useRef<MediaAsset | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
-  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (!file.type.startsWith('image/')) {
-      alert('Please upload an image file.');
-      return;
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      alert('File size must be under 10MB.');
-      return;
-    }
-
-    setUploading(true);
-    try {
-      const result = await uploadOptimizedImage(file, {
-        category: 'banner',
-        bucket: 'banners',
-        folder: 'announcements',
-        entityType: 'announcements',
-        entityId: announcement.id,
-      });
-      const previousPendingAsset = pendingAssetRef.current;
-      pendingAssetRef.current = result.asset;
-      setBannerUrl(result.asset.variants.find(variant => variant.label === 'card')?.publicUrl ?? result.asset.publicUrl);
-      setUploadSummary(`${(result.originalSizeBytes / 1024).toFixed(0)} KB to ${(result.optimizedSizeBytes / 1024).toFixed(0)} KB (${result.percentageSaved.toFixed(0)}% saved)`);
-      if (previousPendingAsset) {
-        await deleteManagedOptimizedImage(previousPendingAsset).catch(error => console.error('Failed to clean up replaced draft banner:', error));
-      }
-    } catch (err: unknown) {
-      console.error(err);
-      alert(`Upload failed: ${err instanceof Error ? err.message : 'Unknown image error'}`);
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  const handleSubmit = async (status: 'draft' | 'published') => {
-    try {
-      await onSave({
-        id: announcement.id,
-        title, content, category,
-        status, pinned,
-        banner_url: bannerUrl || null,
-      });
-      if (announcement.banner_url && announcement.banner_url !== bannerUrl) {
-        await deleteManagedOptimizedImageByUrl(announcement.banner_url, 'banners').catch(error =>
-          console.error('Failed to clean up replaced announcement banner:', error));
-      }
-      pendingAssetRef.current = null;
-    } catch (error) {
-      if (pendingAssetRef.current) await deleteManagedOptimizedImage(pendingAssetRef.current).catch(() => undefined);
-      pendingAssetRef.current = null;
-      setBannerUrl(announcement.banner_url || '');
-      alert(error instanceof Error ? error.message : 'The announcement could not be saved.');
-    }
-  };
-
-  const handleClose = () => {
-    if (uploading) return;
-    if (pendingAssetRef.current) void deleteManagedOptimizedImage(pendingAssetRef.current).catch(() => undefined);
-    pendingAssetRef.current = null;
-    onClose();
-  };
-
-  const handleRemoveBanner = () => {
-    if (pendingAssetRef.current) void deleteManagedOptimizedImage(pendingAssetRef.current).catch(() => undefined);
-    pendingAssetRef.current = null;
-    setBannerUrl('');
-    setUploadSummary(null);
-  };
-
-  return (
-    <Modal isOpen={true} onClose={handleClose} title={isCreating ? 'New Announcement' : 'Edit Announcement'}>
-      <div className="space-y-5">
-        <div>
-          <label htmlFor="announcement-title" className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1.5">Title</label>
-          <input id="announcement-title" type="text" value={title} onChange={(e) => setTitle(e.target.value)}
-            className="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm outline-none focus:border-[#F5B400] focus:ring-1 focus:ring-[#F5B400]"
-            placeholder="Announcement title..." />
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label htmlFor="announcement-category" className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1.5">Category</label>
-            <select id="announcement-category" value={category} onChange={(e) => setCategory(e.target.value as any)}
-              className="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm outline-none focus:border-[#F5B400]">
-              <option value="event">Event</option>
-              <option value="deadline">Deadline</option>
-              <option value="result">Result</option>
-              <option value="general">General</option>
-            </select>
-          </div>
-          <div>
-            <label htmlFor="announcement-banner" className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1.5">Banner Image</label>
-            <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-lg bg-gray-50 border border-gray-200 overflow-hidden flex items-center justify-center relative shrink-0">
-                {bannerUrl ? (
-                  <img src={bannerUrl} alt="Banner Preview" width={960} height={400} loading="lazy" decoding="async" className="w-full h-full object-cover" />
-                ) : (
-                  <ImageIcon size={20} className="text-stone-300" aria-hidden="true" />
-                )}
-                {uploadSummary && <p className="mt-2 text-[10px] font-mono text-emerald-700">Optimized: {uploadSummary}</p>}
-                {uploading && (
-                  <div className="absolute inset-0 bg-black/45 flex items-center justify-center">
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  </div>
-                )}
-              </div>
-              <div className="space-y-1 flex-1 font-sans">
-                <input 
-                  id="announcement-banner"
-                  type="file" 
-                  accept="image/*" 
-                  ref={fileInputRef} 
-                  onChange={handleUpload} 
-                  className="hidden" 
-                />
-                <div className="flex gap-1.5">
-                  <button 
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={uploading}
-                    className="px-3 py-1.5 border border-gray-200 hover:border-gray-300 text-[11px] font-bold rounded-lg text-gray-700 hover:bg-gray-50 transition-colors uppercase tracking-wider cursor-pointer"
-                  >
-                    {bannerUrl ? 'Change' : 'Choose'}
-                  </button>
-                  {bannerUrl && (
-                    <button 
-                      type="button"
-                      onClick={handleRemoveBanner}
-                      className="px-3 py-1.5 border border-rose-200 hover:border-rose-300 text-[11px] font-bold rounded-lg text-rose-600 hover:bg-rose-50 transition-colors uppercase tracking-wider cursor-pointer"
-                    >
-                      Remove
-                    </button>
-                  )}
-                </div>
-                <p className="text-[9px] text-gray-400">Max 5MB.</p>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div>
-          <label htmlFor="announcement-content" className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1.5">Content</label>
-          <textarea id="announcement-content" value={content} onChange={(e) => setContent(e.target.value)} rows={5}
-            className="w-full border border-gray-200 rounded-lg px-4 py-2.5 text-sm outline-none focus:border-[#F5B400] focus:ring-1 focus:ring-[#F5B400] resize-none"
-            placeholder="Write announcement content..." />
-        </div>
-        <div className="flex items-center gap-3">
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input type="checkbox" checked={pinned} onChange={(e) => setPinned(e.target.checked)}
-              className="w-4 h-4 rounded border-gray-300 text-[#F5B400] focus:ring-[#F5B400]" />
-            <span className="text-xs font-bold text-admin-text uppercase tracking-wider">Pin this announcement</span>
-          </label>
-        </div>
-        <div className="flex items-center gap-3 pt-4 border-t border-gray-100">
-          <button onClick={() => void handleSubmit('draft')} disabled={uploading}
-            className="px-5 py-2.5 border border-gray-200 rounded-lg font-bold text-xs uppercase tracking-wider text-gray-600 hover:bg-gray-50 transition-colors">
-            Save as Draft
-          </button>
-          <button onClick={() => void handleSubmit('published')} disabled={uploading}
-            className="px-5 py-2.5 bg-[#F5B400] hover:bg-[#ffc522] text-[#1A3C2E] rounded-lg font-bold text-xs uppercase tracking-wider shadow-sm transition-colors">
-            Publish
-          </button>
-          <button onClick={handleClose} disabled={uploading}
-            className="ml-auto px-4 py-2.5 text-xs text-gray-400 hover:text-gray-600 transition-colors">
-            Cancel
-          </button>
-        </div>
-      </div>
-    </Modal>
-  );
+function Thumbnail({ post }: { post: Announcement }) {
+  const [broken, setBroken] = useState(false);
+  const Icon = ICONS[post.category] ?? Newspaper;
+  if (post.banner_url && !broken) {
+    return <img src={post.banner_url} alt="" width={96} height={64} loading="lazy" decoding="async" onError={() => setBroken(true)} className="h-12 w-16 shrink-0 rounded-lg border border-line object-cover sm:h-16 sm:w-24" />;
+  }
+  return <span aria-hidden="true" className="grid h-12 w-16 shrink-0 place-items-center rounded-lg bg-mint text-forest sm:h-16 sm:w-24"><Icon size={20} /></span>;
 }
