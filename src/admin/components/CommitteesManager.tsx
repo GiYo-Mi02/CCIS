@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
-import { Plus, Users } from 'lucide-react';
+import { Camera, Images, Plus, Users } from 'lucide-react';
+import { WELFARE_SLUG } from '../../lib/committeeTiers';
+import { removeCommitteePhoto } from '../../lib/committeePhotos';
 import { supabase } from '../../lib/supabase';
 import type { Committee, CommitteeMember, CommitteeSubteam, Officer } from '../../types/database';
 import { useAdmin } from '../AdminContext';
@@ -9,6 +11,7 @@ import Dialog, { ConfirmDialog } from '../ui/Dialog';
 import { EmptyNote, LoadError, SkeletonRows } from '../ui/Feedback';
 import { controlClass, Field, SelectField } from '../ui/Field';
 import { actionError } from '../ui/format';
+import { PhotoField, PhotosDialog } from './CommitteePhotoUpload';
 
 interface CommitteesManagerProps {
   /** null while loading. */
@@ -27,11 +30,12 @@ export default function CommitteesManager({ committees, officers, onChanged }: C
   const [editing, setEditing] = useState<'new' | 'committee' | null>(null);
   const [adding, setAdding] = useState(false);
   const [member, setMember] = useState<CommitteeMember | null>(null);
+  const [uploading, setUploading] = useState(false);
 
   const load = useCallback(async () => {
     const [teams, members] = await Promise.all([
       supabase.from('committee_subteams').select('id, committee_id, name, description, display_order').order('display_order'),
-      supabase.from('committee_members').select('id, committee_id, subteam_id, full_name, role, display_order').order('display_order').order('full_name'),
+      supabase.from('committee_members').select('id, committee_id, subteam_id, full_name, role, display_order, photo_key').order('display_order').order('full_name'),
     ]);
     const error = teams.error ?? members.error;
     setFailed(Boolean(error));
@@ -80,7 +84,9 @@ export default function CommitteesManager({ committees, officers, onChanged }: C
           <div className="flex flex-wrap items-start justify-between gap-3 px-4 pt-4 pb-5 sm:px-5">
             <div className="min-w-0 flex-1 basis-64">
               <h2 className="text-lg font-bold text-ink">{committee.name}</h2>
-              <p className="mt-1 text-sm text-ink">Head: {committee.head_name || <span className="text-ink-soft">nobody yet</span>}</p>
+              {committee.slug === WELFARE_SLUG
+                ? <p className="mt-1 text-sm text-ink">Heads: <span className="text-ink-soft">all the Year Level Representatives (automatic)</span></p>
+                : <p className="mt-1 text-sm text-ink">Head: {committee.head_name || <span className="text-ink-soft">nobody yet</span>}</p>}
               {committee.description && <p className="mt-2 max-w-prose text-sm leading-relaxed text-ink-soft">{committee.description}</p>}
             </div>
             <Button size="sm" onClick={() => setEditing('committee')}>Edit details</Button>
@@ -88,7 +94,10 @@ export default function CommitteesManager({ committees, officers, onChanged }: C
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-y border-line bg-admin-bg px-4 py-2 sm:px-5">
             <h3 className="text-sm font-bold text-ink">{members.length} {members.length === 1 ? 'member' : 'members'}</h3>
-            <Button size="sm" variant="primary" onClick={() => setAdding(true)}><Plus size={16} aria-hidden="true" /> Add members</Button>
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" onClick={() => setUploading(true)}><Images size={16} aria-hidden="true" /> Upload photos</Button>
+              <Button size="sm" variant="primary" onClick={() => setAdding(true)}><Plus size={16} aria-hidden="true" /> Add members</Button>
+            </div>
           </div>
           {members.length === 0 ? (
             <EmptyNote icon={Users} title="No members listed">Add their names and the About page shows them under this committee.</EmptyNote>
@@ -101,6 +110,7 @@ export default function CommitteesManager({ committees, officers, onChanged }: C
                     <p className="min-w-0 flex-1 text-sm break-words">
                       <span className="font-semibold text-ink">{person.full_name}</span>
                       <span className="text-ink-soft">, {person.role}</span>
+                      {person.photo_key && <Camera size={14} aria-label="Has a photo" className="ml-2 inline align-[-2px] text-leaf" />}
                     </p>
                     <Button size="sm" variant="ghost" onClick={() => setMember(person)} aria-label={`Edit ${person.full_name}`}>Edit</Button>
                   </li>
@@ -115,13 +125,17 @@ export default function CommitteesManager({ committees, officers, onChanged }: C
         <AddMembersDialog committee={committee} teams={teams} members={members} onClose={() => setAdding(false)} onDone={() => { setAdding(false); void load(); }} />
       )}
       {member && (
-        <MemberDialog member={member} teams={teams} onClose={() => setMember(null)} onDone={() => { setMember(null); void load(); }} />
+        <MemberDialog member={member} teams={teams} onClose={() => { setMember(null); void load(); }} onDone={() => { setMember(null); void load(); }} />
+      )}
+      {uploading && (
+        <PhotosDialog members={people.members} committeeNames={new Map(committees.map(item => [item.id, item.name]))} onClose={() => setUploading(false)} onDone={() => void load()} />
       )}
       {editing && (
         <CommitteeDialog
           committee={editing === 'new' ? null : committee ?? null}
           teams={editing === 'new' ? [] : teams}
           memberCount={editing === 'new' ? 0 : members.length}
+          photoMemberIds={editing === 'new' ? [] : members.filter(person => person.photo_key).map(person => person.id)}
           nextOrder={Math.max(0, ...committees.map(item => item.display_order)) + 1}
           officers={officers}
           onClose={() => setEditing(null)}
@@ -216,6 +230,8 @@ function MemberDialog({ member, teams, onClose, onDone }: { member: CommitteeMem
 
   const remove = async () => {
     setBusy(true);
+    // Take the photo file out of storage first; a failure here only leaves a small unused file behind.
+    if (member.photo_key) await removeCommitteePhoto(member.id).catch(() => undefined);
     const { error } = await supabase.from('committee_members').delete().eq('id', member.id);
     finish(error, `${member.full_name} was removed`);
   };
@@ -240,6 +256,7 @@ function MemberDialog({ member, teams, onClose, onDone }: { member: CommitteeMem
         </Field>
         {teams.length > 0 && <TeamField teams={teams} value={team} onChange={setTeam} />}
       </form>
+      <div className="mt-5 border-t border-line pt-4"><PhotoField member={member} onChanged={() => undefined} /></div>
     </Dialog>
   );
 }
@@ -261,6 +278,8 @@ interface CommitteeDialogProps {
   committee: Committee | null;
   teams: CommitteeSubteam[];
   memberCount: number;
+  /** Members who have a photo file, to be taken out of storage if the committee is deleted. */
+  photoMemberIds: string[];
   nextOrder: number;
   officers: Officer[];
   onClose: () => void;
@@ -271,7 +290,7 @@ interface TeamDraft { key: string; id: string | null; name: string; description:
 
 const slugOf = (name: string) => name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 
-function CommitteeDialog({ committee, teams, memberCount, nextOrder, officers, onClose, onDone }: CommitteeDialogProps) {
+function CommitteeDialog({ committee, teams, memberCount, photoMemberIds, nextOrder, officers, onClose, onDone }: CommitteeDialogProps) {
   const { showToast } = useAdmin();
   const [form, setForm] = useState({
     name: committee?.name ?? '',
@@ -338,6 +357,7 @@ function CommitteeDialog({ committee, teams, memberCount, nextOrder, officers, o
   const remove = async () => {
     if (!committee) return;
     setBusy(true);
+    await Promise.all(photoMemberIds.map(id => removeCommitteePhoto(id).catch(() => undefined)));
     const { error } = await supabase.from('committees').delete().eq('id', committee.id);
     setBusy(false);
     if (error) {

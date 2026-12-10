@@ -39,6 +39,17 @@ function localMediaApi(env: Record<string, string>): Plugin {
           await handler(request, response);
           return;
         }
+        if (pathname === '/api/committee-photos/photo' || pathname?.startsWith('/committee-photos/')) {
+          if (pathname.startsWith('/committee-photos/')) {
+            const url = new URL(request.url ?? '/', 'http://localhost');
+            url.pathname = '/api/committee-photos/photo';
+            url.search = '?key=' + encodeURIComponent(pathname.slice(1));
+            request.url = url.pathname + url.search;
+          }
+          const { default: handler } = await import('./api/committee-photos/photo.ts');
+          await handler(request, response);
+          return;
+        }
         if (pathname === '/api/activity') {
           await (await devActivity).heartbeat(request, response);
           return;

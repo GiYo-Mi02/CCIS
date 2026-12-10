@@ -83,6 +83,7 @@ try {
     'admin_people_audit.sql',
     'admin_events_forms.sql',
     'admin_website_content.sql',
+    'committee_member_photos.sql',
     'attendance_rpc.sql',
     'email_queue_recovery.sql',
     'email_worker_outcomes.sql',

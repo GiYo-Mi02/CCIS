@@ -87,6 +87,8 @@ export interface CommitteeMember {
   full_name: string;
   role: string;
   display_order: number;
+  /** R2 key of the member's photo, shown on the Committees page; null when there is none. */
+  photo_key: string | null;
 }
 
 export interface Announcement {

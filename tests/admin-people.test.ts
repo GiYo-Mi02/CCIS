@@ -28,7 +28,7 @@ test('every audit action reads as a sentence and has a filter', () => {
   const actions = [
     ...['event', 'announcement', 'officer', 'committee', 'faq', 'hero'].flatMap(kind => ['created', 'updated', 'deleted'].map(verb => `${kind}.${verb}`)),
     'announcement.published', 'officer.resigned', 'officer.restored', 'committee.members_added', 'committee.members_removed',
-    'settings.theme_changed', 'settings.season_changed', 'account.role_changed', 'verification.approved', 'concern.replied', 'showcase.hidden',
+    'settings.theme_changed', 'settings.season_changed', 'settings.feature_changed', 'account.role_changed', 'verification.approved', 'concern.replied', 'showcase.hidden',
   ];
   const kinds = AUDIT_KINDS.flatMap(kind => kind.actions);
   for (const action of actions) {

@@ -30,6 +30,7 @@ const MessagesPage = lazy(() => import('./pages/MessagesPage'));
 const GalleryPage = lazy(() => import('./pages/GalleryPage'));
 const PatchPage = lazy(() => import('./pages/PatchPage'));
 const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
+const CommitteesPage = lazy(() => import('./pages/CommitteesPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 // Students Showcase is development only: without VITE_ENABLE_SHOWCASE this import is left out of the build.
 const ShowcasePage = SHOWCASE_ENABLED ? lazy(() => import('./pages/ShowcasePage')) : null;
@@ -53,6 +54,7 @@ import { parseShowcasePath, SHOWCASE_ENABLED } from './lib/features';
 /** The tab a linkable path opens. /showcase links exist only in development builds. */
 function tabFromPath(pathname: string): string {
   if (pathname === '/privacy') return 'privacy';
+  if (pathname === '/committees') return 'committees';
   if (SHOWCASE_ENABLED && parseShowcasePath(pathname)) return 'showcase';
   return 'home';
 }
@@ -79,7 +81,7 @@ export default function App({ onAdminSwitch }: AppProps) {
   // Privacy (and, in development, the showcase) are linkable pages; other views remain tab-based.
   useEffect(() => {
     const path = window.location.pathname;
-    if (!['/', '', '/privacy'].includes(path) && tabFromPath(path) !== 'showcase') {
+    if (!['/', '', '/privacy', '/committees'].includes(path) && tabFromPath(path) !== 'showcase') {
       window.history.replaceState(null, '', '/');
     }
     const handlePopState = () => {
@@ -132,7 +134,7 @@ export default function App({ onAdminSwitch }: AppProps) {
     setActiveTab(tab);
     if (tab === 'account') setAccountSection('profile');
     if (SHOWCASE_ENABLED) setShowcasePostId(null);
-    const targetPath = tab === 'privacy' ? '/privacy' : SHOWCASE_ENABLED && tab === 'showcase' ? '/showcase' : '/';
+    const targetPath = tab === 'privacy' ? '/privacy' : tab === 'committees' ? '/committees' : SHOWCASE_ENABLED && tab === 'showcase' ? '/showcase' : '/';
     if (window.location.pathname !== targetPath) {
       window.history.pushState(null, '', targetPath);
     }
@@ -362,6 +364,12 @@ export default function App({ onAdminSwitch }: AppProps) {
           {activeTab === 'patch' && (
             <div>
               <PatchPage isAdmin={isAdmin && canManagePublicPage(effectiveRole, 'patch')} />
+            </div>
+          )}
+
+          {activeTab === 'committees' && (
+            <div>
+              <CommitteesPage onNavigate={handleNavigate} />
             </div>
           )}
 

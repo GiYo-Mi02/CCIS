@@ -133,7 +133,7 @@ test('admin: the DevCom Head picks the season in Settings', () => {
   const panel = read('src/admin/components/SeasonalThemePanel.tsx');
   const roleAccess = read('src/admin/roleAccess.ts');
 
-  assert.match(settings, /type Tab = 'roles' \| 'theme' \| 'season';/);
+  assert.match(settings, /type Tab = 'roles' \| 'theme' \| 'season' \| 'photos';/);
   assert.match(settings, /\{tab === 'season' && <SeasonalThemePanel \/>\}/);
   assert.match(roleAccess, /settings: \['devcom_head'\]/);
   assert.match(panel, /\.update\(\{ season: selected \}\)/);

@@ -4,6 +4,7 @@ import type { Officer } from '../../types';
 import OptimizedImage from '../OptimizedImage';
 import type { FloatItem } from '../home/Decor';
 import { AboutSection } from './parts';
+import { tierExecBoard } from '../../lib/committeeTiers';
 import { ACADEMIC_YEARS, STUDENT_ORGS, groupOfficers, initialsOf, type StudentOrgMeta } from './orgs';
 
 const DIRECTORY_DECOR: readonly FloatItem[] = [
@@ -62,16 +63,36 @@ function OfficerCard({ officer, index, large }: { officer: Officer; index: numbe
   );
 }
 
-function OfficerGroup({ title, officers, large = false }: { title: React.ReactNode; officers: Officer[]; large?: boolean }) {
+function OfficerGroup({ title, officers, large = false }: { title?: React.ReactNode; officers: Officer[]; large?: boolean }) {
   if (officers.length === 0) return null;
   return (
     <div>
-      <h3 className="font-display text-[1.375rem] font-bold text-ink">{title}</h3>
-      <ul className="mt-8 flex flex-wrap justify-center gap-x-4 gap-y-10 sm:gap-x-8 sm:gap-y-12">
+      {title && <h3 className="font-display text-[1.375rem] font-bold text-ink">{title}</h3>}
+      <ul className={`${title ? 'mt-8' : ''} flex flex-wrap justify-center gap-x-4 gap-y-10 sm:gap-x-8 sm:gap-y-12`}>
         {officers.map((officer, index) => (
           <OfficerCard key={officer.id} officer={officer} index={index} large={large} />
         ))}
       </ul>
+    </div>
+  );
+}
+
+/** The Executive Board as a chart: the chairperson (or president) on top, then the vice chairpersons, then the rest. */
+function ExecBoardTiers({ officers }: { officers: Officer[] }) {
+  const { head, vice, rest } = tierExecBoard(officers);
+  const levels = [{ id: 'head', people: head, large: true }, { id: 'vice', people: vice, large: true }, { id: 'rest', people: rest, large: false }].filter(level => level.people.length > 0);
+  if (levels.length === 0) return null;
+  return (
+    <div>
+      <h3 className="font-display text-[1.375rem] font-bold text-ink">Executive Board</h3>
+      <div className="mt-8">
+        {levels.map((level, position) => (
+          <React.Fragment key={level.id}>
+            {position > 0 && <div aria-hidden="true" className="mx-auto my-6 h-8 w-0.5 rounded-full bg-line sm:h-10" />}
+            <OfficerGroup officers={level.people} large={level.large} />
+          </React.Fragment>
+        ))}
+      </div>
     </div>
   );
 }
@@ -145,7 +166,7 @@ export default function OfficerDirectory({
         </div>
       ) : (
         <div className="mt-14 space-y-16">
-          <OfficerGroup title="Executive Board" officers={execBoard} large />
+          <ExecBoardTiers officers={execBoard} />
           <OfficerGroup title="Year Level Representatives" officers={yearReps} />
           <OfficerGroup
             title={(

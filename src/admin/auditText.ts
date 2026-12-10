@@ -67,6 +67,7 @@ export function auditSentence({ action, actor_name, target_name, details }: Audi
     case 'event.registration_cancelled': return `${actor} cancelled ${registrations(details.count)} for “${details.name}”`;
     case 'event.registration_restored': return `${actor} put ${students(details.count)} back on the list of “${details.name}”`;
     case 'settings.theme_changed': return `${actor} changed the website's colors`;
+    case 'settings.feature_changed': return `${actor} turned ${details.enabled ? 'on' : 'off'} the photos on the Committees page`;
     case 'settings.season_changed': return `${actor} changed the season from ${details.from} to ${details.to}`;
   }
 
