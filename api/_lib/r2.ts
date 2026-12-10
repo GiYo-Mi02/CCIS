@@ -5,7 +5,7 @@ import { MediaRequestError } from './media-policy.js';
  * Cloudflare R2 storage for Students Showcase photos (S3-compatible API, signed with aws4fetch).
  *
  * The credentials are server-side environment variables only and are never sent to the browser:
- *   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET
+ *   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_PRIVATE_BUCKET (public access disabled)
  * Use an R2 API token limited to the one bucket ("Object Read & Write").
  */
 
@@ -23,11 +23,11 @@ function assertShowcaseKey(key: string): void {
   }
 }
 
-function connect(env: NodeJS.ProcessEnv) {
+function connect(env: NodeJS.ProcessEnv, bucketName = env.R2_PRIVATE_BUCKET) {
   const accountId = env.R2_ACCOUNT_ID?.trim();
   const accessKeyId = env.R2_ACCESS_KEY_ID?.trim();
   const secretAccessKey = env.R2_SECRET_ACCESS_KEY?.trim();
-  const bucket = env.R2_BUCKET?.trim();
+  const bucket = bucketName?.trim();
   if (!accountId || !accessKeyId || !secretAccessKey || !bucket
       || !/^[0-9a-f]{32}$/i.test(accountId) || !/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(bucket)) {
     throw new MediaRequestError('Photo storage is not configured.', 503, 'SERVICE_UNAVAILABLE');
@@ -38,10 +38,14 @@ function connect(env: NodeJS.ProcessEnv) {
   return { client, objectUrl };
 }
 
-/** Reads one stored photo. Used only by the local development photo route. */
-export async function readR2Object(key: string, env: NodeJS.ProcessEnv = process.env): Promise<Response> {
+/** Reads one stored photo. Vite may pass the previous bucket during the private-bucket cutover. */
+export async function readR2Object(
+  key: string,
+  env: NodeJS.ProcessEnv = process.env,
+  localReadBucket?: string,
+): Promise<Response> {
   assertShowcaseKey(key);
-  const { client, objectUrl } = connect(env);
+  const { client, objectUrl } = connect(env, env.R2_PRIVATE_BUCKET?.trim() || localReadBucket);
   return client.fetch(objectUrl(key));
 }
 

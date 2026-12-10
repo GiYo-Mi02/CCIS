@@ -1,3 +1,4 @@
+import ShowcaseImage from '../../components/showcase/ShowcaseImage';
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { CheckCircle2, Eye, EyeOff, Loader2, Mail, RotateCcw, XCircle } from 'lucide-react';
@@ -129,7 +130,7 @@ export default function ReviewDetail({ post, busy, onDecide, onPreview }: Review
                   className="group overflow-hidden rounded-xl bg-gray-100"
                 >
                   {url && (
-                    <img
+                    <ShowcaseImage privatePreview={post.status !== 'approved'}
                       src={url}
                       alt={alt}
                       width={media.width}

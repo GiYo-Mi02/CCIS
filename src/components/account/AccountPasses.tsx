@@ -1,3 +1,4 @@
+import { registrationPass } from '../../lib/attendancePass';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ArrowRight, CalendarDays, Download, MapPin, Printer, QrCode, RefreshCw, Ticket, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -401,7 +402,7 @@ function ParticipantTicketDialog({ profile, ticket, onClose }: { profile: Profil
             </div>
           </div>
           <div className="grid place-items-center border-t border-dashed border-forest/35 bg-sun-soft p-3 text-ink sm:border-l sm:border-t-0">
-            <QRBlock value={ticket.id} size={136} onReady={setQr} label="Participant ticket QR" />
+            <QRBlock value={registrationPass(ticket.id)} size={136} onReady={setQr} label="Participant ticket QR" />
           </div>
         </article>
         <PassActions targetId={target} filename={ticketFile} ready={Boolean(qr)} />

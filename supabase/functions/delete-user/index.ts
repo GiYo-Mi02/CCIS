@@ -59,11 +59,12 @@ serve(async (req) => {
 
     const { data: caller, error: callerError } = await admin
       .from("profiles")
-      .select("id, role")
+      .select("id, role, status, banned, banned_until")
       .eq("id", authData.user.id)
       .maybeSingle();
 
-    if (callerError || caller?.role !== "devcom_head") {
+    if (callerError || caller?.role !== "devcom_head" || caller.status !== "approved" ||
+        (caller.banned && (!caller.banned_until || Date.parse(caller.banned_until) > Date.now()))) {
       return json(403, { error: "FORBIDDEN" });
     }
 

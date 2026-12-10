@@ -1,7 +1,7 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.108.2";
 import { resolveSupabaseSecretKey } from "../_shared/supabase-keys.js";
-import nodemailer from "npm:nodemailer@9.0.5";
+import nodemailer from "npm:nodemailer@10.6.5";
 import { resolveSmtpConfig, sendQueuedMail, type MailTransport } from "../_shared/smtp-mail.ts";
 
 const JSON_HEADERS = { "Content-Type": "application/json" };

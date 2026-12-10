@@ -1,3 +1,4 @@
+import ShowcaseImage from './ShowcaseImage';
 import React from 'react';
 import { ImageOff } from 'lucide-react';
 import { isShowcasePhotoSize } from '../../lib/media/presets';
@@ -13,6 +14,7 @@ export interface GridPhoto {
 interface PhotoGridProps {
   photos: GridPhoto[];
   title: string;
+  privatePreview?: boolean;
   onOpen?: (index: number) => void;
 }
 
@@ -20,7 +22,7 @@ interface PhotoGridProps {
  * A post's small photos (≈35 KB each) in a 1–4 tile grid. Every image has its size and loads
  * lazily, so a long feed downloads only the photos that come into view.
  */
-export default function PhotoGrid({ photos, title, onOpen }: PhotoGridProps) {
+export default function PhotoGrid({ photos, title, onOpen, privatePreview }: PhotoGridProps) {
   if (photos.length === 0) return null;
   const framed = isShowcasePhotoSize(photos[0].width, photos[0].height);
   const shown = photos.slice(0, framed && onOpen ? 1 : 4);
@@ -40,7 +42,7 @@ export default function PhotoGrid({ photos, title, onOpen }: PhotoGridProps) {
         const tall = shown.length === 3 && index === 0;
         const tileClass = single ? '' : tall ? 'row-span-2' : '';
         const content = url ? (
-          <img
+          <ShowcaseImage privatePreview={privatePreview}
             src={url}
             alt={alt}
             width={photo.width}

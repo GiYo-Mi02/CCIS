@@ -356,6 +356,6 @@ test('account passes use the server-issued credential and retrieve only the sign
   assert.match(passes, /issueAttendancePass\(false\)/);
   assert.match(passes, /<QRBlock value=\{passToken\}/);
   assert.doesNotMatch(passes, /CCIS-AUDIENCE:/);
-  assert.match(passes, /<QRBlock value=\{ticket\.id\}/);
+  assert.match(passes, /<QRBlock value=\{registrationPass\(ticket\.id\)\}/);
   assert.match(passes, /\.eq\('profile_id', profileId\)\s*\.order\('registered_at', \{ ascending: false \}\)\s*\.limit\(20\)/);
 });

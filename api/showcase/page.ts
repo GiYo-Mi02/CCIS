@@ -47,7 +47,7 @@ export default async function handler(request: IncomingMessage, response: Server
     return;
   }
 
-  const options = { origin, mediaBase: process.env.VITE_SHOWCASE_MEDIA_BASE_URL };
+  const options = { origin, mediaBase: origin + '/showcase-images' };
   const post = await loadSharePagePost(id.toLowerCase(), process.env);
   // Ten minutes at the CDN, so repeat visits and crawlers do not run this function again.
   const cache = 'public, max-age=0, s-maxage=600, stale-while-revalidate=86400';

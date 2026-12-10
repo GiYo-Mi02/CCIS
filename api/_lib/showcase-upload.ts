@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import type { Buffer } from 'node:buffer';
 import { isShowcasePhotoSize } from '../../src/lib/media/presets.js';
 import { optimizeImageBuffer } from './image-optimizer.js';
@@ -14,7 +13,7 @@ import type { ObjectStore } from './r2.js';
 
 /** Photos arrive already compressed in the browser, so 2 MB is generous. */
 export const MAX_SHOWCASE_UPLOAD_BYTES = 2 * 1024 * 1024;
-export const SHOWCASE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
+export const SHOWCASE_CACHE_CONTROL = 'private, no-store';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -29,6 +28,7 @@ export interface ShowcasePhoto {
 }
 
 export interface ShowcaseMediaRegistry {
+  reserve(): Promise<string>;
   /** register_showcase_media(), as the student: returns the new photo id. */
   register(photo: Omit<ShowcasePhoto, 'id'>): Promise<string>;
   /** discard_showcase_media(), as the student: the keys of the removed photo, or null. */
@@ -46,7 +46,6 @@ export async function storeShowcasePhoto(
   input: Buffer,
   store: ObjectStore,
   registry: ShowcaseMediaRegistry,
-  newFolderId: () => string = randomUUID,
 ): Promise<ShowcasePhoto> {
   if (input.byteLength === 0) {
     throw new MediaRequestError('The photo is empty.', 400, 'EMPTY_IMAGE');
@@ -55,6 +54,7 @@ export async function storeShowcasePhoto(
     throw new MediaRequestError('Photos must be 2 MB or smaller after compression.', 413, 'IMAGE_TOO_LARGE');
   }
 
+  const folderId = await registry.reserve();
   const optimized = await optimizeImageBuffer(input, 'showcase');
   const main = optimized.variants.find(variant => variant.label === 'main');
   if (!main) {
@@ -68,7 +68,7 @@ export async function storeShowcasePhoto(
   // A photo already smaller than the small version's size is used for both.
   const thumb = optimized.variants.find(variant => variant.label === 'thumbnail') ?? main;
 
-  const folder = `posts/${newFolderId()}`;
+  const folder = `posts/${folderId}`;
   const objectKey = `${folder}/main.webp`;
   const thumbKey = `${folder}/thumb.webp`;
   const stored: string[] = [];

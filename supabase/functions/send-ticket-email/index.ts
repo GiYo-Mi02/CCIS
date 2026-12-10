@@ -100,9 +100,12 @@ serve(async (req: Request) => {
 
   const { data: callerProfile } = await admin
     .from("profiles")
-    .select("role")
+    .select("role, status, banned, banned_until")
     .eq("id", authData.user.id)
     .maybeSingle();
+  if (!callerProfile || callerProfile.status !== "approved" || (callerProfile.banned && (!callerProfile.banned_until || Date.parse(callerProfile.banned_until) > Date.now()))) {
+    return json(403, { success: false, error: "FORBIDDEN" }, corsHeaders);
+  }
   const isStaff = ["devcom_head", "comm_registration"].includes(callerProfile?.role || "");
   if (registration.profile_id !== authData.user.id && !isStaff) {
     return json(403, { success: false, error: "FORBIDDEN" }, corsHeaders);
@@ -165,7 +168,7 @@ serve(async (req: Request) => {
     .eq("logical_key", logicalKey)
     .single();
 
-  console.log(`[ticket-email:${requestId}] registration=${registration.id} state=${queued?.status || "queued"}`);
+  console.log(`[ticket-email:${requestId}] state=${queued?.status || "queued"}`);
   return json(200, {
     success: true,
     queued: !insertError,

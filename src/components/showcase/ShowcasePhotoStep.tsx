@@ -1,3 +1,4 @@
+import ShowcaseImage from './ShowcaseImage';
 import { useRef, useState, type PointerEvent } from 'react';
 import { ImagePlus, Minus, Plus, RotateCcw, RotateCw, Trash2 } from 'lucide-react';
 import {
@@ -173,7 +174,7 @@ export default function ShowcasePhotoStep({ mode, photos, onAdd, onRemove, onCha
             <CropEditor key={selected.localId} src={selected.previewUrl} dimensions={selected.dimensions} crop={selected.crop}
               disabled={uploading} onCrop={crop => onChange(selected.localId, { crop })} />
           ) : selected.previewUrl ? (
-            <img src={selected.previewUrl} alt={`Selected upload ${index + 1}`}
+            <ShowcaseImage privatePreview={!selected.file} src={selected.previewUrl} alt={`Selected upload ${index + 1}`}
               className="max-h-56 max-w-full rounded-2xl bg-mint object-contain" />
           ) : (
             <p className="text-sm text-ink-soft">{selected.status === 'preparing' ? 'Preparing photo…' : 'Preview unavailable'}</p>

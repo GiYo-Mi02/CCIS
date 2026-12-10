@@ -122,7 +122,7 @@ function MyPosts() {
               )}
               {post.showcase_media.length > 0 && (
                 <div className="mt-3 max-w-xs">
-                  <PhotoGrid
+                  <PhotoGrid privatePreview={post.status !== 'approved'}
                     title={post.title}
                     photos={post.showcase_media.map(media => ({ key: media.thumb_key, width: media.width, height: media.height, alt: media.alt_text }))}
                   />

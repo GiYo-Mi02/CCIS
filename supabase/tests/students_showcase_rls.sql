@@ -379,9 +379,16 @@ BEGIN
   END;
 
   FOR i IN 1..20 LOOP
-    v_folder := gen_random_uuid()::text;
+    -- Both the legacy call and the reservation-based endpoint share one quota.
+    v_folder := CASE WHEN i % 2 = 0 THEN public.reserve_showcase_upload() ELSE gen_random_uuid() END::text;
     PERFORM public.register_showcase_media('posts/' || v_folder || '/main.webp', 'posts/' || v_folder || '/thumb.webp', 800, 600, 90000, 20000);
   END LOOP;
+  BEGIN
+    PERFORM public.reserve_showcase_upload();
+    RAISE EXCEPTION 'over-quota processing was reserved';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM NOT LIKE '%RATE_LIMITED%' THEN RAISE; END IF;
+  END;
   BEGIN
     v_folder := gen_random_uuid()::text;
     PERFORM public.register_showcase_media('posts/' || v_folder || '/main.webp', 'posts/' || v_folder || '/thumb.webp', 800, 600, 90000, 20000);
@@ -821,6 +828,18 @@ BEGIN
   IF cardinality(v_ids) <> v_unattached OR v_unattached <> 23 THEN
     RAISE EXCEPTION 'expected 23 unattached photos for the clean-up, got % of %', cardinality(v_ids), v_unattached;
   END IF;
+  IF EXISTS (SELECT 1 FROM public.showcase_media WHERE id = ANY(v_ids) AND cleanup_started_at IS NULL) THEN
+    RAISE EXCEPTION 'sweeper exposed unclaimed objects';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.showcase_sweep_candidates(1000)) THEN
+    RAISE EXCEPTION 'overlapping sweeper acquired an active cleanup claim';
+  END IF;
+  BEGIN
+    UPDATE public.showcase_media SET post_id = (SELECT id FROM public.showcase_posts LIMIT 1), position = 0
+    WHERE id = v_ids[1];
+    RAISE EXCEPTION 'claimed photo could be attached';
+  EXCEPTION WHEN check_violation THEN NULL;
+  END;
   v_forgotten := public.showcase_forget_media(v_ids);
   IF v_forgotten <> 23 OR EXISTS (SELECT 1 FROM public.showcase_media WHERE post_id IS NULL) THEN
     RAISE EXCEPTION 'the clean-up did not forget the removed photos';

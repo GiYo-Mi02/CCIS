@@ -10,7 +10,7 @@ const require = createRequire(import.meta.url);
 test('email worker runtime dependencies are installed', () => {
   const packageJson = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 
-  assert.equal(packageJson.dependencies.nodemailer, '9.0.5');
+  assert.equal(packageJson.dependencies.nodemailer, '10.6.5');
   assert.doesNotThrow(() => require.resolve('nodemailer'));
 });
 
@@ -19,6 +19,8 @@ test('development coordinator launches Node services without a shell', () => {
 
   assert.doesNotMatch(source, /shell\s*:\s*true/);
   assert.match(source, /spawn\(process\.execPath/);
-  assert.match(source, /Vite remains available, but local email delivery is disabled/);
-  assert.doesNotMatch(source, /workerProcess\.on\(['"]exit['"][\s\S]*?cleanup\(\)/);
+  assert.doesNotMatch(source, /email_worker|workerEntry|workerProcess/);
+  const worker = readFileSync(join(root, 'email_worker.js'), 'utf8');
+  assert.match(worker, /127\.0\.0\.1:55321\/functions\/v1\/process-email-queue/);
+  assert.doesNotMatch(worker, /SUPABASE_URL|sendMail|dequeue_emails/);
 });

@@ -36,7 +36,7 @@
         "npm:html5-qrcode@^2.3.8",
         "npm:lucide-react@0.546",
         "npm:motion@^12.23.24",
-        "npm:nodemailer@9.0.5",
+        "npm:nodemailer@10.6.5",
         "npm:pdfjs-dist@^6.2.108",
         "npm:pg@^8.22.0",
         "npm:qrcode.react@^4.2.0",
@@ -44,11 +44,11 @@
         "npm:react-dom@^19.0.1",
         "npm:react@^19.0.1",
         "npm:recharts@^3.8.1",
-        "npm:sharp@0.35.3",
+        "npm:sharp@0.35.6",
         "npm:tailwindcss@^4.1.14",
         "npm:tsx@^4.21.0",
         "npm:typescript@~5.8.2",
-        "npm:vite@^6.2.3"
+        "npm:vite@6.4.6"
       ]
     }
   }

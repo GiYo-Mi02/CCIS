@@ -77,4 +77,23 @@ BEGIN
 END;
 $least_privilege$;
 
+RESET ROLE;
+UPDATE public.profiles SET status = 'approved', profile_complete = false
+WHERE id = '20000000-0000-0000-0000-000000000002';
+SET LOCAL ROLE authenticated;
+SELECT set_config('request.jwt.claims','{"role":"authenticated","sub":"20000000-0000-0000-0000-000000000002"}',true);
+DO $lock$
+DECLARE saved public.profiles;
+BEGIN
+  saved := public.update_student_profile(p_student_number => 'K12345678', p_year_level => 2::smallint,
+    p_program => 'BSCS', p_section => 'ACSAD');
+  IF NOT saved.profile_complete THEN RAISE EXCEPTION 'save did not lock the profile'; END IF;
+  BEGIN
+    PERFORM public.update_student_profile(p_student_number => 'K22222222');
+    RAISE EXCEPTION 'locked student identifier changed';
+  EXCEPTION WHEN raise_exception THEN IF SQLERRM <> 'PROFILE_LOCKED' THEN RAISE; END IF; END;
+  PERFORM public.set_email_preferences(true);
+END;
+$lock$;
+
 ROLLBACK;

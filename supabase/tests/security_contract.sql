@@ -91,6 +91,7 @@ BEGIN
       'record_privacy_consent',
       'register_for_event',
       'register_showcase_media',
+      'reserve_showcase_upload',
       'resolve_attendance_pass',
       'review_showcase_post',
       'search_users',
