@@ -31,7 +31,12 @@ This allowlist documents every `public` SECURITY DEFINER function intentionally 
 
 ## Registration and verification
 
-- `register_for_event(uuid, uuid)` — registers the caller, or an authorized registration coordinator, while enforcing capacity and queueing one ticket email.
+- `register_for_event(uuid, uuid, jsonb)` — registers the caller, or an authorized registration coordinator, while enforcing capacity, the event's form and file ownership, and queueing one ticket email.
+- `add_event_form_file(uuid, text, text, text, integer)` — records a file the caller is about to attach to an open form that asks for one, at most 20 a day; `remove_event_form_file(uuid)` forgets the caller's own file while it is on no sent form.
+- `submit_event_evaluation(uuid, jsonb)` — stores an attendee's answers once, in an `internal` table that holds no name or time; `get_event_evaluation(uuid)` gives DevCom and Content the answers per question, and only after five students answered.
+- `save_event_form(uuid, text, jsonb, boolean, text)` — lets DevCom and Content write an event's form, refuses to drop answered questions, and records it in the audit log.
+- `check_in_pass(uuid, uuid, text, text)` — one scan at the door of one event for DevCom and Registration: a ticket for another event is refused without a trace.
+- `list_event_registrants(uuid, text, text, text, integer, integer)` and `set_registration_status(uuid[], text)` — one event's registrants with their answers, and marking them attended, cancelled or back on the list, for DevCom and Registration; changes are audited.
 - `check_in_audience(uuid, text)` — validates a server-issued attendance token and atomically records event attendance.
 - `lookup_attendance_profile(text)` — returns the scanner's minimum profile projection after verifying the caller's scanner role.
 - `lookup_event_registration(uuid)` — returns the scanner's minimum event-registration projection after verifying the caller's scanner role.
