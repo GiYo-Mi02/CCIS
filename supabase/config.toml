@@ -33,6 +33,9 @@ verify_jwt = true
 [functions.report-client-error]
 verify_jwt = false
 
+[functions.google-wallet-pass]
+verify_jwt = true
+
 [db.migrations]
 schema_paths = [
   "schemas",

@@ -19,3 +19,9 @@ export function parseShowcasePath(pathname: string): { post: string | null } | n
   if (id === undefined) return { post: null };
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ? { post: id.toLowerCase() } : { post: null };
 }
+
+/**
+ * "Add to Google Wallet" on the account's attendance pass. Off until the google-wallet-pass Edge
+ * Function is deployed with its secrets; see documentation/google-wallet.md.
+ */
+export const GOOGLE_WALLET_ENABLED: boolean = import.meta.env.VITE_GOOGLE_WALLET_ENABLED === 'true';

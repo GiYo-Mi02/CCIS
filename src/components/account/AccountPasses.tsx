@@ -2,12 +2,15 @@ import { registrationPass } from '../../lib/attendancePass';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ArrowRight, CalendarDays, Download, MapPin, Printer, QrCode, RefreshCw, Ticket, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { GOOGLE_WALLET_ENABLED } from '../../lib/features';
+import { syncGoogleWalletPass } from '../../lib/googleWallet';
 import { supabase } from '../../lib/supabase';
 import type { EventRegistration, Profile } from '../../types/database';
 import PublicDialog from '../common/PublicDialog';
 import { Skeleton } from '../common/Skeleton';
 import { IconDisc, PillButton } from '../home/Decor';
 import { HOME_MEDIA } from '../home/media';
+import GoogleWalletButton from './GoogleWalletButton';
 
 const QRCodeCanvas = lazy(() => import('qrcode.react').then(({ QRCodeCanvas }) => ({ default: QRCodeCanvas })));
 const dayFormat = new Intl.DateTimeFormat('en-PH', { day: 'numeric', timeZone: 'UTC' });
@@ -161,6 +164,8 @@ export function AttendancePass({ profile, onVerification }: { profile: Profile; 
     try {
       setIssued(await issueAttendancePass(true));
       setReplacement('success');
+      // A pass already saved in Google Wallet gets the new QR instead of keeping the dead one.
+      if (GOOGLE_WALLET_ENABLED) syncGoogleWalletPass();
     } catch {
       setReplacement('error');
     }
@@ -232,7 +237,7 @@ export function AttendancePass({ profile, onVerification }: { profile: Profile; 
         </div>
       </article>
 
-      {replacement === 'success' && <p role="status" className="text-sm text-forest">Your new QR is ready. Save a new copy if you use a printed pass.</p>}
+      {replacement === 'success' && <p role="status" className="text-sm text-forest">Your new QR is ready. Save a new copy if you use a printed pass.{GOOGLE_WALLET_ENABLED && ' A pass in Google Wallet updates on its own.'}</p>}
       {replacement === 'error' && <p role="alert" className="text-sm text-rose-800">The QR could not be replaced. Try again.</p>}
       <PassActions
         targetId="audience-attendance-pass-card"
@@ -241,6 +246,7 @@ export function AttendancePass({ profile, onVerification }: { profile: Profile; 
         busy={replacement === 'pending'}
         onReplace={() => setConfirmReplacement(true)}
       />
+      <GoogleWalletButton />
 
       {confirmReplacement && (
         <PublicDialog titleId="replace-pass-title" onClose={() => setConfirmReplacement(false)} className="max-w-md">
