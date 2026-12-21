@@ -16,7 +16,7 @@
     "optimize:storage": "tsx scripts/optimize-existing-storage-assets.ts --dry-run",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "lint:edge": "deno check supabase/functions/process-email-queue/index.ts supabase/functions/send-ticket-email/index.ts supabase/functions/delete-user/index.ts supabase/functions/report-client-error/index.ts",
+    "lint:edge": "deno check supabase/functions/process-email-queue/index.ts supabase/functions/send-ticket-email/index.ts supabase/functions/delete-user/index.ts supabase/functions/report-client-error/index.ts supabase/functions/google-wallet-pass/index.ts",
     "test": "npx tsx --test tests/**/*.test.ts",
     "test:gallery-rls": "psql \"$SUPABASE_DB_URL\" --set ON_ERROR_STOP=1 --file supabase/tests/gallery_rls.sql",
     "test:consolidated-policies-rls": "psql \"$SUPABASE_DB_URL\" --set ON_ERROR_STOP=1 --file supabase/tests/consolidated_policies_rls.sql",
