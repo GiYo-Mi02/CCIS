@@ -20,6 +20,7 @@ const PAGE_ORDER = [
   'messages',
   'account',
   'privacy',
+  'terms',
 ];
 
 const positionOf = (page: string) => {

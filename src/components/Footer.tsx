@@ -163,6 +163,15 @@ export default function Footer({ onNavClick, onAdminSwitch, isUmakTheme = false 
             >
               Privacy Policy
             </button>
+            <button
+              onClick={() => {
+                onNavClick('terms');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="inline-flex min-h-8 items-center underline-offset-4 transition-colors hover:text-sun hover:underline"
+            >
+              Terms of Service
+            </button>
             <span className="flex items-center gap-1">
               Built with <Heart size={11} className="fill-rose-500 text-rose-500" aria-label="love" /> by CCIS Student Council
             </span>
